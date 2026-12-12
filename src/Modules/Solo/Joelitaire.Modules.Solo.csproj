@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Joelitaire.Modules.Solo.Tests" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <ProjectReference Include="../../Foundations/Persistence/Joelitaire.Foundations.Persistence.csproj" />
+    <ProjectReference Include="../../Foundations/Security/Joelitaire.Foundations.Security.csproj" />
+    <ProjectReference Include="../Gameplay/Joelitaire.Modules.Gameplay.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Eventing/Joelitaire.Foundations.Eventing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Web/Joelitaire.Foundations.Web.csproj" />
+  </ItemGroup>
+</Project>

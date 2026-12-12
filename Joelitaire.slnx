@@ -1,0 +1,35 @@
+<Solution>
+  <Folder Name="/Foundations/">
+    <Project Path="src/Foundations/Caching/Joelitaire.Foundations.Caching.csproj" />
+    <Project Path="src/Foundations/Core/Joelitaire.Foundations.Core.csproj" />
+    <Project Path="src/Foundations/Eventing.Abstractions/Joelitaire.Foundations.Eventing.Abstractions.csproj" />
+    <Project Path="src/Foundations/Eventing/Joelitaire.Foundations.Eventing.csproj" />
+    <Project Path="src/Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
+    <Project Path="src/Foundations/Mailing/Joelitaire.Foundations.Mailing.csproj" />
+    <Project Path="src/Foundations/Persistence/Joelitaire.Foundations.Persistence.csproj" />
+    <Project Path="src/Foundations/Security/Joelitaire.Foundations.Security.csproj" />
+    <Project Path="src/Foundations/Shared/Joelitaire.Foundations.Shared.csproj" />
+    <Project Path="src/Foundations/Web/Joelitaire.Foundations.Web.csproj" />
+  </Folder>
+  <Folder Name="/Modules/">
+    <Project Path="src/Modules/Gameplay/Joelitaire.Modules.Gameplay.csproj" />
+    <Project Path="src/Modules/Accounts/Joelitaire.Modules.Accounts.csproj" />
+    <Project Path="src/Modules/Solo/Joelitaire.Modules.Solo.csproj" />
+    <Project Path="src/Modules/Race/Joelitaire.Modules.Race.csproj" />
+    <Project Path="src/Modules/Profile/Joelitaire.Modules.Profile.csproj" />
+    <Project Path="src/Modules/Status/Joelitaire.Modules.Status.csproj" />
+  </Folder>
+  <Folder Name="/Host/">
+    <Project Path="src/Host/Joelitaire.Api/Joelitaire.Api.csproj" />
+    <Project Path="src/Host/Joelitaire.AppHost/Joelitaire.AppHost.csproj" />
+    <Project Path="src/Host/Joelitaire.DbMigrator/Joelitaire.DbMigrator.csproj" />
+    <Project Path="src/Host/Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="src/Tests/Joelitaire.Foundations.Tests/Joelitaire.Foundations.Tests.csproj" />
+    <Project Path="src/Tests/Joelitaire.Modules.Gameplay.Tests/Joelitaire.Modules.Gameplay.Tests.csproj" />
+    <Project Path="src/Tests/Joelitaire.Integration.Tests/Joelitaire.Integration.Tests.csproj" />
+    <Project Path="src/Tests/Joelitaire.Modules.Race.Tests/Joelitaire.Modules.Race.Tests.csproj" />
+    <Project Path="src/Tests/Joelitaire.Modules.Solo.Tests/Joelitaire.Modules.Solo.Tests.csproj" />
+  </Folder>
+</Solution>

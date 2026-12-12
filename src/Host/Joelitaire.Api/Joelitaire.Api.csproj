@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>Joelitaire.Api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="../../Foundations/Web/Joelitaire.Foundations.Web.csproj" />
+    <ProjectReference Include="../../Foundations/Security/Joelitaire.Foundations.Security.csproj" />
+    <ProjectReference Include="../../Modules/Accounts/Joelitaire.Modules.Accounts.csproj" />
+    <ProjectReference Include="../../Modules/Solo/Joelitaire.Modules.Solo.csproj" />
+    <ProjectReference Include="../../Modules/Race/Joelitaire.Modules.Race.csproj" />
+    <ProjectReference Include="../../Modules/Profile/Joelitaire.Modules.Profile.csproj" />
+    <ProjectReference Include="../../Modules/Status/Joelitaire.Modules.Status.csproj" />
+    <PackageReference Include="Mediator.SourceGenerator" Version="3.0.2" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Caching/Joelitaire.Foundations.Caching.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Eventing/Joelitaire.Foundations.Eventing.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Mailing/Joelitaire.Foundations.Mailing.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,357 @@
+import { emptyProfile } from '../home/dashboard/profile.fixture'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { setupServer } from 'msw/node'
+import { Provider } from 'react-redux'
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { createAppStore } from '../../app/store'
+import { AccountGate } from './AccountGate'
+import { PlayerArea } from '../../app/PlayerArea'
+
+const account = { id: 'player-1', username: 'player-one' }
+const server = setupServer(
+  http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),  http.get('*/api/account/session', () => new HttpResponse(null, { status: 401 })),
+  http.get('*/api/account/providers', () => HttpResponse.json({ google: false })),
+)
+
+beforeAll(() => {
+  const NodeRequest = globalThis.Request
+  vi.stubGlobal('Request', class extends NodeRequest {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, window.location.href) : input, init)
+    }
+  })
+  server.listen({ onUnhandledRequest: 'error' })
+})
+afterEach(() => {
+  cleanup()
+  server.resetHandlers()
+  window.history.replaceState(null, '', window.location.pathname)
+})
+afterAll(() => {
+  server.close()
+  vi.unstubAllGlobals()
+})
+
+function view() {
+  render(<Provider store={createAppStore()}>
+    <AccountGate>{(id) => <p>Game for {id}</p>}</AccountGate>
+  </Provider>)
+}
+
+async function fillCredentials(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText('Username'), account.username)
+  await user.type(screen.getByLabelText('Password'), 'test-password-123')
+}
+
+test('registers a player and opens the game', async () => {
+  server.use(http.post('*/api/account/register', async ({ request }) => {
+    expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+    expect(await request.json()).toEqual({ username: account.username, password: 'test-password-123' })
+    return HttpResponse.json(account)
+  }))
+  const user = userEvent.setup()
+  view()
+  await user.click(await screen.findByRole('button', { name: 'Create account' }))
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Register' }))
+
+  await screen.findByText('Game for player-1')
+})
+
+test('shows a generic invalid credentials message and allows retry', async () => {
+  let attempts = 0
+  server.use(http.post('*/api/account/login', () =>
+    attempts++ === 0 ? new HttpResponse(null, { status: 401 }) : HttpResponse.json(account)))
+  const user = userEvent.setup()
+  view()
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+  await screen.findByText(/Username or password is incorrect/)
+  expect(screen.queryByText('Game for player-1')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await screen.findByText('Game for player-1')
+})
+
+test('restores an existing session and returns to sign-in after logout', async () => {
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json(account)),
+    http.post('*/api/account/logout', () => new HttpResponse(null, { status: 204 })),
+  )
+  signedInHome()
+  const user = userEvent.setup()
+  const menu = await screen.findByRole('button', { name: 'Account menu' })
+  await user.tab()
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Joelitaire home' }))
+  await user.tab()
+  expect(document.activeElement).toBe(menu)
+  await user.keyboard('{Enter}')
+  await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
+
+  await screen.findByRole('button', { name: 'Sign in' })
+  expect(screen.queryByText('Game for player-1')).toBeNull()
+})
+
+test('can retry a failed session check', async () => {
+  let checks = 0
+  server.use(http.get('*/api/account/session', () =>
+    checks++ === 0 ? new HttpResponse(null, { status: 503 }) : HttpResponse.json(account)))
+  view()
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Retry session' }))
+  await screen.findByText('Game for player-1')
+})
+
+function signedInHome() {
+  const mode = { enabled: true, released: true, playable: true }
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json(account)),
+    http.get('*/api/profile', () => HttpResponse.json(emptyProfile)),
+    http.get('*/api/modes', () => HttpResponse.json({
+      solo: mode, privateCoop: mode, sameDealRace: mode, sharedBoardCompetition: mode,
+    })),
+  )
+  render(<Provider store={createAppStore()}>
+    <AccountGate>{(id, signedIn) => <PlayerArea accountId={id} account={signedIn} />}</AccountGate>
+  </Provider>)
+}
+
+test('opens display name settings from Home and updates the menu after saving', async () => {
+  server.use(http.post('*/api/account/display-name', async ({ request }) => {
+    expect(await request.json()).toEqual({ displayName: 'Joel' })
+    return HttpResponse.json({ ...account, displayName: 'Joel' })
+  }))
+  signedInHome()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  expect(screen.getByText('player-one')).toBeTruthy()
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  await screen.findByRole('heading', { name: 'Profile' })
+  expect(screen.getByRole('region', { name: 'Password' })).toBeTruthy()
+  const displayName = within(screen.getByRole('region', { name: 'Display name' }))
+  await user.type(displayName.getByRole('textbox', { name: 'Display name' }), ' Joel ')
+  await user.click(screen.getByRole('button', { name: 'Save display name' }))
+  await screen.findByText('Display name saved.')
+  await user.click(screen.getByRole('link', { name: 'Joelitaire home' }))
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await screen.findByText('Joel')
+})
+
+test('requires matching new passwords and clears the form after saving', async () => {
+  let requests = 0
+  server.use(http.post('*/api/account/password', async ({ request }) => {
+    requests++
+    expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+    expect(await request.json()).toEqual({ currentPassword: 'old-test-password', newPassword: 'new-test-password' })
+    return new HttpResponse(null, { status: 204 })
+  }))
+  signedInHome()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  await screen.findByRole('heading', { name: 'Profile' })
+  expect(screen.getByRole('region', { name: 'Display name' })).toBeTruthy()
+  const current = await screen.findByLabelText<HTMLInputElement>('Current password')
+  const password = screen.getByLabelText<HTMLInputElement>('New password', { exact: true })
+  const confirm = screen.getByLabelText<HTMLInputElement>('Confirm new password')
+  await user.type(current, 'old-test-password')
+  await user.type(password, 'new-test-password')
+  await user.type(confirm, 'mismatch-password')
+  const submit = screen.getByRole('button', { name: 'Change password' })
+  await user.click(submit)
+  await screen.findByText('The new passwords do not match.')
+  expect(requests).toBe(0)
+  await user.clear(confirm)
+  await user.type(confirm, 'new-test-password')
+  await user.click(submit)
+  await screen.findByText('Password changed.')
+  expect(requests).toBe(1)
+  expect([current.value, password.value, confirm.value]).toEqual(['', '', ''])
+})
+test('offers Google only when enabled and keeps password sign-in available', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: true })))
+  view()
+  const google = await screen.findByRole('link', { name: 'Continue with Google' })
+  expect(google.getAttribute('href')).toBe('/api/account/google/start')
+  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
+})
+
+test('asks a first-time Google player for a username and opens their new session', async () => {
+  let created = false
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => created
+      ? HttpResponse.json({ ...account, hasPassword: false, googleLinked: true })
+      : new HttpResponse(null, { status: 401 })),
+    http.post('*/api/account/google/complete', async ({ request }) => {
+      const input = await request.json()
+      if (input && typeof input === 'object' && 'username' in input) {
+        expect(input.username).toBe('player-one')
+        created = true
+        return HttpResponse.json({ status: 'signedIn' })
+      }
+      return HttpResponse.json({ status: 'chooseUsername' })
+    }),
+  )
+  window.history.replaceState(null, '', '#google/complete')
+  view()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Choose a Joelitaire username'), 'player-one')
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(await screen.findByText('Game for player-1')).toBeTruthy()
+})
+
+test('shows a cancellation message with a return to local sign-in', async () => {
+  window.history.replaceState(null, '', '#google/error')
+  view()
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Google sign-in was canceled or could not be completed.')
+  await userEvent.setup().click(screen.getByRole('link', { name: 'Return to Joelitaire' }))
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+})
+
+test('offers explicit linking in Profile and returns to the same account after linking', async () => {
+  window.history.replaceState(null, '', '#profile')
+  signedInHome()
+  let linked = false
+  server.use(
+    http.get('*/api/account/providers', () => HttpResponse.json({ google: true })),
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json({ ...account, googleLinked: linked })),
+    http.post('*/api/account/google/complete', () => {
+      linked = true
+      return HttpResponse.json({ status: 'linked' })
+    }),
+  )
+  const link = await screen.findByRole('link', { name: 'Link Google account' })
+  expect(link.getAttribute('href')).toBe('/api/account/google/start?link=true')
+  window.location.hash = '#google/complete'
+  expect(await screen.findByText('Google account linked.')).toBeTruthy()
+  expect(screen.getByText('Sign-in username: player-one')).toBeTruthy()
+})
+test('lets an unconfirmed player save an email but keeps gameplay inaccessible', async () => {
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json({ ...account, confirmationRequired: true })),
+    http.post('*/api/account/email/', async ({ request }) => {
+      expect(await request.json()).toEqual({ email: 'player@example.test' })
+      return HttpResponse.json({
+        account: { ...account, email: 'player@example.test', confirmationRequired: true, emailConfirmed: false },
+        sent: true,
+      })
+    }),
+    http.post('*/api/account/email/resend', () => new HttpResponse(null, { status: 204 })),
+  )
+  window.history.replaceState(null, '', '#solo')
+  view()
+  const user = userEvent.setup()
+  await screen.findByText('Confirm your email before playing or linking Google.')
+  expect(screen.queryByText('Game for player-1')).toBeNull()
+  await user.type(await screen.findByLabelText('Email address'), 'player@example.test')
+  await user.click(screen.getByRole('button', { name: 'Save email' }))
+  await screen.findByText('Email saved. Check your inbox for a confirmation link.')
+  expect(await screen.findByText('Email unconfirmed')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Resend confirmation' }))
+  await screen.findByText('Confirmation email sent.')
+})
+
+test('confirms the email link and refreshes the account before opening Profile', async () => {
+  let confirmed = false
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json({
+      ...account, email: 'player@example.test', confirmationRequired: true, emailConfirmed: confirmed,
+    })),
+    http.post('*/api/account/email/confirm', async ({ request }) => {
+      expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+      expect(await request.json()).toEqual({ user: 'player-1', token: 'fake-token+' })
+      confirmed = true
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  window.history.replaceState(null, '', '#confirm-email?user=player-1&token=fake-token%2B')
+  view()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Confirm email address' }))
+  await screen.findByText('Email confirmed.')
+  await user.click(screen.getByRole('link', { name: 'Continue to Joelitaire' }))
+  await screen.findByText('Game for player-1')
+})
+
+test('shows Google on registration at an alternate app URL and uses the registered origin', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({
+    google: false,
+    googleSignInUrl: 'https://localhost:5174/api/account/google/start',
+  })))
+  view()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Create account' }))
+  await screen.findByRole('heading', { name: 'Create an account' })
+  const google = await screen.findByRole('link', { name: 'Continue with Google' })
+  expect(google.getAttribute('href')).toBe('https://localhost:5174/api/account/google/start')
+})
+
+test('links a confirmed-email match to the existing account instead of offering registration', async () => {
+  let linked = false
+  let attempt = 0
+  server.use(
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => linked
+      ? HttpResponse.json({ ...account, googleLinked: true })
+      : new HttpResponse(null, { status: 401 })),
+    http.post('*/api/account/google/complete', () => HttpResponse.json({ status: 'linkExisting' })),
+    http.post('*/api/account/google/link-existing', async ({ request }) => {
+      expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+      const credentials = await request.json()
+      if (attempt++ === 0) return HttpResponse.json('Check your Joelitaire password.', { status: 400 })
+      expect(credentials).toEqual({ username: 'player-one', password: 'test-password-123' })
+      linked = true
+      return HttpResponse.json({ status: 'signedIn' })
+    }),
+  )
+  window.history.replaceState(null, '', '#google/complete')
+  view()
+  const user = userEvent.setup()
+  const username = await screen.findByLabelText('Joelitaire username')
+  expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull()
+  await user.type(username, 'player-one')
+  const password = screen.getByLabelText('Joelitaire password')
+  await user.type(password, 'wrong-password-123')
+  await user.click(screen.getByRole('button', { name: 'Link existing account' }))
+  await screen.findByText('Check your Joelitaire password.')
+  await user.clear(password)
+  await user.type(password, 'test-password-123')
+  await user.click(screen.getByRole('button', { name: 'Link existing account' }))
+  await screen.findByText('Game for player-1')
+})
+
+test('keeps the same app header and profile menu across Home, Bot Exhibition, and Profile', async () => {
+  server.use(http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })))
+  signedInHome()
+  const user = userEvent.setup()
+  const setup = await screen.findByRole('link', { name: 'Bot Exhibition setup' })
+  const header = screen.getByRole('banner')
+  await user.click(setup)
+  await screen.findByRole('heading', { name: 'Bot Exhibition' })
+  expect(screen.getByRole('banner')).toBe(header)
+  const headerUi = within(header)
+  await user.click(headerUi.getByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  await screen.findByRole('heading', { name: 'Profile' })
+  expect(screen.getByRole('banner')).toBe(header)
+  await user.click(headerUi.getByRole('link', { name: 'Joelitaire home' }))
+  await screen.findByRole('heading', { name: 'Choose a game' })
+  expect(screen.getByRole('banner')).toBe(header)
+})
+
+test('shows a server round-trip measurement in the shared footer', async () => {
+  view()
+  const footer = screen.getByRole('contentinfo')
+  expect(within(footer).getByText('Measuring…')).toBeTruthy()
+  await within(footer).findByText(/^\d+ ms$/)
+  expect(within(footer).getByRole('img', { name: /^(Good|Fair|Slow) connection$/ })).toBeTruthy()
+})
+
+test('reports a failed server latency measurement', async () => {
+  server.use(http.get('*/api/status', () => new HttpResponse(null, { status: 503 })))
+  view()
+  const footer = within(screen.getByRole('contentinfo'))
+  await footer.findByText('Unavailable')
+  expect(footer.queryByRole('img')).toBeNull()
+})

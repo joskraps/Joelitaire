@@ -1,0 +1,28 @@
+using Joelitaire.Foundations.Web;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace Joelitaire.Modules.Race;
+
+internal sealed class BotMatchWorker(BotMatchStore matches, RealtimePublisher realtime, GameModeAvailability modes,
+    ILogger<BotMatchWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+        while (await timer.WaitForNextTickAsync(stoppingToken))
+        {
+            if (!modes.Get(GameMode.SameDealRace).Playable)
+                continue;
+            try
+            {
+                foreach (var (owner, view) in await matches.AdvanceAsync(stoppingToken))
+                    await realtime.PublishAsync(owner, new(Guid.NewGuid(), "race.bot", view), stoppingToken);
+            }
+            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+            {
+                logger.LogWarning(error, "Could not advance or publish Bot Exhibition updates");
+            }
+        }
+    }
+}

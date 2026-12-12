@@ -1,0 +1,37 @@
+import { Button } from '@/components/ui/button'
+import type { ReactNode } from 'react'
+import { useGetSessionQuery } from './session/sessionApi'
+import type { Account } from './session/sessionApi'
+import { ApplicationLayout } from '../../app/ApplicationLayout'
+import { useHashRoute } from '../../app/useHashRoute'
+import { AccountProfile } from './settings/AccountProfile'
+import { ConfirmEmail } from './settings/ConfirmEmail'
+import { GoogleSignInResult } from './google/GoogleSignIn'
+import { SignIn } from './sign-in/SignIn'
+
+export function AccountGate({ children }: { children: (accountId: string, account: Account) => ReactNode }) {
+  const route = useHashRoute()
+  const { data: account, isFetching, isError, refetch } = useGetSessionQuery()
+  function renderScreen() {
+    if (route.startsWith('#google/')) return <GoogleSignInResult key={route} route={route} />
+    if (route === '#confirm-email' || route.startsWith('#confirm-email?')) return <ConfirmEmail key={route} route={route} />
+    if (account?.confirmationRequired && !account.emailConfirmed)
+      return <AccountProfile account={account} restricted />
+    if (account) return children(account.id, account)
+
+    return (
+      <main className="page-shell">
+        {isFetching ? <p role="status">Checking your session…</p> : isError ? (
+          <section className="welcome">
+            <p role="alert">Could not check your session.</p>
+            <div className="actions"><Button onClick={() => void refetch()}>Retry session</Button></div>
+          </section>
+        ) : (
+          <SignIn />
+        )}
+      </main>
+    )
+  }
+
+  return <ApplicationLayout account={account}>{renderScreen()}</ApplicationLayout>
+}

@@ -1,0 +1,5 @@
+# Architecture guard
+
+Read the relevant spec and the [architecture rules](../rules/architecture.md). Trace the changed behavior through its app entry point, owning module, and feature folders. Check registration in the API composition root and solution for a new module. Verify shared Klondike behavior still belongs to Gameplay. For new routes or streams, also check the [account boundary](../rules/api-security.md) and [realtime rules](../rules/realtime.md).
+
+For a backend slice, trace endpoint registration through the operation contract, validation, handler, and acceptance tests. Check that cross-module consumers use public contracts, that queries leave business state untouched, and that writes coordinate persistence and durable events where required. Check Mediator assembly registration, a FluentValidation validator for each command and paginated query, cancellation propagation, and account-scoped results. Use the [API conventions](../rules/api-conventions.md) and [backend feature skill](../skills/add-feature/SKILL.md) for the expected shape.

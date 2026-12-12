@@ -1,0 +1,50 @@
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useState } from 'react'
+import { useDispatch } from 'react-redux'
+import type { AppDispatch } from '../../../app/store'
+import { sessionApi, useSignOutMutation } from './sessionApi'
+import type { Account } from './sessionApi'
+
+export function AccountMenu({ account }: { account: Account }) {
+  const dispatch = useDispatch<AppDispatch>()
+  const [signOut, { isLoading }] = useSignOutMutation()
+  const [error, setError] = useState(false)
+
+  async function logout() {
+    setError(false)
+    try {
+      await signOut().unwrap()
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      await dispatch(sessionApi.util.upsertQueryData('getSession', undefined, null))
+    } catch {
+      setError(true)
+    }
+  }
+
+  return (
+    <div className="grid justify-items-end gap-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button aria-label="Account menu" disabled={isLoading} className="size-10 rounded-full p-0">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <circle cx="12" cy="8" r="3.2" />
+              <path d="M5 20v-1a7 7 0 0 1 14 0v1" strokeLinecap="round" />
+            </svg>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuLabel>{account.displayName || account.username}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild><a href="#profile">Profile</a></DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void logout()}>Sign out</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {isLoading && <p role="status">Signing out…</p>}
+      {error && <p role="alert">Could not sign out. Try again.</p>}
+    </div>
+  )
+}

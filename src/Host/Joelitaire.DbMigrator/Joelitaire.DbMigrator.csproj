@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>Joelitaire.DbMigrator.Local</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
+    <ProjectReference Include="../../Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
+    <Content Include="../Joelitaire.Api/appsettings*.json" Link="%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

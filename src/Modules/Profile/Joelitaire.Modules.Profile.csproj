@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <ProjectReference Include="../../Foundations/Security/Joelitaire.Foundations.Security.csproj" />
+    <ProjectReference Include="../Solo/Joelitaire.Modules.Solo.csproj" />
+    <ProjectReference Include="../Race/Joelitaire.Modules.Race.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Web/Joelitaire.Foundations.Web.csproj" />
+  </ItemGroup>
+</Project>

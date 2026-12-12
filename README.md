@@ -1,0 +1,180 @@
+# Joelitaire
+
+Joelitaire is a Klondike Solitaire game with Single Player, configurable scoring and timers, saved deals, and game history. Optional previews add Bot and Player Exhibition, Daily and Weekly Solo ladders, and Ranked Race. The server owns each board, validates moves, and records results. The [game specs](specs/) describe the rules and release status.
+
+## Technology stack
+
+| Area | Technologies |
+|---|---|
+| Web | React 19, TypeScript, Vite 8, Redux Toolkit and RTK Query, Tailwind CSS 4, shadcn-style components built with Radix UI |
+| API | .NET 10 and ASP.NET Core Minimal APIs, source-generated Mediator for CQRS, FluentValidation, OpenAPI and Scalar |
+| Accounts | ASP.NET Core Identity, JWT sessions, optional Google OAuth, SMTP email confirmation |
+| Data and jobs | EF Core with SQL Server, Redis and HybridCache, a SQL-backed event outbox, and Hangfire |
+| Realtime | Server-sent events for live races, with an authenticated SignalR endpoint also available in the API |
+| Local development | .NET Aspire, Docker, a YARP HTTPS reverse proxy, and Mailpit |
+| Observability | Serilog and OpenTelemetry, with local Aspire, Prometheus, and Grafana dashboards |
+| Tests | xUnit with SQL Server integration tests, Vitest with jsdom, React Testing Library, MSW, and Playwright with Gherkin |
+
+The repository uses spec-driven development and vertical slices. Backend features live under `src/Modules`, shared infrastructure under `src/Foundations`, and the API, Aspire, migrations, and DbMigrator projects under `src/Host`. Frontend features live under `src/web/src/features`. [Technical spec](specs/technical.spec.md)
+
+## Run locally
+
+Use Windows, PowerShell 7, the .NET 10 SDK selected by [global.json](global.json), Node.js 24 with npm, and a running Docker engine with Linux containers. Run these commands from the repository root.
+
+```powershell
+pwsh -File scripts/setup-local-https.ps1
+dotnet run --project src/Host/Joelitaire.AppHost
+```
+
+Run the certificate setup on first use or when the certificate needs renewal. Aspire provisions local services and runs DbMigrator after SQL Server is ready. After DbMigrator applies the Accounts, Eventing, Solo, and Race migrations and prepares Hangfire, Aspire starts the API and Vite. Open the web app and register or sign in.
+
+### Stop or restart Aspire
+
+Press `Ctrl+C` in the terminal running the AppHost. To stop Joelitaire from another PowerShell terminal, run this from the repository root.
+
+```powershell
+aspire stop --apphost ./src/Host/Joelitaire.AppHost/Joelitaire.AppHost.csproj
+```
+
+This preserves the SQL Server data volume. To restart Aspire, stop it and rerun `dotnet run --project src/Host/Joelitaire.AppHost`.
+
+### Local service URLs
+
+| Service | Local URL |
+|---|---|
+| Joelitaire | [https://joelitaire.localhost](https://joelitaire.localhost) |
+| Direct Vite | [https://localhost:5174](https://localhost:5174) |
+| API health | [https://localhost:5080/health](https://localhost:5080/health), [liveness probe](https://localhost:5080/alive) |
+| API reference | [Scalar](https://localhost:5080/scalar/v1), [OpenAPI JSON](https://localhost:5080/openapi/v1.json) |
+| Hangfire | [Local jobs dashboard](https://localhost:5080/jobs) |
+| Aspire | [http://localhost:15800](http://localhost:15800). Use the tokenized login URL printed on startup. |
+| Grafana | [Joelitaire API dashboard](http://localhost:13000/d/joelitaire-api/joelitaire-api) |
+| Prometheus | [http://localhost:19090](http://localhost:19090) |
+| Mailpit | Open the `mail` resource’s **inbox** endpoint in Aspire. Aspire assigns the port. |
+
+Keep the local service ports free. If IIS uses port 443, run `pwsh -File scripts/enable-httpsys-proxy.ps1` from an administrator PowerShell to reserve the hostname-specific binding. You can also use the direct Vite URL. Aspire persists SQL data in the `joelitaire-sql-data` volume. Set `Storage:SqlVolume` on the AppHost to reuse a previous volume. [Local HTTPS spec](specs/local-https.spec.md)
+
+## Configuration
+
+API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json), with local overrides in [appsettings.Development.json](src/Host/Joelitaire.Api/appsettings.Development.json). Use .NET user secrets for local credentials and your deployment secret store for production. Environment variables use `__` in place of `:`. Set options on the project that owns them.
+
+| Setting | Where to set it | Purpose |
+|---|---|---|
+| `GameModes:DailySolo`, `GameModes:WeeklySolo`, `GameModes:RankedRace`, `GameModes:SameDealRace` | AppHost for local Aspire, API for a standalone deployment | These previews default to off. Same-Deal Race enables both Exhibition modes locally. A standalone API also needs `RaceLobbyPreview=true` to release the Exhibition routes. |
+| `GameModes:Solo` | API | Regular Single Player is enabled by default. The API checks availability on game routes. |
+| `Storage:SqlVolume` | AppHost | Select the Docker volume for SQL Server. |
+| `ConnectionStrings:joelitaire`, `ConnectionStrings:cache` | API | SQL Server and Redis connections. Aspire supplies both locally. |
+| `ConnectionStrings:joelitaire` | DbMigrator | SQL Server connection with schema-change permissions. Aspire supplies it locally. |
+| `DatabaseOptions:MigrationsAssembly` | AppHost for a shared local override, API and DbMigrator for standalone deployments | Shared migration assembly, defaulting to `Joelitaire.Migrations.SqlServer`. |
+| `Cache` | API | Key prefix, TLS, expiry and local expiry, and key and payload limits. |
+| `Auth:SigningKey` | API secret | Base64-encoded key of at least 32 bytes. Production requires a stable key. Set one locally to keep existing sign-ins valid through API restarts. |
+| `Authentication:Google:Origin`, `ClientId`, `ClientSecret` under `Authentication:Google` | API | Google sign-in and account linking. Use the exact HTTPS frontend origin. |
+| `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation using the public HTTPS frontend origin. |
+| `Mail` | API | SMTP host, port, sender, username, password, and STARTTLS. Aspire supplies its Mailpit host and port and disables STARTTLS locally. |
+| `Web:AllowedOrigins`, `Web:TrustedProxies`, `Web:Cultures` | API | Allowed frontend origins, trusted reverse proxies, and supported cultures. The default culture is `en-US`. |
+| `Serilog`, `OpenTelemetryOptions` | API | Log levels and sinks, telemetry enablement, metrics and tracing, meter names, and OTLP exporters. |
+
+To enable a preview across local restarts, save its flag in the **AppHost** user-secrets store and restart Aspire. Set it to `false` to disable it again.
+
+```powershell
+dotnet user-secrets set 'GameModes:DailySolo' 'true' --project src/Host/Joelitaire.AppHost
+```
+
+For a single run, set the environment variable in the same PowerShell session before starting Aspire. This example enables the Exhibition modes.
+
+```powershell
+$env:GameModes__SameDealRace = 'true'
+dotnet run --project src/Host/Joelitaire.AppHost
+```
+
+### Google sign-in locally
+
+Create a Google OAuth **Web application** client and register `https://localhost:5174/api/account/google/callback` as an authorized redirect URI. Set `Authentication:Google:Origin` to `https://localhost:5174` and store `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` in the **API project's** local user secrets. Restart Aspire. Open Vite directly at that origin to test Google sign-in, registration, or linking through Profile. [Google setup in the local HTTPS spec](specs/local-https.spec.md#google-sign-in-locally)
+
+### Email confirmation locally
+
+Set the confirmation origin in the AppHost shell and restart Aspire.
+
+```powershell
+$env:Accounts__EmailConfirmation__Origin = 'https://joelitaire.localhost'
+dotnet run --project src/Host/Joelitaire.AppHost
+```
+
+Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or change it in Profile. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
+
+### Local metrics and logs
+
+Use Aspire for resource console output, structured API logs, traces, and metrics. Prometheus receives API metrics directly over OTLP and Grafana provisions the Joelitaire API dashboard. The local Grafana instance starts with `admin` as both the username and password. Play a game or join a ranked queue to populate the gameplay panels. [API observability spec](specs/observability.spec.md)
+
+A standalone API can export to an external backend with `OpenTelemetryOptions:Exporter:Otlp:Enabled`, `Endpoint`, and `Protocol`. Use `grpc` or `http/protobuf` and supply the base address. Aspire’s OTLP endpoint takes precedence for the main exporter when provided. The local AppHost supplies `OpenTelemetryOptions:Exporter:Prometheus:Endpoint` for the parallel metrics export.
+
+The API supports version `1.0`. Clients can send the optional `X-Api-Version` header.
+
+## Build and test
+
+```powershell
+dotnet build Joelitaire.slnx
+npm --prefix src/web ci
+npm --prefix src/web run build
+npm --prefix src/web test
+dotnet test Joelitaire.slnx
+```
+
+Web unit tests stub API responses and can run without Docker. For SQL-backed .NET tests, set `JOELITAIRE_SOLO_TEST_SQL` and `JOELITAIRE_RACE_TEST_SQL` to a development SQL Server connection with permission to create and drop disposable test databases. Those cases skip when the corresponding setting is absent. The HTTP integration suite also uses disposable SQL Server databases and is enabled by `JOELITAIRE_SQL_TEST_CONNECTION`.
+
+### Frontend coverage
+
+From the repository root, run `npm.cmd --prefix src/web test` for the frontend unit and component tests or `npm.cmd --prefix src/web run test:coverage` to enforce **95% aggregate line coverage**. On macOS or Linux, use `npm` in place of `npm.cmd`. Tests use Vitest, React Testing Library, and MSW. Coverage includes handwritten TypeScript under `src/web/src`, including files the tests do not import. Test helpers, fixtures, and declarations are excluded. Open `src/web/coverage/index.html` for the HTML report.
+
+### Browser end-to-end tests
+
+The dedicated npm project in `src/Tests/Joelitaire.E2E` runs [Gherkin scenarios](src/Tests/Joelitaire.E2E/features/) in Chromium for Single Player, both Exhibition modes, Daily Solo, Weekly Solo, and Ranked Race. The scenarios use real browser accounts, the API, SQL Server, and server-sent events. Player Exhibition, Daily Solo, and Ranked Race use two independent browser contexts.
+
+Install dependencies and Chromium from the repository root. Complete the [local HTTPS setup](#run-locally) and make sure Docker is running.
+
+```powershell
+npm.cmd --prefix src/web ci
+npm.cmd --prefix src/Tests/Joelitaire.E2E ci
+npm.cmd --prefix src/Tests/Joelitaire.E2E exec -- playwright install chromium
+```
+
+Stop any running Joelitaire AppHost from this checkout, then start the E2E profile in its own terminal. Aspire manages one running instance per AppHost checkout.
+
+```powershell
+dotnet run --project src/Host/Joelitaire.AppHost --launch-profile e2e
+```
+
+The profile starts Vite at `https://localhost:5175`, enables all six tested game modes, and creates a disposable SQL Server container for the run. Its Aspire dashboard listens at `http://localhost:15810`. Wait for the web app to show the sign-in screen, then run the tests from another terminal.
+
+```powershell
+npm.cmd --prefix src/Tests/Joelitaire.E2E test
+```
+
+The two race recovery scenarios wait for the real 15-second disconnect detection and 60-second reconnect grace period. The test runner uses the system trust store for HTTPS requests, including the local certificate installed by the setup script. Use `run test:list` to generate and list scenarios without starting a browser. Find results and failure traces under `src/Tests/Joelitaire.E2E/playwright-report`. Stop the E2E AppHost with `Ctrl+C` when finished.
+
+### Backend coverage
+
+Run `pwsh -File scripts/test-backend-coverage.ps1` with `JOELITAIRE_SQL_TEST_CONNECTION` set to a SQL Server login that can create and drop disposable test databases. The script merges unit and integration reports and enforces **95% line coverage** across handwritten backend modules, foundations, and hosts. Migration files, generated code, and test code are outside that calculation. Add `-ReportOnly` to inspect a coverage run without enforcing the threshold. Open the merged HTML report from the path printed by the script.
+
+## Database migrations
+
+SQL Server migrations and snapshots live in [Joelitaire.Migrations.SqlServer](src/Host/Joelitaire.Migrations.SqlServer), in one folder per context. Use the pinned EF CLI with `dotnet tool restore` before scaffolding. Review migration code and idempotent SQL before applying. [Migration authoring instructions](.agents/skills/create-migration/SKILL.md)
+
+For a standalone database, provision the target first and supply `ConnectionStrings__joelitaire` through the environment or secret store. Run these commands from the repository root.
+
+```powershell
+dotnet run --project src/Host/Joelitaire.DbMigrator -- list-pending
+dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
+```
+
+`list-pending` previews EF Core migrations. `apply` runs the pending migrations and prepares Hangfire. Aspire runs `apply` automatically before the API. The API reports pending migrations through `/health`, while `/alive` checks process liveness. [SQL Server migrations spec](specs/database-migrations.spec.md)
+
+## Production deployment
+
+1. Serve the frontend and `/api` over the same public HTTPS origin. Configure the SQL Server connection, Redis when used, and a stable JWT signing key through your deployment settings. Run DbMigrator as a pre-deploy step with separate schema-change credentials. Start the API with runtime credentials after DbMigrator succeeds. The shared scoring cutover clears historical terminal scores while preserving outcomes, timing, and in-flight games. Stop the API before applying that cutover to a database that still needs it. [Scoring cutover](specs/scoring.spec.md#scoring-cutover)
+2. For Google sign-in, register the production origin’s exact `/api/account/google/callback` URL with Google and configure the matching origin, client ID, and secret on the API.
+3. For email confirmation, configure `Mail__Host`, `Mail__Port`, and `Mail__From` for your provider. Add `Mail__Username` and `Mail__Password` through secrets if required. `Mail__UseTls=true` uses explicit STARTTLS. Verify delivery and configure any sender-domain DNS records your provider requires.
+4. Persist the ASP.NET Core Data Protection key ring so confirmation links survive deployments. For multiple API replicas, configure shared key storage and a common application name. [ASP.NET Core Data Protection configuration](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
+5. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Changing their email requires confirmation again.
+
+Keep Ranked Race on a single API instance until the deployment has one ordering authority per match. Realtime connections are process-local. [Ranked Race release spec](specs/ranked-race.spec.md#preview-and-release)

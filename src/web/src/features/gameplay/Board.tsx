@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { useCardDrag } from './useCardDrag'
+import type { Action, Card, BoardState, Pile, Suit } from './boardTypes'
+
+const suits = ['clubs', 'diamonds', 'hearts', 'spades'] as const
+const symbols: Record<Suit, string> = { clubs: '♣', diamonds: '♦', hearts: '♥', spades: '♠' }
+const ranks = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K']
+type Selection = { from: Pile; count: number }
+
+function samePile(first: Pile, second: Pile) {
+  return first.pile === second.pile && first.index === second.index
+}
+
+function isRed(card: Card) {
+  return card.suit === 'hearts' || card.suit === 'diamonds'
+}
+
+function isLegalDrop(game: BoardState, from: Pile, to: Pile, count: number) {
+  if (samePile(from, to) || to.pile === 'waste') return false
+  const stack = from.pile === 'tableau' ? game.tableau[from.index].slice(-count) : [
+    from.pile === 'foundation' ? game.foundations[from.index] : game.wasteTop,
+  ]
+  const first = stack[0]
+  if (!first || stack.length !== count) return false
+  if (to.pile === 'foundation')
+    return count === 1 && suits[to.index] === first.suit && first.rank === (game.foundations[to.index]?.rank ?? 0) + 1
+
+  for (let index = 1; index < stack.length; index++) {
+    const lower = stack[index - 1]
+    const upper = stack[index]
+    if (!lower || !upper || lower.rank !== upper.rank + 1 || isRed(lower) === isRed(upper)) return false
+  }
+
+  const destination = game.tableau[to.index]
+  const top = destination.at(-1)
+  return destination.length === 0 ? first.rank === 13
+    : !!top && top.rank === first.rank + 1 && isRed(top) !== isRed(first)
+}
+
+function CardFace({ card }: { card: Card }) {
+  return (
+    <span className={`face ${isRed(card) ? 'red' : ''}`} aria-hidden="true">
+      <span className="rank">{ranks[card.rank]}</span>
+      <span className="suit">{symbols[card.suit]}</span>
+    </span>
+  )
+}
+
+function cardName(card: Card) {
+  return `${ranks[card.rank]} of ${card.suit}`
+}
+
+export function Board({ game, disabled, onAction }: { game: BoardState; disabled: boolean; onAction: (action: Action) => void }) {
+  const [selected, select] = useState<Selection | null>(null)
+  const drag = useCardDrag(disabled, onAction, () => select(null), (from, to, count) => isLegalDrop(game, from, to, count))
+
+  function clickPile(pile: Pile, count: number, canReceiveSelection: boolean) {
+    if (selected && !samePile(selected.from, pile) && pile.pile !== 'waste' && canReceiveSelection) {
+      onAction({ action: 'move', from: selected.from, to: pile, count: selected.count })
+      return
+    }
+    select(count === 0 || (selected && samePile(selected.from, pile) && selected.count === count)
+      ? null : { from: pile, count })
+  }
+
+  function cardButton(pile: Pile, card: Card | null, count: number, label: string, empty?: string) {
+    const picked = !!selected && samePile(selected.from, pile) && selected.count === count
+    const canTarget = !!selected && !samePile(selected.from, pile) && pile.pile !== 'waste'
+    const isFoundationSource = card !== null && count === 1 && pile.pile !== 'foundation'
+    const foundationIndex = isFoundationSource ? suits.indexOf(card.suit) : -1
+    const nextFoundationRank = (game.foundations[foundationIndex]?.rank ?? 0) + 1
+    const canAdvanceFoundation = isFoundationSource && card.rank === nextFoundationRank
+    // A foundation-ready tableau card can also be clicked to start a new move.
+    // Only use it as a destination when the selected card can stack on it.
+    const sourceColumn = selected?.from.pile === 'tableau' ? game.tableau[selected.from.index!] : undefined
+    const selectedCard = sourceColumn ? sourceColumn.at(-selected!.count)
+      : selected?.from.pile === 'waste' ? game.wasteTop
+      : selected?.from.pile === 'foundation' ? game.foundations[selected.from.index!] : null
+    const canReceiveSelection = !canAdvanceFoundation || (!!selectedCard &&
+      selectedCard.rank === card.rank - 1 && isRed(selectedCard) !== isRed(card))
+    return (
+      <button className={`card ${card ? '' : 'slot'}`}
+        disabled={disabled || (!card && !canTarget)}
+        aria-label={label}
+        aria-pressed={picked}
+        data-movable={card && !disabled ? '' : undefined}
+        onPointerDown={card ? (event) => drag.pointerDown(event, pile, count) : undefined}
+        onPointerMove={drag.pointerMove}
+        onPointerUp={drag.pointerUp}
+        onPointerCancel={drag.cancel}
+        onLostPointerCapture={drag.cancel}
+        onClick={(event) => {
+          if (!drag.consumesClick(event)) clickPile(pile, count, canReceiveSelection)
+        }}
+        onDoubleClick={!disabled && canAdvanceFoundation ? () => {
+          select(null)
+          onAction({ action: 'move', from: pile, to: { pile: 'foundation', index: foundationIndex }, count: 1 })
+        } : undefined}>
+        {card ? <CardFace card={card} /> : <span aria-hidden="true">{empty}</span>}
+      </button>
+    )
+  }
+
+  return (
+    <div className="board-scroll">
+      <div className="board" aria-label="Klondike board">
+        <div className="pile">
+          <span className="pile-label">Stock · {game.stockCount}</span>
+          <button className={`card ${game.stockCount ? 'back' : 'slot'}`}
+            aria-label={game.stockCount ? 'Draw from stock' : 'Recycle waste'}
+            disabled={disabled || (!game.stockCount && !game.wasteCount)}
+            onClick={() => onAction({ action: game.stockCount ? 'draw' : 'recycle' })}>
+            <span aria-hidden="true">{game.stockCount ? 'Draw' : '↻'}</span>
+          </button>
+        </div>
+        <div className="pile">
+          <span className="pile-label">Waste · {game.wasteCount}</span>
+          <div className="waste-stack" role="group" aria-label="Waste cards">
+            {game.drawCount === 3 && game.wasteCards.slice(0, -1).map((card) => (
+              <div className="card" role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
+                <CardFace card={card} />
+              </div>
+            ))}
+            {cardButton({ pile: 'waste' }, game.wasteTop, 1, game.wasteTop ? `${cardName(game.wasteTop)}, waste` : 'Empty waste')}
+          </div>
+        </div>
+        <div aria-hidden="true" />
+        {game.foundations.map((card, index) => (
+          <div className="pile" key={suits[index]}
+            data-drop-pile="foundation" data-drop-index={index}>
+            <span className="pile-label">{suits[index]}</span>
+            {cardButton({ pile: 'foundation', index }, card, card ? 1 : 0,
+              `${suits[index]} foundation${card ? `, ${cardName(card)}` : ', empty'}`, symbols[suits[index]])}
+          </div>
+        ))}
+
+        {game.tableau.map((cards, column) => (
+          <section className="column" key={column} aria-label={`Column ${column + 1}`}
+            data-drop-pile="tableau" data-drop-index={column}>
+            {cards.length === 0 && cardButton({ pile: 'tableau', index: column }, null, 0, `Empty column ${column + 1}`)}
+            {cards.map((card, index) => {
+              const top = index === cards.length - 1
+              return (
+                <div className={top ? 'last' : card ? 'overlap' : 'overlap covered'} key={card ? cardName(card) : `hidden-${index}`}>
+                  {card
+                    ? cardButton({ pile: 'tableau', index: column }, card, cards.length - index, `${cardName(card)}, column ${column + 1}`)
+                    : <div className="card back" aria-label="Face-down card" role="img" />}
+                </div>
+              )
+            })}
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}

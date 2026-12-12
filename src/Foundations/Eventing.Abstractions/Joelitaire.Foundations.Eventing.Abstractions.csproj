@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Core/Joelitaire.Foundations.Core.csproj" />
+  </ItemGroup>
+</Project>

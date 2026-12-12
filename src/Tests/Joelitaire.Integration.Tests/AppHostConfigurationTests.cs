@@ -1,0 +1,66 @@
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Xunit;
+
+namespace Joelitaire.Integration.Tests;
+
+public sealed class AppHostConfigurationTests
+{
+    [Fact]
+    public void Local_resources_wait_for_database_migration_and_expose_observability_endpoints()
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration["DatabaseOptions:MigrationsAssembly"] = "Joelitaire.Migrations.SqlServer";
+        builder.Configuration["Accounts:EmailConfirmation:Origin"] = "https://joelitaire.localhost";
+        builder.Configuration["GameModes:SameDealRace"] = "true";
+        AppHostConfiguration.Configure(builder, files.DirectoryPath);
+
+        var resources = builder.Resources.ToDictionary(resource => resource.Name);
+        var apiWait = Assert.Single(resources["api"].Annotations.OfType<WaitAnnotation>(),
+            dependency => dependency.Resource.Name == "db-migrator");
+        Assert.Equal(WaitType.WaitForCompletion, apiWait.WaitType);
+        Assert.Equal(0, apiWait.ExitCode);
+        Assert.Contains(resources["db-migrator"].Annotations.OfType<WaitAnnotation>(),
+            dependency => dependency.Resource.Name == "joelitaire");
+        Assert.Contains(resources["web"].Annotations.OfType<WaitAnnotation>(),
+            dependency => dependency.Resource.Name == "api");
+        Assert.Contains(resources["web"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 5174);
+        Assert.Contains(resources["prometheus"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 19090);
+        Assert.Contains(resources["grafana"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 13000);
+    }
+
+    [Fact]
+    public void Local_start_requires_a_certificate_and_key()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        var failure = Assert.Throws<InvalidOperationException>(() => AppHostConfiguration.Configure(NewBuilder(), path));
+        Assert.Contains("setup-local-https.ps1", failure.Message);
+    }
+
+    private static IDistributedApplicationBuilder NewBuilder() =>
+        DistributedApplication.CreateBuilder(new DistributedApplicationOptions
+        {
+            AssemblyName = typeof(AppHostConfiguration).Assembly.FullName,
+            DisableDashboard = true,
+            Args = [],
+        });
+
+    private sealed class TemporaryCertificates : IDisposable
+    {
+        internal string DirectoryPath { get; } = Directory.CreateTempSubdirectory("joelitaire-apphost-").FullName;
+
+        internal TemporaryCertificates()
+        {
+            File.WriteAllText(Path.Combine(DirectoryPath, "joelitaire.pem"), "builder-only certificate");
+            File.WriteAllText(Path.Combine(DirectoryPath, "joelitaire-key.pem"), "builder-only key");
+        }
+
+        public void Dispose()
+        {
+            File.Delete(Path.Combine(DirectoryPath, "joelitaire.pem"));
+            File.Delete(Path.Combine(DirectoryPath, "joelitaire-key.pem"));
+            Directory.Delete(DirectoryPath);
+        }
+    }
+}

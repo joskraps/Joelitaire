@@ -1,0 +1,58 @@
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { useDispatch } from 'react-redux'
+import type { AppDispatch } from '../../../app/store'
+import { GoogleSignInButton } from '../google/GoogleSignIn'
+import { sessionApi } from '../session/sessionApi'
+import { useAuthenticateMutation } from './signInApi'
+
+export function SignIn() {
+  const dispatch = useDispatch<AppDispatch>()
+  const [authenticate, { isLoading: signingIn }] = useAuthenticateMutation()
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [message, setMessage] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (signingIn) return
+    const form = new FormData(event.currentTarget)
+    const email = String(form.get('email') ?? '').trim()
+    const credentials = { username: String(form.get('username')), password: String(form.get('password')), ...email && { email } }
+    setMessage('')
+    try {
+      const session = await authenticate({ mode, credentials }).unwrap()
+      setMode('login')
+      await dispatch(sessionApi.util.upsertQueryData('getSession', undefined, session))
+    } catch (error) {
+      const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined
+      setMessage(status === 401 ? 'Username or password is incorrect, or the account is temporarily locked.'
+        : status === 400 ? 'Choose an available username and a password of at least 12 characters.'
+        : 'Could not reach the accounts service. Try again.')
+    }
+  }
+
+  const registering = mode === 'register'
+  return (
+    <section className="welcome">
+      <h1>{registering ? 'Create an account' : 'Sign in'}</h1>
+      <form className="account-form" onSubmit={(event) => void submit(event)}>
+        <label>Username<Input name="username" autoComplete="username" minLength={3} maxLength={64} required /></label>
+        <label>Password<Input key={mode} name="password" type="password" minLength={12} maxLength={128}
+          autoComplete={registering ? 'new-password' : 'current-password'} required /></label>
+        {registering && <label>Email address<Input name="email" type="email" autoComplete="email" maxLength={256} /></label>}
+        {registering && <p>Use 12 or more characters for your password.</p>}
+        <div className="actions">
+          <Button variant="primary" disabled={signingIn} type="submit">{registering ? 'Register' : 'Sign in'}</Button>
+          <Button disabled={signingIn} type="button" onClick={() => {
+            setMessage('')
+            setMode(registering ? 'login' : 'register')
+          }}>{registering ? 'Back to sign in' : 'Create account'}</Button>
+        </div>
+      </form>
+      <GoogleSignInButton />
+      {message && <p role="alert">{message}</p>}
+    </section>
+  )
+}

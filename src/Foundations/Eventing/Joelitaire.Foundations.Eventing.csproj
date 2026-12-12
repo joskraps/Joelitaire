@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Joelitaire.Migrations.SqlServer" />
+    <InternalsVisibleTo Include="Joelitaire.Modules.Solo.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Eventing.Abstractions/Joelitaire.Foundations.Eventing.Abstractions.csproj" />
+    <ProjectReference Include="../Persistence/Joelitaire.Foundations.Persistence.csproj" />
+  </ItemGroup>
+</Project>

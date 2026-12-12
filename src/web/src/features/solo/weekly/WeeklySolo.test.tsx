@@ -1,0 +1,102 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { expect, test } from 'vitest'
+import { initialGame } from '../solo.fixture'
+import { modes, renderArea, setupPlayerAreaTest } from '@/test/playerAreaTest'
+
+const server = setupPlayerAreaTest()
+
+test('retries the weekly overview, pages standings, and recovers from a failed start', async () => {
+  const gameId = '10000000-0000-0000-0000-000000000001'
+  let reads = 0
+  let starts = 0
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, weeklySolo: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/solo/weekly/', ({ request }) => {
+      if (++reads === 1) return new HttpResponse(null, { status: 503 })
+      const page = new URL(request.url).searchParams.get('page')
+      return HttpResponse.json({
+        week: '2026-12-14T00:00:00Z', currentWeek: '2026-12-14T00:00:00Z', resetAt: '2026-12-21T00:00:00Z',
+        activeGameId: null, attemptsRemaining: 3,
+        standings: page === '2' ? [] : Array.from({ length: 20 }, (_, index) => ({
+          rank: index + 1, displayName: 'Player ' + (index + 1), score: 2500 - index, isYou: false, inPage: true,
+        })),
+      })
+    }),
+    http.post('*/api/solo/weekly/', () => ++starts === 1
+      ? new HttpResponse(null, { status: 409 })
+      : HttpResponse.json({ gameId, isDaily: false })),
+    http.get('*/api/solo/weekly/' + gameId, () => HttpResponse.json({ ...initialGame, id: gameId })),
+  )
+  window.history.replaceState(null, '', '#weekly')
+  renderArea()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Retry' }))
+  await screen.findByRole('cell', { name: 'Player 20' })
+  await user.click(screen.getByRole('button', { name: 'Next page' }))
+  await screen.findByText('No ranked results on this page.')
+  await user.click(screen.getByRole('button', { name: 'Previous page' }))
+  await screen.findByRole('cell', { name: 'Player 20' })
+  await user.click(screen.getByRole('button', { name: 'Start ranked run' }))
+  await screen.findByText('Could not start a ranked run. Check your remaining attempts and try again.')
+  await user.click(screen.getByRole('button', { name: 'Start ranked run' }))
+  await screen.findByRole('button', { name: 'Draw from stock' })
+  expect(window.location.hash).toBe('#weekly/' + gameId)
+})
+
+
+test('keeps the Weekly Solo route unavailable when the server flag is off', async () => {
+  server.use(http.get('*/api/modes', () => HttpResponse.json({
+    ...modes, weeklySolo: { enabled: false, released: true, playable: false },
+  })))
+  window.history.replaceState(null, '', '#weekly')
+  renderArea()
+  await screen.findByText('Weekly Solo is currently unavailable.')
+})
+
+test('shows attempts and a personal ranking, and can browse the previous UTC week', async () => {
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, weeklySolo: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/solo/weekly/', ({ request }) => HttpResponse.json({
+      week: (new URL(request.url).searchParams.get('week') ?? '2026-12-14') + 'T00:00:00Z',
+      currentWeek: '2026-12-14T00:00:00Z', resetAt: '2026-12-21T00:00:00Z',
+      activeGameId: null, attemptsRemaining: 0,
+      standings: [{ rank: 1, score: 2010, displayName: 'You', isYou: true, inPage: true }],
+    })),
+  )
+  window.history.replaceState(null, '', '#weekly')
+  renderArea()
+  await screen.findByText('Your rank 1 · Best score 2010')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(true)
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Previous week' }))
+  await screen.findByText('Week of 2026-12-07 UTC')
+})
+
+test.each([
+  { attemptsRemaining: 1, label: '1 attempt remaining' },
+  { attemptsRemaining: 0, label: '0 attempts remaining' },
+])('shows $label and can browse the previous UTC day', async ({ attemptsRemaining, label }) => {
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, weeklySolo: { enabled: false, released: true, playable: false },
+      dailySolo: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/solo/daily/', ({ request }) => HttpResponse.json({
+      week: (new URL(request.url).searchParams.get('week') ?? '2026-12-15') + 'T00:00:00Z',
+      currentWeek: '2026-12-15T00:00:00Z', resetAt: '2026-12-16T00:00:00Z',
+      activeGameId: null, attemptsRemaining, standings: [],
+    })),
+  )
+  window.history.replaceState(null, '', '#daily')
+  renderArea()
+  await screen.findByText('Day of 2026-12-15 UTC')
+  expect(screen.getByText(new RegExp('^' + label + ' · Resets '))).toBeTruthy()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(attemptsRemaining === 0)
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }))
+  await screen.findByText('Day of 2026-12-14 UTC')
+})

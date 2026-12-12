@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Joelitaire.Migrations.SqlServer" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <ProjectReference Include="../../Foundations/Mailing/Joelitaire.Foundations.Mailing.csproj" />
+    <ProjectReference Include="../../Foundations/Persistence/Joelitaire.Foundations.Persistence.csproj" />
+    <ProjectReference Include="../../Foundations/Security/Joelitaire.Foundations.Security.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Web/Joelitaire.Foundations.Web.csproj" />
+  </ItemGroup>
+</Project>

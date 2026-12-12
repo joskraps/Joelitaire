@@ -1,0 +1,23 @@
+using Microsoft.Extensions.Options;
+
+namespace Joelitaire.Foundations.Web;
+
+public sealed class GameModeAvailability(IOptionsMonitor<GameModeOptions> options, IConfiguration configuration)
+{
+    public GameModeView Get(GameMode mode)
+    {
+        var flags = options.CurrentValue;
+        var enabled = mode switch
+        {
+            GameMode.Solo => flags.Solo,
+            GameMode.WeeklySolo => flags.WeeklySolo,
+            GameMode.RankedRace => flags.RankedRace,
+            GameMode.DailySolo => flags.DailySolo,
+            GameMode.PrivateCoop => flags.PrivateCoop,
+            GameMode.SharedBoardCompetition => flags.SharedBoardCompetition,
+            GameMode.SameDealRace => flags.SameDealRace,
+            _ => false
+        };
+        return new GameModeView(enabled, mode is GameMode.Solo or GameMode.WeeklySolo or GameMode.DailySolo or GameMode.RankedRace || (mode == GameMode.SameDealRace && configuration.GetValue<bool>("RaceLobbyPreview")));
+    }
+}

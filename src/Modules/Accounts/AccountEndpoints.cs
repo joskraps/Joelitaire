@@ -1,0 +1,20 @@
+using Joelitaire.Foundations.Web;
+
+namespace Joelitaire.Modules.Accounts;
+
+public static class AccountEndpoints
+{
+    public static void MapAccounts(this WebApplication app)
+    {
+        var routes = app.MapGroup("/api/account").WithTags("Account");
+        routes.MapGoogleLogin();
+        routes.MapAccountEmail();
+        routes.MapPost("/register", RegisterEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
+        routes.MapPost("/login", LoginEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
+        routes.MapPost("/logout", LogoutEndpoint.Handle);
+        routes.MapGet("/session", ReadSessionEndpoint.HandleAsync).RequireAuthorization();
+        routes.MapPost("/display-name", UpdateDisplayNameEndpoint.HandleAsync).RequireAuthorization();
+        routes.MapPost("/password", ChangePasswordEndpoint.HandleAsync).RequireAuthorization()
+            .RequireRateLimiting(AccountRateLimit.PolicyName);
+    }
+}

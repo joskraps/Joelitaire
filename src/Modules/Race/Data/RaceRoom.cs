@@ -1,0 +1,113 @@
+using System.Text.Json;
+using Joelitaire.Modules.Gameplay;
+
+namespace Joelitaire.Modules.Race;
+
+internal sealed class RaceRoom
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string HostId { get; init; }
+    public bool IsRanked { get; init; }
+    public string? RankedWinner { get; private set; }
+    public string? GuestId { get; set; }
+    public int DrawCount { get; set; } = 1;
+    public int? CountdownMinutes { get; set; } = 10;
+    public bool GuaranteedSolvable { get; set; }
+    public bool HostReady { get; set; }
+    public bool GuestReady { get; set; }
+    public bool StartedBeforeScoringCutover { get; private set; }
+    public DateTimeOffset? StartsAt { get; private set; }
+    public DateTimeOffset? HostContact { get; private set; }
+    public DateTimeOffset? GuestContact { get; private set; }
+    public DateTimeOffset? NextUpdateAt { get; private set; }
+    public DateTimeOffset? CompletedAt { get; private set; }
+    public string? MatchState { get; private set; }
+    public byte[] Version { get; set; } = [];
+
+    public bool HasPlayer(string player) => HostId == player || GuestId == player;
+
+    public DateTimeOffset? Deadline => CountdownMinutes is { } minutes ? StartsAt?.AddMinutes(minutes) : null;
+
+    public void Begin(DateTimeOffset now)
+    {
+        StartsAt = now.AddSeconds(3);
+        HostContact = GuestContact = StartsAt;
+        var deal = ExhibitionDeals.Choose(DrawCount, GuaranteedSolvable);
+        SaveMatch(new(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null), now);
+    }
+
+    public PlayerRaceMatch RestoreMatch()
+    {
+        var state = JsonSerializer.Deserialize<PlayerRaceSnapshot>(MatchState!)!;
+        return new(RaceRun.Restore(state.Host, DrawCount, StartedBeforeScoringCutover), RaceRun.Restore(state.Guest, DrawCount, StartedBeforeScoringCutover), state.Winner, state.DecidedBy);
+    }
+
+    public void VoidRankedMatch(DateTimeOffset now)
+    {
+        RankedWinner = "void";
+        CompletedAt = now;
+        NextUpdateAt = null;
+    }
+
+    public bool IsDisconnected(bool host, DateTimeOffset now) => LastContact(host).AddSeconds(15) <= now;
+
+    public void Contact(bool host, DateTimeOffset now)
+    {
+        if (now < StartsAt)
+            return;
+        if (host)
+            HostContact = now;
+        else
+            GuestContact = now;
+    }
+
+    public void Advance(PlayerRaceMatch match, DateTimeOffset now)
+    {
+        if (match.Winner is not null)
+            return;
+        AdvanceRun(match.Host, LastContact(true), now);
+        AdvanceRun(match.Guest, LastContact(false), now);
+        match.Resolve(now);
+    }
+
+    public void SaveMatch(PlayerRaceMatch match, DateTimeOffset now)
+    {
+        MatchState = JsonSerializer.Serialize(match.Snapshot());
+        if (match.Winner is not null)
+        {
+            if (IsRanked) RankedWinner = match.Winner;
+            CompletedAt = match.Host.EndedAt > match.Guest.EndedAt ? match.Host.EndedAt : match.Guest.EndedAt;
+            NextUpdateAt = null;
+            return;
+        }
+
+        if (now < StartsAt)
+        {
+            NextUpdateAt = StartsAt;
+            return;
+        }
+
+        var next = new[] { Deadline, NextPresenceUpdate(match.Host, true, now), NextPresenceUpdate(match.Guest, false, now) }
+            .OfType<DateTimeOffset>().ToArray();
+        NextUpdateAt = next.Length == 0 ? null : next.Min();
+    }
+
+    private DateTimeOffset LastContact(bool host) => (host ? HostContact : GuestContact)!.Value;
+
+    private DateTimeOffset? NextPresenceUpdate(RaceRun run, bool host, DateTimeOffset now)
+    {
+        if (run.EndedAt is not null)
+            return null;
+        var lostAt = LastContact(host).AddSeconds(15);
+        return lostAt > now ? lostAt : lostAt.AddSeconds(60);
+    }
+
+    private void AdvanceRun(RaceRun run, DateTimeOffset contact, DateTimeOffset now)
+    {
+        var forfeit = contact.AddSeconds(75);
+        if (Deadline is { } deadline && deadline <= now && deadline <= forfeit)
+            run.End("timedOut", deadline);
+        else if (forfeit <= now)
+            run.End("conceded", forfeit);
+    }
+}

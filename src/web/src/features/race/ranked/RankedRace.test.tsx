@@ -1,0 +1,137 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { Provider } from 'react-redux'
+import { expect, test } from 'vitest'
+import { modes, renderArea, setupPlayerAreaTest } from '@/test/playerAreaTest'
+
+import { rankedApi } from './rankedApi'
+import { PlayerArea } from '@/app/PlayerArea'
+import { createAppStore } from '@/app/store'
+
+const server = setupPlayerAreaTest()
+
+test('joins and leaves the queue and recovers from a rejected queue request', async () => {
+  let status = 'idle'
+  let joins = 0
+  const commands: unknown[] = []
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, rankedRace: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status })),
+    http.post('*/api/race/ranked/queue', async ({ request }) => {
+      const command = await request.json() as { action: string }
+      commands.push(command)
+      if (command.action === 'join' && ++joins === 1) return new HttpResponse(null, { status: 409 })
+      status = command.action === 'join' ? 'waiting' : 'idle'
+      return HttpResponse.json({ status })
+    }),
+    http.get('*/api/race/ranked/standings', () => HttpResponse.json({
+      week: '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', isFinal: false, standings: [],
+    })),
+  )
+  window.history.replaceState(null, '', '#ranked')
+  renderArea()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Join ranked queue' }))
+  await screen.findByText('Could not update the queue. Try again.')
+  await user.click(screen.getByRole('button', { name: 'Join ranked queue' }))
+  await screen.findByText('Waiting for an eligible opponent…')
+  await user.click(screen.getByRole('button', { name: 'Leave queue' }))
+  await screen.findByRole('button', { name: 'Join ranked queue' })
+  expect(commands).toEqual([{ action: 'join' }, { action: 'join' }, { action: 'leave' }])
+})
+
+test('retries Ranked Race standings and browses pages and completed weeks', async () => {
+  let reads = 0
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, rankedRace: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status: 'idle' })),
+    http.get('*/api/race/ranked/standings', ({ request }) => {
+      if (++reads === 1) return new HttpResponse(null, { status: 503 })
+      const params = new URL(request.url).searchParams
+      const week = params.get('week')
+      const page = params.get('page')
+      return HttpResponse.json({
+        week: week ?? '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', isFinal: Boolean(week),
+        standings: week || page === '2' ? [] : Array.from({ length: 20 }, (_, index) => ({
+          rank: index + 1, displayName: 'Racer ' + (index + 1), points: 60 - index,
+          wins: 20, draws: 0, losses: 0, isYou: false, inPage: true,
+        })),
+      })
+    }),
+  )
+  window.history.replaceState(null, '', '#ranked')
+  renderArea()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Retry standings' }))
+  await screen.findByRole('cell', { name: 'Racer 20' })
+  await user.click(screen.getByRole('button', { name: 'Next page' }))
+  await screen.findByText('No ranked results on this page.')
+  await user.click(screen.getByRole('button', { name: 'Previous page' }))
+  await screen.findByRole('cell', { name: 'Racer 20' })
+  await user.click(screen.getByRole('button', { name: 'Previous week' }))
+  await screen.findByText('Week of 2026-12-07 UTC · Final')
+  await user.click(screen.getByRole('button', { name: 'Next week' }))
+  await screen.findByText('Week of 2026-12-14 UTC · In progress')
+})
+
+
+test('blocks direct entry when Ranked Race is disabled', async () => {
+  server.use(http.get('*/api/modes', () => HttpResponse.json({
+    ...modes, rankedRace: { enabled: false, released: true, playable: false },
+  })))
+  window.history.replaceState(null, '', '#ranked')
+  renderArea()
+  await screen.findByText('Ranked Race is currently unavailable.')
+})
+
+test('accepts the current ready offer and waits for the opponent', async () => {
+  let accepted = false
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, rankedRace: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status: 'ready', offerId: 'offer', accepted })),
+    http.post('*/api/race/ranked/queue', async ({ request }) => {
+      expect(await request.json()).toEqual({ action: 'accept', offerId: 'offer' })
+      accepted = true
+      return HttpResponse.json({ status: 'ready', offerId: 'offer', accepted })
+    }),
+    http.get('*/api/race/ranked/standings', () => HttpResponse.json({
+      week: '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', isFinal: false, standings: [],
+    })),
+  )
+  window.history.replaceState(null, '', '#ranked')
+  renderArea()
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept match' }))
+  await screen.findByText('Waiting for opponent to accept.')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Accept match' }).disabled).toBe(true)
+})
+
+test('opens the ladder when a completed match still appears in the cached queue', async () => {
+  const accountId = 'player-1'
+  const matchId = '480ad654-82ff-4f07-b4b3-754544565b69'
+  const store = createAppStore()
+  await store.dispatch(rankedApi.util.upsertQueryData('rankedQueue', accountId, {
+    status: 'match', matchId, accepted: true,
+  }))
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, rankedRace: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status: 'idle' })),
+    http.get('*/api/race/ranked/standings', () => HttpResponse.json({
+      week: '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', isFinal: false,
+      standings: [{ rank: 1, displayName: 'Player', points: 1, wins: 0, draws: 1, losses: 0, isYou: true, inPage: true }],
+    })),
+  )
+  window.history.replaceState(null, '', '#ranked')
+  render(<Provider store={store}><PlayerArea accountId={accountId} /></Provider>)
+  await screen.findByRole('button', { name: 'Join ranked queue' })
+  await screen.findByText('Your rank 1 · 1 points')
+  expect(window.location.hash).toBe('#ranked')
+})

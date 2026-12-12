@@ -1,0 +1,41 @@
+import { expect } from '@playwright/test'
+import { createBdd } from 'playwright-bdd'
+import { drawButton, goHome, readBoard, test } from './fixtures.js'
+
+const { When, Then } = createBdd(test)
+
+When('the player starts a verified Draw Three bot race with Quick difficulty and elapsed time', async ({ page }) => {
+  await page.getByRole('link', { name: 'Bot Exhibition setup' }).click()
+  await page.getByRole('combobox', { name: /^Draw/ }).selectOption('3')
+  await page.getByLabel('Time mode').selectOption({ label: 'Elapsed Time' })
+  await page.getByLabel('Guaranteed Solvable').check()
+  await page.getByRole('radio', { name: /^Quick · 2 seconds/ }).check()
+  await page.getByRole('button', { name: 'Start race' }).click()
+  await expect(drawButton(page)).toBeEnabled()
+  await expect(page.getByLabel('Race progress').getByText(/^Elapsed time /)).toBeVisible()
+})
+
+When('draws from stock in the bot race', async ({ page, savedBoard }) => {
+  await drawButton(page).click()
+  await expect(page.getByText('Stock · 21', { exact: true })).toBeVisible()
+  savedBoard.afterDraw = await readBoard(page)
+  expect(savedBoard.afterDraw.waste).toHaveLength(3)
+})
+
+Then("the bot publishes progress while the player's draw remains unchanged", async ({ page, savedBoard }) => {
+  const progress = page.getByLabel('Race progress')
+  await expect(progress.getByText(/^Bot score -?[1-9]\d*$|^Bot conceded$/)).toBeVisible({ timeout: 35_000 })
+  expect(await readBoard(page)).toEqual(savedBoard.afterDraw)
+})
+
+When('the player returns Home and resumes the bot race', async ({ page }) => {
+  await goHome(page)
+  await page.getByRole('link', { name: 'Bot Exhibition setup' }).click()
+  await page.getByRole('link', { name: 'Resume bot race' }).click()
+})
+
+Then("the bot race restores the player's stock and waste cards", async ({ page, savedBoard }) => {
+  await expect(drawButton(page)).toBeEnabled()
+  expect(await readBoard(page)).toEqual(savedBoard.afterDraw)
+})
+

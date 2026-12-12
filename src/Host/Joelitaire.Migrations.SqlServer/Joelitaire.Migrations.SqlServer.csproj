@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Foundations/Eventing/Joelitaire.Foundations.Eventing.csproj" />
+    <ProjectReference Include="../../Modules/Accounts/Joelitaire.Modules.Accounts.csproj" />
+    <ProjectReference Include="../../Modules/Solo/Joelitaire.Modules.Solo.csproj" />
+    <ProjectReference Include="../../Modules/Race/Joelitaire.Modules.Race.csproj" />
+  </ItemGroup>
+</Project>

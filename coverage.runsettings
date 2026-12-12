@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat Code Coverage">
+        <Configuration>
+          <Format>cobertura</Format>
+          <Include>[Joelitaire.Modules.*]*,[Joelitaire.Foundations.*]*,[Joelitaire.Api]*,[Joelitaire.AppHost]*,[Joelitaire.DbMigrator]*</Include>
+          <Exclude>[*.Tests]*</Exclude>
+          <ExcludeByFile>**/*.g.cs,**/*.g.i.cs,**/Generated/*.cs</ExcludeByFile>
+          <ExcludeByAttribute>GeneratedCodeAttribute</ExcludeByAttribute>
+          <SkipAutoProps>true</SkipAutoProps>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>

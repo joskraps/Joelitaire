@@ -1,0 +1,13 @@
+{
+  "name": "joelitaire-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bddgen && node --use-system-ca ./node_modules/@playwright/test/cli.js test",
+    "test:list": "bddgen && playwright test --list"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "playwright-bdd": "9.2.1"
+  }
+}

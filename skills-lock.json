@@ -1,0 +1,117 @@
+{
+  "skills": {
+    "build-modern-redux-apps/modern-redux": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "00636eeaa4b940010fef6cf9b706df71a49b835196c8d8bfdd265d848bc9e94d",
+      "skillPath": "packages/toolkit/skills/build-modern-redux-apps/modern-redux/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "build-modern-redux-apps/redux-dataflow": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "be49ad2eaf5c7169f3b484f235ff0271f5479e78771ce7127f35b9d00dbb0e30",
+      "skillPath": "packages/toolkit/skills/build-modern-redux-apps/redux-dataflow/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "dotnet-backend-patterns": {
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "computedHash": "afad41d2d4878462a6d49dfc9ef7844e413f58d797ecbe9fd998b84d4e68d342",
+      "skillPath": "plugins/dotnet-contribution/skills/dotnet-backend-patterns/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "dotnet-best-practices": {
+      "commit": "8d5f0a6ce22af2bf95525d1a547fc59793f5cf9e",
+      "computedHash": "2e386d6bb04d6e0c706faa8755059d961c57d9319dab2ce19c41d28198cc7be9",
+      "skillPath": "skills/dotnet-best-practices/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "dotnet-design-pattern-review": {
+      "commit": "8d5f0a6ce22af2bf95525d1a547fc59793f5cf9e",
+      "computedHash": "8e89f460772cab69a3fc66afb2a46ad58cef5259254d84eefc1b696ef1d04b1e",
+      "skillPath": "skills/dotnet-design-pattern-review/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "evolve-and-diagnose-redux-apps/debug-redux-toolkit-apps": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "2577e2fbd15efcb85fb5bc9d191571ed77c05dcb8c948a49b4f9cb27e639b0ba",
+      "skillPath": "packages/toolkit/skills/evolve-and-diagnose-redux-apps/debug-redux-toolkit-apps/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "evolve-and-diagnose-redux-apps/migrate-to-modern-redux": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "bff7997403ff4388f62926a5d67b8d352dffddf2b35aaf304ddf723c3ce463cb",
+      "skillPath": "packages/toolkit/skills/evolve-and-diagnose-redux-apps/migrate-to-modern-redux/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "manage-server-data/adopt-rtk-query": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "88640a057eb34f1ab74d9720f0b13a4143c598917d0a9020a3ad92f6a4d6f4c3",
+      "skillPath": "packages/toolkit/skills/manage-server-data/adopt-rtk-query/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "manage-server-data/generate-rtk-query-from-openapi": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "66e4acf5694e46f342103acc797f30af5fa335f5e705d95362b776eafdeaaf8b",
+      "skillPath": "packages/rtk-query-codegen-openapi/skills/manage-server-data/generate-rtk-query-from-openapi/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "model-redux-state/build-slices-and-selectors": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "54063bd75063e7a5c2d9c490028320ba9970e103c64a366b21137aae8354b0ad",
+      "skillPath": "packages/toolkit/skills/model-redux-state/build-slices-and-selectors/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "model-redux-state/design-state-ownership": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "f00365afea7ffc9622d567cbb0776f480829d606d3627efbf080aa8fa04936d9",
+      "skillPath": "packages/toolkit/skills/model-redux-state/design-state-ownership/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "orchestrate-side-effects/handle-side-effects": {
+      "commit": "00c0dc138a55c46b801cf7287630b887bfb41058",
+      "computedHash": "49b0b1a238247168234f80b984f0da4d36f86e128ec66dcb99aba7c3ef2d2884",
+      "skillPath": "packages/toolkit/skills/orchestrate-side-effects/handle-side-effects/SKILL.md",
+      "source": "reduxjs/redux-toolkit",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "typescript-react-reviewer": {
+      "commit": "07fa7eac95c2323f73e5a8a961b70bb9e207f1d0",
+      "computedHash": "5f345b10be5bbb15ceafea5616820c1a52b5353422a3e79b3f9ac57fd03adb0e",
+      "skillPath": "review-tool/skills/typescript-react-reviewer/SKILL.md",
+      "source": "dotneet/claude-code-marketplace",
+      "sourceType": "github"
+    },
+    "vertical-slice-architecture": {
+      "commit": "d3599566f05edc77b535d648cf849d0d533b6c6d",
+      "computedHash": "d158017717eb322c6b1a89032135548bb5f294eeaa82113123dbcd7fc970f33d",
+      "skillPath": "skills/vertical-slice-architecture/SKILL.md",
+      "source": "mryll/skills",
+      "sourceType": "github"
+    },
+    "vite": {
+      "commit": "891e3274dce6202665d6ad8bf5c5e629c102f31f",
+      "computedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3",
+      "skillPath": "skills/vite/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

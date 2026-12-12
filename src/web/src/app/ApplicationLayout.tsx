@@ -1,0 +1,19 @@
+import type { ReactNode } from 'react'
+import { AccountMenu } from '../features/accounts/session/AccountMenu'
+import type { Account } from '../features/accounts/session/sessionApi'
+import { ServerLatency } from '../features/server-status/ServerLatency'
+
+export function ApplicationLayout({ account, children }: { account?: Account | null; children: ReactNode }) {
+  return (
+    <div className="app-layout">
+      <header className="app-header">
+        <a className="app-wordmark" href="#home" aria-label="Joelitaire home">Joelitaire</a>
+        {account && <AccountMenu account={account} />}
+      </header>
+      <div className="app-content">{children}</div>
+      <footer className="flex items-center justify-end border-t border-border bg-card px-[clamp(1rem,3vw,2.5rem)] py-1.5 text-xs text-muted-foreground">
+        <ServerLatency />
+      </footer>
+    </div>
+  )
+}

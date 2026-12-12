@@ -1,0 +1,151 @@
+import { Button } from '@/components/ui/button'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Board } from '../gameplay/Board'
+import type { Action } from '../gameplay/boardTypes'
+import { exhibitionSnapshot, useLazyReadBotMatchQuery, useMarkPresenceMutation, usePlayBotMatchMutation } from './botMatchApi'
+import type { ExhibitionMatch } from './botMatchApi'
+
+type PendingCommand = { commandId: string; expectedVersion: number; move: Action }
+
+function clockLabel(seconds: number) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+export function ExhibitionPlay({ id, human = false, ranked = false }: { id: string; human?: boolean; ranked?: boolean }) {
+  const [snapshot, setSnapshot] = useState<{ match: ExhibitionMatch; receivedAt: number }>()
+  const match = snapshot?.match
+  const [localTime, setLocalTime] = useState(Date.now)
+  const [error, setError] = useState('')
+  const [moveRejected, setMoveRejected] = useState(false)
+  const [pending, setPending] = useState<PendingCommand>()
+  const sending = useRef(false)
+  const [live, setLive] = useState(false)
+  const opponent = human ? 'Opponent' : 'Bot'
+  const [presence] = useMarkPresenceMutation()
+  const [read] = useLazyReadBotMatchQuery()
+  const [play, { isLoading }] = usePlayBotMatchMutation()
+
+  const receive = useCallback((incoming: ExhibitionMatch) => {
+    if (incoming.id !== id) return
+    const receivedAt = Date.now()
+    setSnapshot((previous) => {
+      if (previous && (previous.match.revision > incoming.revision ||
+        (previous.match.revision === incoming.revision && Date.parse(previous.match.serverTime) > Date.parse(incoming.serverTime)))) {
+        return previous
+      }
+      return { match: incoming, receivedAt }
+    })
+  }, [id])
+  const refresh = useCallback(() => {
+    void read({ id, human, ranked }).unwrap().then((snapshot) => {
+      setError('')
+      receive(snapshot)
+    }, () => setError('Could not open this race.'))
+  }, [id, human, ranked, read, receive])
+
+  useEffect(() => {
+    refresh()
+    const events = new EventSource('/api/realtime/events')
+    events.addEventListener('connected', () => {
+      setLive(true)
+      if (human) void presence({ id, ranked })
+      refresh()
+    })
+    events.addEventListener('error', () => setLive(false))
+    events.addEventListener(human ? 'race.player' : 'race.bot', (event: MessageEvent<string>) => {
+      receive(exhibitionSnapshot(JSON.parse(event.data).data))
+    })
+    return () => events.close()
+  }, [human, id, ranked, presence, receive, refresh])
+
+  useEffect(() => {
+    if (!human || match?.winner) return
+    const interval = window.setInterval(() => void presence({ id, ranked }), 5000)
+    return () => window.clearInterval(interval)
+  }, [human, id, ranked, match?.winner, presence])
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setLocalTime(Date.now()), 200)
+    return () => window.clearInterval(clock)
+  }, [])
+
+  function act(move: Action) {
+    if (!match?.game || pending || sending.current || !canPlay) return
+    void send({ commandId: crypto.randomUUID(), expectedVersion: match.game.version, move })
+  }
+
+  async function send(command: PendingCommand) {
+    if (sending.current) return
+    sending.current = true
+    setPending(command)
+    setError('')
+    setMoveRejected(false)
+    try {
+      receive(await play({ id, human, ranked, ...command }).unwrap())
+      setPending(undefined)
+    } catch (failure) {
+      const status = typeof failure === 'object' && failure !== null && 'status' in failure ? failure.status : undefined
+      if (status === 409 && failure && typeof failure === 'object' && 'data' in failure) {
+        receive(exhibitionSnapshot(failure.data as ExhibitionMatch))
+        setMoveRejected(true)
+        setError('That move was rejected. The board is up to date.')
+        setPending(undefined)
+      } else if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+        setError('Could not send the move.')
+        setPending(undefined)
+      } else {
+        setError('Move acknowledgment unavailable. Retry the same move.')
+      }
+    } finally {
+      sending.current = false
+    }
+  }
+
+  const canPlay = match?.playerStatus === 'playing' && !match.winner
+  const serverNow = snapshot ? Date.parse(snapshot.match.serverTime) + Math.max(0, localTime - snapshot.receivedAt) : 0
+  const start = match ? Date.parse(match.startsAt) : 0
+  const clockEnd = match?.playerEndedAt ? Date.parse(match.playerEndedAt) : serverNow
+  const seconds = match?.deadline
+    ? Math.max(0, Math.ceil((Date.parse(match.deadline) - clockEnd) / 1000))
+    : Math.max(0, Math.floor((clockEnd - start) / 1000))
+
+  return (
+    <main className="page-shell">
+      <div className="table-header"><h1>{ranked ? 'Ranked Race' : human ? 'Player Exhibition' : 'Bot Exhibition'}</h1></div>
+      {error && !match?.game && <p role="alert">{error}</p>}
+      {!match ? (error ? <Button onClick={refresh}>Retry race</Button> : <p role="status">Loading race…</p>) : (
+        <>
+          {match.winner ? (
+            <div className="actions">
+              <p role="status">{match.winner === 'void' ? 'Match voided' : match.winner === 'draw' ? 'Draw' : match.winner === 'player' ? 'You won' : `${opponent} won`}{match.decidedBy && <> · {match.decidedBy}</>}</p>
+              <Button asChild><a href={ranked ? '#ranked' : human ? '#race' : '#race/bot'}>New race</a></Button>
+            </div>
+          ) : !live && <p role="status">Connecting to live updates…</p>}
+          {match.winner === 'void' ? null : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
+            <>
+              <div className="actions tabular-nums" aria-label="Race progress">
+                <span>{match.deadline ? 'Time remaining' : 'Elapsed time'} {clockLabel(seconds)}</span>
+                <span>Your score {match.game.score ?? '—'}</span>
+                <span>{opponent} score {match.opponentScore ?? '—'}</span>
+                <span>{opponent} foundations {match.opponentFoundations} of 52</span>
+                <span>{opponent} {match.opponentStatus}</span>
+                {match.playerStatus === 'conceded' && <span>You conceded</span>}
+              </div>
+              <div className="actions">
+                <Button disabled={isLoading || !!pending || !canPlay || !match.game.canUndo} onClick={() => void act({ action: 'undo' })}>Undo</Button>
+                <Button disabled={isLoading || !!pending || !canPlay} onClick={() => void act({ action: 'concede' })}>Concede</Button>
+
+              </div>
+              <p className="feedback" role={error && !moveRejected ? 'alert' : 'status'} data-tone={moveRejected ? 'warning' : undefined}>
+                {isLoading ? 'Sending move…' : error}
+              </p>
+              {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry move</Button>}
+              <Board key={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
+            </>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
+
