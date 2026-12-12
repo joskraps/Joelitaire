@@ -6,5 +6,8 @@ dist/
 TestResults/
 coverage/
 *.user
-.env.local
-.env.*.local
+# Local environment files. Commit example templates only.
+.env
+.env.*
+!.env.example
+!.env.*.example
