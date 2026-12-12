@@ -37,6 +37,24 @@ public sealed class AccountProviderTests(ApiFixture fixture)
     }
 
     [SqlServerFact]
+    public async Task Unavailable_external_providers_cannot_start_a_login()
+    {
+        using var providers = new AccountTestProviders(fixture, "player@example.test", enableGoogle: false, enablePendingProviders: true);
+        using var client = providers.CreateClient();
+        var options = await (await client.GetAsync("/api/account/providers")).JsonAsync();
+        Assert.False(options.GetProperty("google").GetBoolean());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, options.GetProperty("googleSignInUrl").ValueKind);
+        await client.GetAsync("/api/account/google/start").StatusAsync(HttpStatusCode.NotFound);
+        await client.GetAsync("/api/account/google/start?link=true").StatusAsync(HttpStatusCode.NotFound);
+        await client.GetAsync("/api/account/google/callback?code=test&state=test").StatusAsync(HttpStatusCode.NotFound);
+        await client.PostAsJsonAsync("/api/account/google/complete", new { }).StatusAsync(HttpStatusCode.NotFound);
+        await client.PostAsJsonAsync("/api/account/google/link-existing", new { }).StatusAsync(HttpStatusCode.NotFound);
+        await client.GetAsync("/api/account/apple/start").StatusAsync(HttpStatusCode.NotFound);
+        await client.GetAsync("/api/account/amazon/start").StatusAsync(HttpStatusCode.NotFound);
+        await client.RegisterAsync();
+    }
+
+    [SqlServerFact]
     public async Task Google_creates_a_new_account_and_recognizes_it_on_the_next_sign_in()
     {
         var subject = Guid.NewGuid().ToString("N");

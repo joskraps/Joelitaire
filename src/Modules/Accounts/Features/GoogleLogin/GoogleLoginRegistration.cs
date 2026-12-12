@@ -10,7 +10,8 @@ internal static class GoogleLoginRegistration
         var config = builder.Configuration.GetSection("Authentication:Google");
         var clientId = config["ClientId"];
         var secret = config["ClientSecret"];
-        var configured = !string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(secret);
+        var configured = config.GetValue("Enabled", true) &&
+            !string.IsNullOrWhiteSpace(clientId) && !string.IsNullOrWhiteSpace(secret);
         Uri? origin = null;
         if (configured && (!Uri.TryCreate(config["Origin"], UriKind.Absolute, out origin) ||
             origin.Scheme != Uri.UriSchemeHttps || origin.PathAndQuery != "/" ||

@@ -68,7 +68,8 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `DatabaseOptions:MigrationsAssembly` | AppHost for a shared local override, API and DbMigrator for standalone deployments | Shared migration assembly, defaulting to `Joelitaire.Migrations.SqlServer`. |
 | `Cache` | API | Key prefix, TLS, expiry and local expiry, and key and payload limits. |
 | `Auth:SigningKey` | API secret | Base64-encoded key of at least 32 bytes. Production requires a stable key. Set one locally to keep existing sign-ins valid through API restarts. |
-| `Authentication:Google:Origin`, `ClientId`, `ClientSecret` under `Authentication:Google` | API | Google sign-in and account linking. Use the exact HTTPS frontend origin. |
+| `Authentication:Google:Enabled`, `Origin`, `ClientId`, `ClientSecret` | API | Google sign-in and account linking. The flag defaults to `true` and Google requires credentials and the exact HTTPS frontend origin. |
+| `Authentication:Apple:Enabled`, `Authentication:Amazon:Enabled` | API | Reserved rollout flags, both `false` by default. Apple and Amazon become available once their integrations ship. |
 | `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation using the public HTTPS frontend origin. |
 | `Mail` | API | SMTP host, port, sender, username, password, and STARTTLS. Aspire supplies its Mailpit host and port and disables STARTTLS locally. |
 | `Web:AllowedOrigins`, `Web:TrustedProxies`, `Web:Cultures` | API | Allowed frontend origins, trusted reverse proxies, and supported cultures. The default culture is `en-US`. |
@@ -87,9 +88,31 @@ $env:GameModes__SameDealRace = 'true'
 dotnet run --project src/Host/Joelitaire.AppHost
 ```
 
-### Google sign-in locally
+### External sign-in providers
 
-Create a Google OAuth **Web application** client and register `https://localhost:5174/api/account/google/callback` as an authorized redirect URI. Set `Authentication:Google:Origin` to `https://localhost:5174` and store `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` in the **API project's** local user secrets. Restart Aspire. Open Vite directly at that origin to test Google sign-in, registration, or linking through Profile. [Google setup in the local HTTPS spec](specs/local-https.spec.md#google-sign-in-locally)
+Set provider flags on the **API** and restart it to apply changes. Use .NET user secrets for local credentials and your deployment secret store for staging and production. Environment variable names use double underscores, such as `Authentication__Google__Enabled=false`. Disabling a provider preserves existing account links and sessions. Accounts with a local password can still sign in.
+
+#### Google
+
+1. In Google Cloud, configure your consent screen under **Google Auth Platform**. Add your Google account as a test user if your app is in testing mode. Under **Clients**, create a **Web application** OAuth client.
+2. Add `https://localhost:5174/api/account/google/callback` as an authorized redirect URI. For staging or production, register that environment's exact HTTPS origin with the same callback path. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+3. From the repository root, save the local settings on the API project. Replace the placeholder values with your credentials.
+
+```powershell
+dotnet user-secrets set 'Authentication:Google:ClientId' '<client-id>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Google:ClientSecret' '<client-secret>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Google:Origin' 'https://localhost:5174' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Google:Enabled' 'true' --project src/Host/Joelitaire.Api
+```
+
+Restart Aspire and open `https://localhost:5174`. Verify **Continue with Google** on Sign In and Registration. For an existing account, sign in at that same origin and link Google through Profile. To disable Google, set `Authentication:Google:Enabled` to `false` and restart. Existing deployments that omit the flag continue to use Google when configured. [Google setup in the local HTTPS spec](specs/local-https.spec.md#google-sign-in-locally)
+
+#### Apple and Amazon preparation
+
+Both integrations are pending. Leave their flags off until their sign-in flows ship. The API logs a warning if either flag is enabled early.
+
+- **Apple.** Confirm eligibility for web sign-in with Apple Developer. Associate a Services ID with a primary App ID that has Sign in with Apple enabled, register the real HTTPS domain and callback when the integration defines it, and create a Sign in with Apple key. Retain the Services ID, Team ID, Key ID, and private key for server configuration. Register outbound email sources if Joelitaire will send mail to Apple relay addresses. [Apple web setup](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web) · [Apple environment requirements](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
+- **Amazon.** Create a Login with Amazon Security Profile in the Amazon Developer Console and provide Joelitaire's privacy notice URL. Retain the client ID and secret for server configuration. In **Web Settings**, add the exact HTTPS callback to **Allowed Return URLs** when the integration defines its callback. [Amazon website registration](https://developer.amazon.com/docs/login-with-amazon/register-web.html)
 
 ### Email confirmation locally
 
@@ -187,7 +210,7 @@ dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
 ## Production deployment
 
 1. Serve the frontend and `/api` over the same public HTTPS origin. Configure the SQL Server connection, Redis when used, and a stable JWT signing key through your deployment settings. Run DbMigrator as a pre-deploy step with separate schema-change credentials. Start the API with runtime credentials after DbMigrator succeeds. The shared scoring cutover clears historical terminal scores while preserving outcomes, timing, and in-flight games. Stop the API before applying that cutover to a database that still needs it. [Scoring cutover](specs/scoring.spec.md#scoring-cutover)
-2. For Google sign-in, register the production origin’s exact `/api/account/google/callback` URL with Google and configure the matching origin, client ID, and secret on the API.
+2. For Google sign-in, register the production origin’s exact `/api/account/google/callback` URL with Google and configure the matching origin, client ID, secret, and `Authentication__Google__Enabled` setting on the API. [Provider setup](#external-sign-in-providers)
 3. For email confirmation, configure `Mail__Host`, `Mail__Port`, and `Mail__From` for your provider. Add `Mail__Username` and `Mail__Password` through secrets if required. `Mail__UseTls=true` uses explicit STARTTLS. Verify delivery and configure any sender-domain DNS records your provider requires.
 4. Persist the ASP.NET Core Data Protection key ring so confirmation links survive deployments. For multiple API replicas, configure shared key storage and a common application name. [ASP.NET Core Data Protection configuration](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
 5. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Changing their email requires confirmation again.

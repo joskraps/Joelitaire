@@ -10,6 +10,14 @@ Verify registration, sign-in, sign-out, session restoration, and invalid credent
 
 The account menu opens a Profile page with separate forms for changing the display name and password. Each form saves independently and shows its own feedback. The display name is an optional, trimmed label up to 64 characters and falls back to the username when blank. It does not change the sign-in username. Account changes apply to the signed-in player only. Password changes require the current password and a new password meeting the account password rules. The UI asks for confirmation of the new password, clears the form after success, and shows errors near the form. Verify account-menu keyboard access and authenticated settings updates through the UI tests.
 
+## External provider availability
+
+The API reads `Authentication:<Provider>:Enabled` at startup. A disabled provider stays hidden on Sign In, Registration, and Profile. The API rejects attempts to start, complete, or link through that provider. Disabling a provider retains linked identities and already-issued Joelitaire sessions. Password sign-in remains available to accounts with a local password.
+
+Google defaults to enabled when its credentials and HTTPS origin are configured, which preserves existing deployments. `Authentication:Google:Enabled=false` overrides those credentials. Apple and Amazon default to disabled. Their flags reserve independent rollout settings. Setting either to `true` before its integration ships leaves it unavailable and logs a startup warning.
+
+Verify Google availability with credentials present and the flag both on and off. With the flag off, verify that its start, callback, completion, and linking routes return 404.
+
 ## Google sign-in
 
 When Google is configured, sign-in and registration offer Continue with Google. If the player opened Joelitaire at another URL, the button takes them to the configured Google origin. An existing Google link signs the player into the same Joelitaire account. A first-time Google player chooses a unique Joelitaire username. The server stores the Google provider identity in the existing Identity logins table and issues the normal Joelitaire session cookie.

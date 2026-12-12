@@ -8,7 +8,7 @@ Verify both web URLs, direct API health, and authenticated API requests through 
 
 ## Google sign-in locally
 
-Register a Google Web application OAuth client with the exact development redirect URI `https://localhost:5174/api/account/google/callback`. Configure `Authentication:Google:Origin` as `https://localhost:5174` and store `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` in the API project user secrets. Sign-in and registration route Google sign-in to the registered origin. For linking an existing account, open that origin directly and sign in there before visiting Profile. Restart Aspire after updating API secrets. Production needs its own registered HTTPS origin and exact callback. Keep the ClientSecret out of source control and the frontend.
+Register a Google Web application OAuth client with the exact development redirect URI `https://localhost:5174/api/account/google/callback`. Set `Authentication:Google:Enabled` to `true`, configure `Authentication:Google:Origin` as `https://localhost:5174` and store `Authentication:Google:ClientId` and `Authentication:Google:ClientSecret` in the API project user secrets. Sign-in and registration route Google sign-in to the registered origin. For linking an existing account, open that origin directly and sign in there before visiting Profile. Restart Aspire after updating API secrets. Production needs its own registered HTTPS origin and exact callback. Keep the ClientSecret out of source control and the frontend.
 
 ## Email confirmation locally
 

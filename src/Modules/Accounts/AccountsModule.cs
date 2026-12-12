@@ -26,6 +26,12 @@ public sealed class AccountsModule : IWebModule
 
     public void Map(WebApplication app)
     {
+        foreach (var provider in new[] { "Apple", "Amazon" })
+        {
+            if (app.Configuration.GetValue<bool>($"Authentication:{provider}:Enabled"))
+                app.Logger.LogWarning("{Provider} sign-in was enabled in configuration but its integration is unavailable.", provider);
+        }
+
         app.UseMiddleware<ConfirmedEmailMiddleware>();
         app.MapAccounts();
     }

@@ -17,11 +17,14 @@ internal sealed class AccountTestProviders : IDisposable
     private readonly Dictionary<string, string?> startup;
     private readonly WebApplicationFactory<Joelitaire.Api.ApiAssembly> factory;
 
-    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false)
+    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false, bool enableGoogle = true, bool enablePendingProviders = false)
     {
         backchannel = new HttpClient(new GoogleBackchannel(email));
         startup = new Dictionary<string, string?>
         {
+            ["Authentication__Google__Enabled"] = enableGoogle ? "true" : "false",
+            ["Authentication__Apple__Enabled"] = enablePendingProviders ? "true" : "false",
+            ["Authentication__Amazon__Enabled"] = enablePendingProviders ? "true" : "false",
             ["Authentication__Google__ClientId"] = "joelitaire-test-oauth-client",
             ["Authentication__Google__ClientSecret"] = "joelitaire-test-oauth-secret",
             ["Authentication__Google__Origin"] = Origin,
