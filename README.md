@@ -110,6 +110,21 @@ A standalone API can export to an external backend with `OpenTelemetryOptions:Ex
 
 The API supports version `1.0`. Clients can send the optional `X-Api-Version` header.
 
+## Git workflow
+
+Create a dedicated feature branch for every code, test, and documentation change. From the repository root, replace `short-description` with the name of your work.
+
+```powershell
+git fetch origin
+git switch --no-track -c codex/short-description origin/main
+```
+
+Commit on that branch, push it with the following command, and open a pull request targeting `main`.
+
+```powershell
+git push -u origin codex/short-description
+```
+
 ## Build and test
 
 ```powershell

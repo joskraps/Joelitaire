@@ -34,6 +34,12 @@ Read the row that matches the change after identifying the owning spec. Load sup
 
 For shadcn work, check [the existing primitives](src/web/src/components/ui/) and [components.json](src/web/components.json) first. Run shadcn CLI commands from `src/web` using the project's npm runner. Preview changes to installed components before updating them, and preserve Joelitaire's tokens and gameplay control behavior.
 
+## Git workflow
+
+- Start every feature, fix, test, and documentation change on a dedicated feature branch. Fetch `origin` and branch from `origin/main` with `git switch --no-track -c codex/<topic> origin/main` before editing. Reuse the feature branch for follow-up changes to the same task.
+- Commit and push changes on the feature branch. Merge into `main` through a GitHub pull request. Never commit on local `main` or push directly to `origin/main`.
+- Follow the [repository workflow in the README](README.md#git-workflow) for branch commands and GitHub branch protection.
+
 ## Workflow
 
 1. Read the relevant specs and inspect the current implementation before changing code.
