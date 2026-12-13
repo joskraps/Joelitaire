@@ -100,6 +100,15 @@ public sealed class DailySoloTests
             Assert.Equal(3, Assert.Single(rankings, row => row.OwnerId == "slow").Rank);
             Assert.Empty(await WeeklyStandings.ReadAsync(db, Midnight, "fast", 1, ct, daily: true));
             Assert.Empty(await WeeklyStandings.ReadAsync(db, WeeklyPeriod.Start(Midnight), "fast", 1, ct));
+
+            await Finish((await Start("fast")).GameId!.Value, 2100, "won", 60);
+            var summary = await new SoloResultsReader(db).ReadRankedSummaryAsync("fast", clock.Now, ct);
+            Assert.Equal(new RankedSoloResult(2100, 1), summary.Daily.Current);
+            Assert.Equal(new RankedSoloResult(2100, 1), summary.Daily.AllTime);
+            var slowSummary = await new SoloResultsReader(db).ReadRankedSummaryAsync("slow", clock.Now, ct);
+            Assert.Null(slowSummary.Daily.Current);
+            Assert.Equal(new RankedSoloResult(2100, 3), slowSummary.Daily.AllTime);
+            Assert.Null(slowSummary.Weekly.AllTime);
         }
         finally
         {

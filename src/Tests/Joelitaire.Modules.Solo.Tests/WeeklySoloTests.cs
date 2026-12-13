@@ -84,8 +84,14 @@ public sealed class WeeklySoloTests
             clock.Now = Monday.AddMinutes(1);
             var reset = (await Start("player"))!.Value;
             Assert.Equal(Monday, (await db.Games.AsNoTracking().SingleAsync(game => game.Id == reset, ct)).RankedPeriodStart);
-            await Finish(reset, 2100);
-            Assert.Equal(2100, Assert.Single(await WeeklyStandings.ReadAsync(db, Monday, "player", 1, ct)).Score);
+            await Finish(reset, 2000);
+            Assert.Equal(2000, Assert.Single(await WeeklyStandings.ReadAsync(db, Monday, "player", 1, ct)).Score);
+            var summary = await new SoloResultsReader(db).ReadRankedSummaryAsync("player", clock.Now, ct);
+            Assert.Equal(new RankedSoloResult(2000, 1), summary.Weekly.Current);
+            Assert.Equal(new RankedSoloResult(2050, 1), summary.Weekly.AllTime);
+            var third = await new SoloResultsReader(db).ReadRankedSummaryAsync("third", clock.Now, ct);
+            Assert.Null(third.Weekly.Current);
+            Assert.Equal(new RankedSoloResult(1200, 4), third.Weekly.AllTime);
         }
         finally
         {

@@ -9,6 +9,9 @@ public sealed class SoloResultsReader
 
     internal SoloResultsReader(SoloDb database) => this.database = database;
 
+    public Task<RankedSoloSummary> ReadRankedSummaryAsync(string owner, DateTimeOffset now, CancellationToken ct) =>
+        RankedSoloSummaryReader.ReadAsync(database, owner, now, ct);
+
     public async Task<SoloTotals> ReadTotalsAsync(string owner, CancellationToken cancellation)
     {
         var outcomes = await CompletedGames(owner)

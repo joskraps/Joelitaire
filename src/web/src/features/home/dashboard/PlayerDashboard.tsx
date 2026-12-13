@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { RankedSoloStats } from './RankedSoloStats'
 import { useGetProfileQuery } from './dashboardApi'
 
 const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
@@ -51,6 +52,10 @@ export function PlayerDashboard({ accountId }: { accountId: string }) {
               </Card>
             )
           })}
+          {currentData.rankedSolo && <>
+            <RankedSoloStats name="Daily Solo" period="Today’s" summary={currentData.rankedSolo.daily} />
+            <RankedSoloStats name="Weekly Solo" period="This week’s" summary={currentData.rankedSolo.weekly} />
+          </>}
         </div>
       )}
     </section>

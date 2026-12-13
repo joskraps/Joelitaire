@@ -2,6 +2,8 @@
 
 Joelitaire is a Klondike Solitaire game with Single Player, configurable scoring and timers, saved deals, and game history. Optional previews add Bot and Player Exhibition, Daily and Weekly Solo ladders, and Ranked Race. The server owns each board, validates moves, and records results. The [game specs](specs/) describe the rules and release status.
 
+The signed-in Home dashboard includes personal scores and ranks for the current UTC period and all time in Daily and Weekly Solo. [Home spec](specs/player-home.spec.md)
+
 ## Technology stack
 
 | Area | Technologies |

@@ -8,7 +8,7 @@ namespace Joelitaire.Modules.Profile;
 internal static class ReadProfileEndpoint
 {
     internal static async Task<ProfileView> HandleAsync(ClaimsPrincipal player, SoloResultsReader solo,
-        RaceResultsReader race, CancellationToken cancellation)
+        RaceResultsReader race, TimeProvider clock, CancellationToken cancellation)
     {
         var owner = PlayerSession.UserId(player);
         var soloTotals = await solo.ReadTotalsAsync(owner, cancellation);
@@ -18,6 +18,7 @@ internal static class ReadProfileEndpoint
         return new(
             new(soloTotals.Wins, soloTotals.Losses, 0),
             new(botTotals.Wins, botTotals.Losses, botTotals.Draws),
-            new(playerTotals.Wins, playerTotals.Losses, playerTotals.Draws));
+            new(playerTotals.Wins, playerTotals.Losses, playerTotals.Draws),
+            await solo.ReadRankedSummaryAsync(owner, clock.GetUtcNow(), cancellation));
     }
 }

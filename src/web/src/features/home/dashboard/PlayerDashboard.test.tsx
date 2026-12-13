@@ -60,6 +60,26 @@ test('shows separate totals and win rates across all three game modes', async ()
   expect(player.getByText('50%')).toBeTruthy()
 })
 
+test('shows separate current and all-time ranked solo scores, including zero and unavailable values', async () => {
+  server.use(http.get(endpoint, () => HttpResponse.json({
+    ...emptyProfile,
+    rankedSolo: {
+      daily: { current: null, allTime: { score: 2475, rank: 3 } },
+      weekly: { current: { score: 0, rank: 8 }, allTime: { score: 2500, rank: 2 } },
+    },
+  })))
+  renderResults()
+  const daily = within(await screen.findByRole('article', { name: 'Daily Solo' }))
+  const weekly = within(screen.getByRole('article', { name: 'Weekly Solo' }))
+  expect(daily.getByText('Today’s high score').nextElementSibling?.textContent).toBe('—')
+  expect(daily.getByText('All-time high score').nextElementSibling?.textContent).toBe('2475')
+  expect(daily.getByText('All-time rank').nextElementSibling?.textContent).toBe('3')
+  expect(weekly.getByText('This week’s high score').nextElementSibling?.textContent).toBe('0')
+  expect(weekly.getByText('This week’s rank').nextElementSibling?.textContent).toBe('8')
+  expect(weekly.getByText('All-time high score').nextElementSibling?.textContent).toBe('2500')
+  expect(weekly.getByText('All-time rank').nextElementSibling?.textContent).toBe('2')
+})
+
 test('retries a failed results request', async () => {
   let attempts = 0
   server.use(http.get(endpoint, () => attempts++ === 0
