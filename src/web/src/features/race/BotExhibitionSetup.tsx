@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -13,6 +14,7 @@ const difficultyOptions = [
 ] as const
 
 export function BotExhibitionSetup({ accountId }: { accountId: string }) {
+  const navigate = useNavigate()
   const { data: active } = useActiveBotMatchQuery(accountId, { refetchOnMountOrArgChange: true })
   const [difficulty, setDifficulty] = useState<typeof difficultyOptions[number]>(difficultyOptions[1])
 
@@ -27,7 +29,7 @@ export function BotExhibitionSetup({ accountId }: { accountId: string }) {
         difficulty: difficulty.id, drawCount: Number(fields.get('draw')), guaranteedSolvable: fields.has('solvable'),
         countdownMinutes: elapsed ? null : Number(fields.get('minutes')),
       }).unwrap()
-      window.location.hash = `race/bot/${match.id}`
+      void navigate(`/race/bot/${match.id}`)
     } catch {
       // The mutation exposes the error state below.
     }

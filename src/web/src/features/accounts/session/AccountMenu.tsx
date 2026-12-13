@@ -3,12 +3,14 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import { useDispatch } from 'react-redux'
 import type { AppDispatch } from '../../../app/store'
 import { sessionApi, useSignOutMutation } from './sessionApi'
 import type { Account } from './sessionApi'
 
 export function AccountMenu({ account }: { account: Account }) {
+  const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const [signOut, { isLoading }] = useSignOutMutation()
   const [error, setError] = useState(false)
@@ -17,7 +19,7 @@ export function AccountMenu({ account }: { account: Account }) {
     setError(false)
     try {
       await signOut().unwrap()
-      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+      void navigate('/', { replace: true })
       await dispatch(sessionApi.util.upsertQueryData('getSession', undefined, null))
     } catch {
       setError(true)

@@ -154,7 +154,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
           {game.outcome === 'inProgress'
             ? <p className="help">Drag a card or stack, or select it and then its destination. Double-click an eligible card to send it to its foundation.</p>
             : <p className="notice" role="status">{game.outcome === 'won' ? 'You won this deal.' : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
-          <Board key={`${game.id}/${game.version}`} game={game} disabled={busy || !!pending || !active || conceding} onAction={act} />
+          <Board key={game.id} version={game.version} game={game} disabled={busy || !!pending || !active || conceding} onAction={act} />
         </>
       )}
 

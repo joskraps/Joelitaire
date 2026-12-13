@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import { useEffect, useState } from 'react'
@@ -12,19 +13,20 @@ export function RankedRace({ accountId, route, mode }: { accountId: string; rout
 }
 
 function RankedLobby({ accountId }: { accountId: string }) {
+  const navigate = useNavigate()
   const { currentData: queue, isError, isFetching, requestId, refetch } = useRankedQueueQuery(accountId, { pollingInterval: 1000, refetchOnMountOrArgChange: true })
   const [cachedRequestId] = useState(requestId)
   const [change, { isLoading, isError: changeError }] = useChangeRankedQueueMutation()
 
   useEffect(() => {
     // A completed match can remain in the cache until the lobby checks the queue again.
-    if (requestId !== cachedRequestId && !isFetching && !isError && queue?.status === 'match' && queue.matchId) window.location.hash = `#ranked/${queue.matchId}`
-  }, [queue, isFetching, isError, requestId, cachedRequestId])
+    if (requestId !== cachedRequestId && !isFetching && !isError && queue?.status === 'match' && queue.matchId) void navigate(`/ranked/${queue.matchId}`)
+  }, [queue, isFetching, isError, requestId, cachedRequestId, navigate])
 
   async function update(action: 'join' | 'leave' | 'accept' | 'decline') {
     try {
       const result = await change({ action, ...(queue?.offerId && { offerId: queue.offerId }) }).unwrap()
-      if (result.matchId) window.location.hash = `#ranked/${result.matchId}`
+      if (result.matchId) void navigate(`/ranked/${result.matchId}`)
     } catch {
       void refetch()
     }

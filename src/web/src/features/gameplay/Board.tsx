@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useCardDrag } from './useCardDrag'
 import type { Action, Card, BoardState, Pile, Suit } from './boardTypes'
 
@@ -50,13 +50,35 @@ function cardName(card: Card) {
   return `${ranks[card.rank]} of ${card.suit}`
 }
 
-export function Board({ game, disabled, onAction }: { game: BoardState; disabled: boolean; onAction: (action: Action) => void }) {
-  const [selected, select] = useState<Selection | null>(null)
+export function Board({ game, version, disabled, onAction }: {
+  game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void
+}) {
+  const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
+  const selected = selection?.version === version ? selection?.value ?? null : null
+  const select = (value: Selection | null) => setSelection({ value, version })
+  const board = useRef<HTMLDivElement>(null)
+  const stock = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
+
+  useLayoutEffect(() => {
+    if (disabled || !restoreFocus.current || !board.current) return
+    restoreFocus.current = false
+    const document = board.current.ownerDocument
+    if (document.activeElement !== document.body && !board.current.contains(document.activeElement)) return
+    const target = stock.current?.disabled ? board.current.querySelector<HTMLButtonElement>('button:enabled') : stock.current
+    const focusTarget = target ?? board.current
+    focusTarget.focus()
+  }, [disabled, version])
+
+  function submit(action: Action, keyboard: boolean) {
+    restoreFocus.current = keyboard
+    onAction(action)
+  }
   const drag = useCardDrag(disabled, onAction, () => select(null), (from, to, count) => isLegalDrop(game, from, to, count))
 
-  function clickPile(pile: Pile, count: number, canReceiveSelection: boolean) {
+  function clickPile(pile: Pile, count: number, canReceiveSelection: boolean, keyboard: boolean) {
     if (selected && !samePile(selected.from, pile) && pile.pile !== 'waste' && canReceiveSelection) {
-      onAction({ action: 'move', from: selected.from, to: pile, count: selected.count })
+      submit({ action: 'move', from: selected.from, to: pile, count: selected.count }, keyboard)
       return
     }
     select(count === 0 || (selected && samePile(selected.from, pile) && selected.count === count)
@@ -90,7 +112,7 @@ export function Board({ game, disabled, onAction }: { game: BoardState; disabled
         onPointerCancel={drag.cancel}
         onLostPointerCapture={drag.cancel}
         onClick={(event) => {
-          if (!drag.consumesClick(event)) clickPile(pile, count, canReceiveSelection)
+          if (!drag.consumesClick(event)) clickPile(pile, count, canReceiveSelection, event.detail === 0)
         }}
         onDoubleClick={!disabled && canAdvanceFoundation ? () => {
           select(null)
@@ -103,13 +125,13 @@ export function Board({ game, disabled, onAction }: { game: BoardState; disabled
 
   return (
     <div className="board-scroll">
-      <div className="board" aria-label="Klondike board">
+      <div ref={board} className="board" tabIndex={-1} role="group" aria-label="Klondike board">
         <div className="pile">
           <span className="pile-label">Stock · {game.stockCount}</span>
-          <button className={`card ${game.stockCount ? 'back' : 'slot'}`}
+          <button ref={stock} className={`card ${game.stockCount ? 'back' : 'slot'}`}
             aria-label={game.stockCount ? 'Draw from stock' : 'Recycle waste'}
             disabled={disabled || (!game.stockCount && !game.wasteCount)}
-            onClick={() => onAction({ action: game.stockCount ? 'draw' : 'recycle' })}>
+            onClick={(event) => submit({ action: game.stockCount ? 'draw' : 'recycle' }, event.detail === 0)}>
             <span aria-hidden="true">{game.stockCount ? 'Draw' : '↻'}</span>
           </button>
         </div>

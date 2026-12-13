@@ -15,6 +15,7 @@
   --input: #83958d;
   --ring: #f9cb72;
   --destructive: #ff9e9e;
+  --connection-good: #34d399;
   --primary-hover: #205a4b;
   --primary-pressed: #123b32;
   --accent-pressed: #1e2925;
@@ -38,6 +39,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-connection-good: var(--connection-good);
   --color-primary-hover: var(--primary-hover);
   --color-primary-pressed: var(--primary-pressed);
   --color-accent-pressed: var(--accent-pressed);

@@ -2,6 +2,7 @@ import { emptyProfile } from '../features/home/dashboard/profile.fixture'
 import { cleanup, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
+import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { createAppStore } from '../app/store'
@@ -48,6 +49,6 @@ export function setupPlayerAreaTest() {
 }
 
 export function renderArea() {
-  return render(<Provider store={createAppStore()}><ApplicationLayout><PlayerArea accountId="player-1" /></ApplicationLayout></Provider>)
+  return render(<Provider store={createAppStore()}><HashRouter><ApplicationLayout><PlayerArea accountId="player-1" /></ApplicationLayout></HashRouter></Provider>)
 }
 

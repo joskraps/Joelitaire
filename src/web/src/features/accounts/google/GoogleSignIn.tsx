@@ -1,3 +1,5 @@
+import { postPrivateAccountData } from '@/app/request'
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -23,6 +25,7 @@ export function GoogleSignInButton({ link = false }: { link?: boolean }) {
 }
 
 export function GoogleSignInResult({ route }: { route: string }) {
+  const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const [complete, { isLoading }] = useCompleteGoogleLoginMutation()
   const started = useRef(false)
@@ -35,8 +38,8 @@ export function GoogleSignInResult({ route }: { route: string }) {
 
   const openAccount = useCallback(async (destination: '#home' | '#profile') => {
     await dispatch(sessionApi.endpoints.getSession.initiate(undefined, { forceRefetch: true, subscribe: false }))
-    window.location.replace(destination)
-  }, [dispatch])
+    void navigate('/' + destination.slice(1), { replace: true })
+  }, [dispatch, navigate])
 
   useEffect(() => {
     if (route !== '#google/complete' || started.current) return
@@ -107,12 +110,7 @@ function errorText(error: unknown) {
 
 async function linkExisting(username: string, password: string) {
   // Keep the existing account password out of the Redux store.
-  const response = await fetch(new URL('/api/account/google/link-existing', window.location.origin), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Joelitaire-Request': '1' },
-    body: JSON.stringify({ username, password }),
-    signal: AbortSignal.timeout(10_000),
-  })
+  const response = await postPrivateAccountData('google/link-existing', { username, password })
   if (!response.ok) {
     const data: unknown = await response.json().catch(() => undefined)
     throw { data }

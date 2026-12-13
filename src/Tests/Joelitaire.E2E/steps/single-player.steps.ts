@@ -15,19 +15,25 @@ When('the player starts a Draw Three deal from Home', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Single Player · Draw three' })).toBeVisible()
 })
 
-When('the player draws from stock', async ({ page }) => {
-  await drawButton(page).click()
+When('the player draws twice using the keyboard with focus restored after each draw', async ({ page }) => {
+  const stock = drawButton(page)
+  await stock.focus()
+  for (const count of [21, 18]) {
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Stock · ' + count, { exact: true })).toBeVisible()
+    await expect(stock).toBeFocused()
+  }
 })
 
 Then('three waste cards are visible', async ({ page, savedBoard }) => {
   await expect(wasteCards(page)).toHaveCount(3)
   for (const card of await wasteCards(page).all()) await expect(card).toBeVisible()
-  await expect(page.getByText('Stock · 21', { exact: true })).toBeVisible()
+  await expect(page.getByText('Stock · 18', { exact: true })).toBeVisible()
   savedBoard.afterDraw = await readBoard(page)
 })
 
 When('the player reloads the game', async ({ page }) => {
-  await expect(page).toHaveURL(/#solo$/)
+  await expect(page).toHaveURL(/#\/?solo$/)
   await page.reload()
 })
 

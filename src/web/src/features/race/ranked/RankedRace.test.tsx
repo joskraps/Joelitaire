@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
 import { expect, test } from 'vitest'
 import { modes, renderArea, setupPlayerAreaTest } from '@/test/playerAreaTest'
@@ -130,7 +131,7 @@ test('opens the ladder when a completed match still appears in the cached queue'
     })),
   )
   window.history.replaceState(null, '', '#ranked')
-  render(<Provider store={store}><PlayerArea accountId={accountId} /></Provider>)
+  render(<Provider store={store}><HashRouter><PlayerArea accountId={accountId} /></HashRouter></Provider>)
   await screen.findByRole('button', { name: 'Join ranked queue' })
   await screen.findByText('Your rank 1 · 1 points')
   expect(window.location.hash).toBe('#ranked')

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { ModeAvailability } from '../home/modesApi'
 import { Solo } from './Solo'
@@ -9,10 +10,11 @@ export function SoloRoute({ accountId, route, mode, isError, retryModes }: {
   isError: boolean
   retryModes: () => void
 }) {
+  const navigate = useNavigate()
   if (!isError && mode?.playable) {
     const newDeal = route === '#solo/new'
     return <Solo key={accountId} accountId={accountId} newDeal={newDeal}
-      onDealStarted={newDeal ? () => window.location.replace('#solo') : undefined} />
+      onDealStarted={newDeal ? () => void navigate('/solo', { replace: true }) : undefined} />
   }
   return (
     <main className="page-shell">

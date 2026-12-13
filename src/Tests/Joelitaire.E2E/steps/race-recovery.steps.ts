@@ -9,7 +9,7 @@ const connection = (page: Page, status: string) =>
   page.getByLabel('Race progress').getByText('Opponent ' + status, { exact: true })
 
 function matchPath(page: Page) {
-  const [, mode, id] = /^#(race|ranked)\/([a-f0-9-]{36})(?:\/play)?$/i.exec(new URL(page.url()).hash)!
+  const [, mode, id] = /^#\/?(race|ranked)\/([a-f0-9-]{36})(?:\/play)?$/i.exec(new URL(page.url()).hash)!
   return '/api/race/' + (mode === 'race' ? 'rooms' : 'ranked') + '/' + id + '/match'
 }
 

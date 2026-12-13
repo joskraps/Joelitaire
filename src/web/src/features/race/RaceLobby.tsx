@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -12,6 +13,7 @@ import { useLobbyUpdates } from './useLobbyUpdates'
 const inviteFormat = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 
 export function RaceLobby({ roomId }: { roomId?: string }) {
+  const navigate = useNavigate()
   const [invite, setInvite] = useState('')
   const [room, setRoom] = useState<RaceRoom>()
   const [error, setError] = useState('')
@@ -31,15 +33,15 @@ export function RaceLobby({ roomId }: { roomId?: string }) {
   useLobbyUpdates(roomId, receive, refresh, setConnectionUpdate)
   const connection = useConnectionQuality(room?.startsAt ? undefined : room?.id, connectionUpdate)
   useEffect(() => {
-    if (room?.startsAt && room.id === roomId) window.location.replace(`#race/${room.id}/play`)
-  }, [room, roomId])
+    if (room?.startsAt && room.id === roomId) void navigate(`/race/${room.id}/play`, { replace: true })
+  }, [navigate, room, roomId])
 
   async function submit(path: string, method: 'POST' | 'PUT', body?: RaceSettings) {
     setError('')
     try {
       const next = await changeRoom({ path, method, body }).unwrap()
       receive(next)
-      if (roomId !== next.id) window.location.hash = `race/${next.id}`
+      if (roomId !== next.id) void navigate(`/race/${next.id}`)
     } catch (failure) {
       if (typeof failure === 'object' && failure && 'status' in failure && failure.status === 409 && roomId) refresh()
       setError('Could not update the race room. Check the invite or try again.')

@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
+import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { createAppStore } from '../../app/store'
@@ -36,7 +37,7 @@ afterAll(() => {
 
 function view() {
   render(<Provider store={createAppStore()}>
-    <AccountGate>{(id) => <p>Game for {id}</p>}</AccountGate>
+    <HashRouter><AccountGate>{(id) => <p>Game for {id}</p>}</AccountGate></HashRouter>
   </Provider>)
 }
 
@@ -104,19 +105,43 @@ test('can retry a failed session check', async () => {
   await screen.findByText('Game for player-1')
 })
 
-function signedInHome() {
+function signedInHome(session = () => HttpResponse.json(account)) {
   const mode = { enabled: true, released: true, playable: true }
   server.use(
-    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json(account)),
+    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', session),
     http.get('*/api/profile', () => HttpResponse.json(emptyProfile)),
     http.get('*/api/modes', () => HttpResponse.json({
-      solo: mode, privateCoop: mode, sameDealRace: mode, sharedBoardCompetition: mode,
+      solo: mode, rankedRace: mode, privateCoop: mode, sameDealRace: mode, sharedBoardCompetition: mode,
     })),
   )
   render(<Provider store={createAppStore()}>
-    <AccountGate>{(id, signedIn) => <PlayerArea accountId={id} account={signedIn} />}</AccountGate>
+    <HashRouter><AccountGate>{(id, signedIn) => <PlayerArea accountId={id} account={signedIn} />}</AccountGate></HashRouter>
   </Provider>)
 }
+
+test.each([
+  ['Ranked Race', '#ranked', '*/api/race/ranked/queue'],
+  ['Player Exhibition', '#race/10000000-0000-0000-0000-000000000001/play', '*/api/race/rooms/*/match'],
+])('recovers the account screen after a %s request returns an expired session', async (_mode, route, endpoint) => {
+  vi.stubGlobal('EventSource', class extends EventTarget { close() {} })
+  let expired = false
+  window.history.replaceState(null, '', route)
+  server.use(
+    http.get(endpoint, () => {
+      expired = true
+      return new HttpResponse(null, { status: 401 })
+    }),
+    http.get('*/api/race/ranked/standings', () => HttpResponse.json({ week: '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', standings: [] })),
+  )
+  try {
+    signedInHome(() => expired ? new HttpResponse(null, { status: 401 }) : HttpResponse.json(account))
+    await screen.findByRole('button', { name: 'Sign in' })
+    expect(expired).toBe(true)
+  } finally {
+    cleanup()
+    vi.stubGlobal('EventSource', undefined)
+  }
+})
 
 test('opens display name settings from Home and updates the menu after saving', async () => {
   server.use(http.post('*/api/account/display-name', async ({ request }) => {

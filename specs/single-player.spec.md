@@ -11,6 +11,8 @@
 
 The [Single Player browser scenario](../src/Tests/Joelitaire.E2E/features/single-player.feature) covers starting a Draw Three deal, restoring the saved board after reload, and seeing the final score in Game History after conceding.
 
+The [mobile board browser scenarios](../src/Tests/Joelitaire.E2E/features/mobile-board.feature) verify touch selection in Chromium and WebKit and drag cancellation in Chromium. The [Single Player browser scenario](../src/Tests/Joelitaire.E2E/features/single-player.feature) verifies that successive keyboard draws keep focus on the stock control.
+
 See the [Single Player ladders proposal](single-player-ladder.spec.md) for ranked solo play.
 
 The [shared game scoring spec](scoring.spec.md#completion-precedence) defines the approved completion rule. The completion award and scoring bounds are pending implementation.

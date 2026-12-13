@@ -3,18 +3,19 @@ import type { ReactNode } from 'react'
 import { useGetSessionQuery } from './session/sessionApi'
 import type { Account } from './session/sessionApi'
 import { ApplicationLayout } from '../../app/ApplicationLayout'
-import { useHashRoute } from '../../app/useHashRoute'
+import { useLocation } from 'react-router'
 import { AccountProfile } from './settings/AccountProfile'
 import { ConfirmEmail } from './settings/ConfirmEmail'
 import { GoogleSignInResult } from './google/GoogleSignIn'
 import { SignIn } from './sign-in/SignIn'
 
 export function AccountGate({ children }: { children: (accountId: string, account: Account) => ReactNode }) {
-  const route = useHashRoute()
+  const { pathname, search } = useLocation()
+  const route = '#' + pathname.slice(1) + search
   const { data: account, isFetching, isError, refetch } = useGetSessionQuery()
   function renderScreen() {
-    if (route.startsWith('#google/')) return <GoogleSignInResult key={route} route={route} />
-    if (route === '#confirm-email' || route.startsWith('#confirm-email?')) return <ConfirmEmail key={route} route={route} />
+    if (pathname.startsWith('/google/')) return <GoogleSignInResult key={route} route={route} />
+    if (pathname === '/confirm-email') return <ConfirmEmail key={route} route={route} />
     if (account?.confirmationRequired && !account.emailConfirmed)
       return <AccountProfile account={account} restricted />
     if (account) return children(account.id, account)

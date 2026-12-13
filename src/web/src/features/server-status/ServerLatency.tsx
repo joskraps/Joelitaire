@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useMeasureServerLatencyMutation } from './serverStatusApi'
 
 const probeInterval = 10_000
-const dotColor = { Good: 'bg-emerald-400', Fair: 'bg-ring', Slow: 'bg-destructive' }
+const dotColor = { Good: 'bg-connection-good', Fair: 'bg-ring', Slow: 'bg-destructive' }
 
 export function ServerLatency() {
   const [measure] = useMeasureServerLatencyMutation()

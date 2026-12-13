@@ -44,7 +44,7 @@ test('retries the weekly overview, pages standings, and recovers from a failed s
   await screen.findByText('Could not start a ranked run. Check your remaining attempts and try again.')
   await user.click(screen.getByRole('button', { name: 'Start ranked run' }))
   await screen.findByRole('button', { name: 'Draw from stock' })
-  expect(window.location.hash).toBe('#weekly/' + gameId)
+  expect(window.location.hash).toBe('#/weekly/' + gameId)
 })
 
 

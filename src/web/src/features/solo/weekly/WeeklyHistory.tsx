@@ -6,9 +6,10 @@ import { useWeeklyHistoryQuery } from './weeklyApi'
 export function WeeklyHistory({ accountId, daily = false }: { accountId: string; daily?: boolean }) {
   const [page, setPage] = useState(1)
   const { currentData, isError, refetch } = useWeeklyHistoryQuery({ accountId, page, daily }, { refetchOnMountOrArgChange: true })
-  return <section className="history-results" aria-label="Weekly Solo history">
-    <h2>{daily ? 'Daily Solo' : 'Weekly Solo'}</h2>
-    {isError ? <Button onClick={() => void refetch()}>Retry Weekly Solo history</Button>
+  const name = daily ? 'Daily Solo' : 'Weekly Solo'
+  return <section className="history-results" aria-label={name + ' history'}>
+    <h2>{name}</h2>
+    {isError ? <Button onClick={() => void refetch()}>Retry {name} history</Button>
       : !currentData ? <p role="status">Loading ranked history…</p>
       : !currentData.games.length ? <p>No finished ranked runs yet.</p> : <>
         <Table>

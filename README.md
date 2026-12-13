@@ -8,7 +8,7 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 
 | Area | Technologies |
 |---|---|
-| Web | React 19, TypeScript, Vite 8, Redux Toolkit and RTK Query, Tailwind CSS 4, shadcn-style components built with Radix UI |
+| Web | React 19, React Router, TypeScript, Vite 8, Redux Toolkit and RTK Query, Tailwind CSS 4, shadcn-style components built with Radix UI |
 | API | .NET 10 and ASP.NET Core Minimal APIs, source-generated Mediator for CQRS, FluentValidation, OpenAPI and Scalar |
 | Accounts | ASP.NET Core Identity, JWT sessions, optional Google OAuth, SMTP email confirmation |
 | Data and jobs | EF Core with SQL Server, Redis and HybridCache, a SQL-backed event outbox, and Hangfire |
@@ -168,14 +168,14 @@ From the repository root, run `npm.cmd --prefix src/web test` for the frontend u
 
 ### Browser end-to-end tests
 
-The dedicated npm project in `src/Tests/Joelitaire.E2E` runs [Gherkin scenarios](src/Tests/Joelitaire.E2E/features/) in Chromium for Single Player, both Exhibition modes, Daily Solo, Weekly Solo, and Ranked Race. The scenarios use real browser accounts, the API, SQL Server, and server-sent events. Player Exhibition, Daily Solo, and Ranked Race use two independent browser contexts.
+The dedicated npm project in `src/Tests/Joelitaire.E2E` runs [Gherkin scenarios](src/Tests/Joelitaire.E2E/features/) in desktop Chromium for Single Player, both Exhibition modes, Daily Solo, Weekly Solo, and Ranked Race. The scenarios use real browser accounts, the API, SQL Server, and server-sent events. Player Exhibition, Daily Solo, and Ranked Race use two independent browser contexts. Separate mobile Chromium and WebKit projects check touch selection, and mobile Chromium also checks touch drag cancellation.
 
 Install dependencies and Chromium from the repository root. Complete the [local HTTPS setup](#run-locally) and make sure Docker is running.
 
 ```powershell
 npm.cmd --prefix src/web ci
 npm.cmd --prefix src/Tests/Joelitaire.E2E ci
-npm.cmd --prefix src/Tests/Joelitaire.E2E exec -- playwright install chromium
+npm.cmd --prefix src/Tests/Joelitaire.E2E exec -- playwright install chromium webkit
 ```
 
 Stop any running Joelitaire AppHost from this checkout, then start the E2E profile in its own terminal. Aspire manages one running instance per AppHost checkout.

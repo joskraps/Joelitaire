@@ -1,3 +1,4 @@
+import { postPrivateAccountData } from '@/app/request'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useDispatch } from 'react-redux'
@@ -15,12 +16,7 @@ export function ConfirmEmail({ route }: { route: string }) {
     if (state !== 'ready' || !user || !token) return
     setState('pending')
     try {
-      const response = await fetch(new URL('/api/account/email/confirm', window.location.origin), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-Joelitaire-Request': '1' },
-        body: JSON.stringify({ user, token }),
-        signal: AbortSignal.timeout(10_000),
-      })
+      const response = await postPrivateAccountData('email/confirm', { user, token })
       if (!response.ok) {
         setState('error')
         return

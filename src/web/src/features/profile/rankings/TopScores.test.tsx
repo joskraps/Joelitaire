@@ -24,7 +24,7 @@ test('shows ranked scores by mode, draw count, and timer independently of recent
   window.history.replaceState(null, '', '#history')
   renderArea()
 
-  await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'View' }), 'solo-scores')
+  await userEvent.setup().selectOptions(await screen.findByRole('combobox', { name: 'View' }), 'solo-scores')
   expect(screen.queryByRole('region', { name: 'Completed solo games' })).toBeNull()
   const scores = within(screen.getByRole('region', { name: 'Top 10 scores' }))
   await scores.findByRole('heading', { name: 'Single Player' })
@@ -48,7 +48,7 @@ test('retries top scores independently of recent history', async () => {
   window.history.replaceState(null, '', '#history')
   renderArea()
   const user = userEvent.setup()
-  await user.selectOptions(screen.getByRole('combobox', { name: 'View' }), 'solo-scores')
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'View' }), 'solo-scores')
   await user.click(await screen.findByRole('button', { name: 'Retry top scores' }))
   await screen.findByText('No scored games yet.')
 })

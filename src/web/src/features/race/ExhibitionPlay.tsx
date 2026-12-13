@@ -140,7 +140,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
                 {isLoading ? 'Sending move…' : error}
               </p>
               {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry move</Button>}
-              <Board key={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
+              <Board version={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
             </>
           )}
         </>

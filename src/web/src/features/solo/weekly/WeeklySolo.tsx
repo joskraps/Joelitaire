@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
 import { useState } from 'react'
@@ -17,6 +18,7 @@ export function WeeklySolo({ accountId, route, mode, daily = false }: { accountI
 }
 
 function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily: boolean; title: string }) {
+  const navigate = useNavigate()
   const [week, setWeek] = useState<string>()
   const [page, setPage] = useState(1)
   const { currentData: overview, isError, refetch } = useWeeklyOverviewQuery({ accountId, week, page, daily }, {
@@ -27,7 +29,7 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
   async function begin() {
     try {
       const { gameId, isDaily } = await start(daily).unwrap()
-      window.location.hash = `#${(isDaily ?? daily) ? 'daily' : 'weekly'}/${gameId}`
+      void navigate(`/${(isDaily ?? daily) ? 'daily' : 'weekly'}/${gameId}`)
     } catch {
       void refetch()
     }
