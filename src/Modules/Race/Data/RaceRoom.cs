@@ -26,20 +26,22 @@ internal sealed class RaceRoom
 
     public bool HasPlayer(string player) => HostId == player || GuestId == player;
 
-    public DateTimeOffset? Deadline => CountdownMinutes is { } minutes ? StartsAt?.AddMinutes(minutes) : null;
+    public DateTimeOffset? Deadline(PlayerRaceMatch match) =>
+        CountdownMinutes is { } minutes ? match.ClockStart(StartsAt!.Value)?.AddMinutes(minutes) : null;
 
     public void Begin(DateTimeOffset now)
     {
         StartsAt = now.AddSeconds(3);
         HostContact = GuestContact = StartsAt;
         var deal = ExhibitionDeals.Choose(DrawCount, GuaranteedSolvable);
-        SaveMatch(new(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null), now);
+        SaveMatch(new(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null, clockStartsOnPlay: true), now);
     }
 
     public PlayerRaceMatch RestoreMatch()
     {
         var state = JsonSerializer.Deserialize<PlayerRaceSnapshot>(MatchState!)!;
-        return new(RaceRun.Restore(state.Host, DrawCount, StartedBeforeScoringCutover), RaceRun.Restore(state.Guest, DrawCount, StartedBeforeScoringCutover), state.Winner, state.DecidedBy);
+        return new(RaceRun.Restore(state.Host, DrawCount, StartedBeforeScoringCutover), RaceRun.Restore(state.Guest, DrawCount, StartedBeforeScoringCutover), state.Winner, state.DecidedBy,
+            state.ClockStartsOnPlay, state.ClockStartedAt);
     }
 
     public void VoidRankedMatch(DateTimeOffset now)
@@ -65,8 +67,9 @@ internal sealed class RaceRoom
     {
         if (match.Winner is not null)
             return;
-        AdvanceRun(match.Host, LastContact(true), now);
-        AdvanceRun(match.Guest, LastContact(false), now);
+        var deadline = Deadline(match);
+        AdvanceRun(match.Host, LastContact(true), now, deadline);
+        AdvanceRun(match.Guest, LastContact(false), now, deadline);
         match.Resolve(now);
     }
 
@@ -87,7 +90,7 @@ internal sealed class RaceRoom
             return;
         }
 
-        var next = new[] { Deadline, NextPresenceUpdate(match.Host, true, now), NextPresenceUpdate(match.Guest, false, now) }
+        var next = new[] { Deadline(match), NextPresenceUpdate(match.Host, true, now), NextPresenceUpdate(match.Guest, false, now) }
             .OfType<DateTimeOffset>().ToArray();
         NextUpdateAt = next.Length == 0 ? null : next.Min();
     }
@@ -102,11 +105,11 @@ internal sealed class RaceRoom
         return lostAt > now ? lostAt : lostAt.AddSeconds(60);
     }
 
-    private void AdvanceRun(RaceRun run, DateTimeOffset contact, DateTimeOffset now)
+    private static void AdvanceRun(RaceRun run, DateTimeOffset contact, DateTimeOffset now, DateTimeOffset? deadline)
     {
         var forfeit = contact.AddSeconds(75);
-        if (Deadline is { } deadline && deadline <= now && deadline <= forfeit)
-            run.End("timedOut", deadline);
+        if (deadline is { } end && end <= now && end <= forfeit)
+            run.End("timedOut", end);
         else if (forfeit <= now)
             run.End("conceded", forfeit);
     }

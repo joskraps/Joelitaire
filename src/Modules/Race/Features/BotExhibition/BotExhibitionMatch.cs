@@ -8,7 +8,10 @@ public sealed class BotExhibitionMatch
     private bool botPlayedSinceRecycle;
 
     public DateTimeOffset StartsAt { get; }
-    public DateTimeOffset? Deadline { get; }
+    private readonly bool clockStartsOnPlay;
+    internal DateTimeOffset? ClockStartedAt { get; private set; }
+    internal int? CountdownMinutes { get; }
+    public DateTimeOffset? Deadline => CountdownMinutes is { } minutes ? ClockStartedAt?.AddMinutes(minutes) : null;
     public BotDifficulty Difficulty { get; }
     public DateTimeOffset? NextBotActionAt { get; private set; }
     public RaceRun Player { get; private set; }
@@ -17,7 +20,7 @@ public sealed class BotExhibitionMatch
     public string? DecidedBy { get; private set; }
 
     public BotExhibitionMatch(KlondikeBoard deal, int drawCount, int? countdownMinutes, BotDifficulty difficulty,
-        DateTimeOffset startsAt)
+        DateTimeOffset startsAt, bool clockStartsOnPlay = false)
     {
         if (drawCount is not (1 or 3))
             throw new ArgumentOutOfRangeException(nameof(drawCount));
@@ -33,19 +36,23 @@ public sealed class BotExhibitionMatch
         };
         Difficulty = difficulty;
         StartsAt = startsAt;
-        Deadline = countdownMinutes is { } minutes ? startsAt.AddMinutes(minutes) : null;
-        NextBotActionAt = startsAt + botInterval;
+        this.clockStartsOnPlay = clockStartsOnPlay;
+        CountdownMinutes = countdownMinutes;
+        ClockStartedAt = clockStartsOnPlay ? null : startsAt;
+        NextBotActionAt = ClockStartedAt + botInterval;
         Player = new(deal.Copy(), drawCount);
         Bot = new(deal.Copy(), drawCount);
     }
 
     internal BotMatchSnapshot Snapshot() =>
-        new(Player.Snapshot(), Bot.Snapshot(), botPlayedSinceRecycle, NextBotActionAt, Winner, DecidedBy);
+        new(Player.Snapshot(), Bot.Snapshot(), botPlayedSinceRecycle, NextBotActionAt, Winner, DecidedBy,
+            clockStartsOnPlay, ClockStartedAt);
 
     internal static BotExhibitionMatch Restore(BotMatchSnapshot state, int drawCount, int? countdownMinutes,
         BotDifficulty difficulty, DateTimeOffset startsAt, bool startedBeforeScoringCutover = false) =>
-        new(new KlondikeBoard(), drawCount, countdownMinutes, difficulty, startsAt)
+        new(new KlondikeBoard(), drawCount, countdownMinutes, difficulty, startsAt, state.ClockStartsOnPlay)
         {
+            ClockStartedAt = state.ClockStartsOnPlay ? state.ClockStartedAt : startsAt,
             Player = RaceRun.Restore(state.Player, drawCount, startedBeforeScoringCutover),
             Bot = RaceRun.Restore(state.Bot, drawCount, startedBeforeScoringCutover),
             botPlayedSinceRecycle = state.BotPlayedSinceRecycle,
@@ -60,6 +67,17 @@ public sealed class BotExhibitionMatch
         if (Winner is not null || receivedAt < StartsAt || Player.Version != expectedVersion ||
             !Player.Apply(action, receivedAt))
             return false;
+
+        if (ClockStartedAt is null)
+        {
+            if (action.Action == "concede")
+                Bot.End("conceded", receivedAt);
+            else
+            {
+                ClockStartedAt = receivedAt;
+                NextBotActionAt = receivedAt + botInterval;
+            }
+        }
 
         Resolve(receivedAt);
         return true;

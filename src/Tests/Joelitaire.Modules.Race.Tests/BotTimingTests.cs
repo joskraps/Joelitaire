@@ -29,6 +29,45 @@ public sealed class BotTimingTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    public void Clock_and_bot_wait_for_first_accepted_player_action(int? minutes)
+    {
+        var deal = new KlondikeBoard();
+        deal.Stock.Add(new(Suit.Clubs, 7));
+        var match = new BotExhibitionMatch(deal, 1, minutes, BotDifficulty.Quick, Start, clockStartsOnPlay: true);
+        var first = Start.AddMinutes(5);
+        match.Tick(first);
+        Assert.False(match.ApplyPlayerAction(new("undo"), 0, first));
+        Assert.Null(match.Deadline);
+        Assert.Null(match.NextBotActionAt);
+        Assert.Equal(0, match.Bot.Version);
+
+        Assert.True(match.ApplyPlayerAction(new("draw"), 0, first));
+        var saved = BotExhibitionMatch.Restore(match.Snapshot(), 1, minutes, BotDifficulty.Quick, Start);
+        Assert.Equal(first, saved.ClockStartedAt);
+        Assert.Equal(minutes is { } duration ? first.AddMinutes(duration) : (DateTimeOffset?)null, saved.Deadline);
+        Assert.Equal(first.AddSeconds(2), saved.NextBotActionAt);
+        saved.Tick(first.AddSeconds(2));
+        Assert.Equal(1, saved.Bot.Version);
+    }
+
+    [Fact]
+    public void Conceding_before_a_move_settles_without_starting_the_clock_or_the_bot()
+    {
+        var match = new BotExhibitionMatch(new KlondikeBoard(), 1, 1, BotDifficulty.Quick, Start,
+            clockStartsOnPlay: true);
+
+        Assert.True(match.ApplyPlayerAction(new("concede"), 0, Start.AddMinutes(2)));
+
+        Assert.Null(match.ClockStartedAt);
+        Assert.Null(match.Deadline);
+        Assert.Null(match.NextBotActionAt);
+        Assert.Equal("draw", match.Winner);
+        Assert.Equal("points", match.DecidedBy);
+    }
+
+    [Theory]
     [InlineData(true, "player")]
     [InlineData(false, "bot")]
     public void Completion_on_either_board_ends_the_other_run(bool playerMovesFirst, string winner)

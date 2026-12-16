@@ -150,6 +150,9 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
             <span>Score: <strong>{game.score ?? '—'}</strong></span>
             {active && game.deadline && <GameClock key={game.serverTime} deadline={game.deadline}
               serverTime={game.serverTime} receivedAt={fulfilledTimeStamp ?? Date.now()} onZero={refreshClock} />}
+            {active && !game.deadline && game.timerMinutes != null && (
+              <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>
+            )}
           </div>
           {game.outcome === 'inProgress'
             ? <p className="help">Drag a card or stack, or select it and then its destination. Double-click an eligible card to send it to its foundation.</p>

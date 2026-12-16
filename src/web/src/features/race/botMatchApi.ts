@@ -13,6 +13,8 @@ export type ExhibitionMatch = {
   id: string
   revision: number | string
   startsAt: string
+  clockStartedAt?: string | null
+  countdownMinutes?: number | null
   deadline: string | null
   serverTime: string
   playerEndedAt: string | null

@@ -37,9 +37,9 @@ public sealed class SoloResultsReader
             SELECT [Id], [Outcome], [CompletedAt], [DrawCount], [Score], [TimedOut], [Timed], [TimerMinutes], [Rank]
             FROM (
                 SELECT [Id], [Outcome], [CompletedAt], [DrawCount], [Score], [TimedOut], [TimerMinutes],
-                    CAST(CASE WHEN [Deadline] IS NULL THEN 0 ELSE 1 END AS bit) AS [Timed],
+                    CAST(CASE WHEN [TimerMinutes] IS NULL AND [Deadline] IS NULL THEN 0 ELSE 1 END AS bit) AS [Timed],
                     ROW_NUMBER() OVER (
-                        PARTITION BY [DrawCount], CASE WHEN [Deadline] IS NULL THEN 0 ELSE 1 END, [TimerMinutes]
+                        PARTITION BY [DrawCount], CASE WHEN [TimerMinutes] IS NULL AND [Deadline] IS NULL THEN 0 ELSE 1 END, [TimerMinutes]
                         ORDER BY [Score] DESC, [CompletedAt] DESC, [Id] DESC
                     ) AS [Rank]
                 FROM [SoloGames]

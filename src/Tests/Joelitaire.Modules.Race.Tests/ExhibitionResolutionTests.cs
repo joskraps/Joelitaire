@@ -58,12 +58,38 @@ public sealed class ExhibitionResolutionTests
     }
 
     [Fact]
+    public void Guest_first_draw_starts_both_clocks_and_restores_the_shared_deadline()
+    {
+        var room = new RaceRoom { HostId = "host", GuestId = "guest", CountdownMinutes = 1 };
+        room.Begin(Start);
+        var now = Start.AddMinutes(5);
+        var match = room.RestoreMatch();
+        room.Contact(true, now);
+        room.Contact(false, now);
+        room.Advance(match, now);
+        Assert.Null(room.Deadline(match));
+        Assert.False(match.Apply(true, new("undo"), now));
+        Assert.Null(room.Deadline(match));
+
+        Assert.True(match.Apply(false, new("draw"), now));
+        Assert.True(match.Apply(false, new("undo"), now.AddSeconds(2)));
+        room.SaveMatch(match, now.AddSeconds(2));
+
+        var saved = room.RestoreMatch();
+        var host = PlayerRaceView.Read(room, saved, true, now.AddSeconds(5));
+        var guest = PlayerRaceView.Read(room, saved, false, now.AddSeconds(5));
+        Assert.Equal(now, host.ClockStartedAt);
+        Assert.Equal(now.AddMinutes(1), host.Deadline);
+        Assert.Equal(host.Deadline, guest.Deadline);
+    }
+
+    [Fact]
     public void Receipt_at_the_countdown_deadline_cannot_finish()
     {
         var room = new RaceRoom { HostId = "host", GuestId = "guest", CountdownMinutes = 1 };
         room.Begin(Start);
         var match = new PlayerRaceMatch(new(OneMoveFromWinning(), 1), new(OneMoveFromWinning(), 1), null, null);
-        var deadline = room.Deadline!.Value;
+        var deadline = room.Deadline(match)!.Value;
         room.Contact(true, deadline.AddSeconds(-1));
         room.Contact(false, deadline.AddSeconds(-1));
 

@@ -25,6 +25,14 @@ public sealed class RankedSoloRecoveryTests(ApiFixture fixture)
 
         var standard = await (await client.PostAsJsonAsync("/api/solo/", new { drawCount = 1, timerMinutes = 1 }))
             .JsonAsync(HttpStatusCode.Created);
+        var gameUrl = "/api/solo/" + standard.GetProperty("id").GetGuid();
+        clock.Advance(TimeSpan.FromMinutes(2));
+        var idle = await (await client.GetAsync(gameUrl)).JsonAsync();
+        Assert.Equal(JsonValueKind.Null, idle.GetProperty("deadline").ValueKind);
+        Assert.Equal("inProgress", idle.GetProperty("outcome").GetString());
+        var drawn = await (await client.PostAsJsonAsync(gameUrl + "/actions",
+            new { commandId = Guid.NewGuid(), expectedVersion = 0, action = "draw" })).JsonAsync();
+        Assert.Equal(clock.GetUtcNow().AddMinutes(1), drawn.GetProperty("deadline").GetDateTimeOffset());
         clock.Advance(TimeSpan.FromMinutes(2));
         var history = await AwaitHistoryAsync(client, "/api/profile/solo-history");
         var timed = Assert.Single(history.EnumerateArray());
@@ -34,6 +42,8 @@ public sealed class RankedSoloRecoveryTests(ApiFixture fixture)
         const string daily = "/api/solo/daily/";
         var started = await (await client.PostAsJsonAsync(daily, new { })).JsonAsync();
         var original = started.GetProperty("gameId").GetGuid();
+        await (await client.PostAsJsonAsync(daily + original + "/actions",
+            new { commandId = Guid.NewGuid(), expectedVersion = 0, action = "draw" })).JsonAsync();
         await using (var sql = new SqlConnection(fixture.ConnectionString))
         {
             await sql.OpenAsync();

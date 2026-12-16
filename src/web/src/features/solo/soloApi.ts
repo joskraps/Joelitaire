@@ -10,6 +10,7 @@ export type Game = BoardState & {
   outcome: 'inProgress' | 'won' | 'lost'
   canUndo: boolean
   deadline: string | null
+  timerMinutes?: number | null
   serverTime: string
   score: number | null
   timedOut: boolean

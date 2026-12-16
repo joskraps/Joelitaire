@@ -1,11 +1,27 @@
 namespace Joelitaire.Modules.Race;
 
-internal sealed class PlayerRaceMatch(RaceRun host, RaceRun guest, string? winner, string? decidedBy)
+internal sealed class PlayerRaceMatch(RaceRun host, RaceRun guest, string? winner, string? decidedBy,
+    bool clockStartsOnPlay = false, DateTimeOffset? clockStartedAt = null)
 {
     public RaceRun Host { get; } = host;
     public RaceRun Guest { get; } = guest;
     public string? Winner { get; private set; } = winner;
     public string? DecidedBy { get; private set; } = decidedBy;
+
+    public DateTimeOffset? ClockStart(DateTimeOffset boardReadyAt) =>
+        clockStartsOnPlay ? clockStartedAt : boardReadyAt;
+
+    public bool Apply(bool isHost, BotAction action, DateTimeOffset now)
+    {
+        if (!Run(isHost).Apply(action, now))
+            return false;
+
+        if (clockStartsOnPlay && action.Action is "move" or "draw" or "recycle")
+            clockStartedAt ??= now;
+
+        Resolve(now);
+        return true;
+    }
 
     public RaceRun Run(bool isHost) => isHost ? Host : Guest;
 
@@ -28,5 +44,6 @@ internal sealed class PlayerRaceMatch(RaceRun host, RaceRun guest, string? winne
         }
     }
 
-    public PlayerRaceSnapshot Snapshot() => new(Host.Snapshot(), Guest.Snapshot(), Winner, DecidedBy);
+    public PlayerRaceSnapshot Snapshot() => new(Host.Snapshot(), Guest.Snapshot(), Winner, DecidedBy,
+        clockStartsOnPlay, clockStartedAt);
 }

@@ -51,7 +51,8 @@ public sealed class DailySoloTests
             var row = await db.Games.SingleAsync(game => game.Id == id, ct);
             row.Score = score;
             row.Outcome = outcome;
-            row.CompletedAt = row.Deadline!.Value.AddMinutes(-10).AddSeconds(seconds);
+            row.Deadline = clock.Now.AddMinutes(10);
+            row.CompletedAt = clock.Now.AddSeconds(seconds);
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
         }

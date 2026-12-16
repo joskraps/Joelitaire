@@ -104,10 +104,14 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
   const canPlay = match?.playerStatus === 'playing' && !match.winner
   const serverNow = snapshot ? Date.parse(snapshot.match.serverTime) + Math.max(0, localTime - snapshot.receivedAt) : 0
   const start = match ? Date.parse(match.startsAt) : 0
-  const clockEnd = match?.playerEndedAt ? Date.parse(match.playerEndedAt) : serverNow
+  const clockStart = match?.clockStartedAt === undefined ? start
+    : match.clockStartedAt === null ? null : Date.parse(match.clockStartedAt)
+  const clockEnd = match?.playerEndedAt
+    ? Math.max(clockStart ?? start, Date.parse(match.playerEndedAt)) : serverNow
   const seconds = match?.deadline
     ? Math.max(0, Math.ceil((Date.parse(match.deadline) - clockEnd) / 1000))
-    : Math.max(0, Math.floor((clockEnd - start) / 1000))
+    : clockStart === null ? (match?.countdownMinutes ?? 0) * 60
+      : Math.max(0, Math.floor((clockEnd - clockStart) / 1000))
 
   return (
     <main className="page-shell">
@@ -124,7 +128,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
           {match.winner === 'void' ? null : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
             <>
               <div className="actions tabular-nums" aria-label="Race progress">
-                <span>{match.deadline ? 'Time remaining' : 'Elapsed time'} {clockLabel(seconds)}</span>
+                <span>{match.deadline || match.countdownMinutes != null ? 'Time remaining' : 'Elapsed time'} {clockLabel(seconds)}</span>
                 <span>Your score {match.game.score ?? '—'}</span>
                 <span>{opponent} score {match.opponentScore ?? '—'}</span>
                 <span>{opponent} foundations {match.opponentFoundations} of 52</span>

@@ -10,7 +10,7 @@ const weeklyBest = (page: Page) => page.getByText(/^Your rank \d+ · Best score 
 async function startRankedSolo(page: Page) {
   await startRun(page).click()
   await expect(drawButton(page)).toBeEnabled()
-  await expect(page.getByRole('timer', { name: 'Time remaining' })).toBeVisible()
+  await expect(page.getByRole('timer', { name: 'Time remaining' })).toHaveText('10:00')
 }
 
 async function finishWeekly(page: Page, score: number) {
@@ -32,6 +32,7 @@ Then('both players see the same opening tableau and first stock card', async ({ 
   for (const player of [page, race.guest]) {
     await drawButton(player).click()
     await expect(player.getByText('Stock · 23', { exact: true })).toBeVisible()
+    await expect(player.getByRole('timer', { name: 'Time remaining' })).not.toHaveText('10:00')
   }
   const firstDraw = await readBoard(page)
   expect(firstDraw.waste).toEqual([expect.stringMatching(/, waste$/)])

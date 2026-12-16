@@ -16,7 +16,7 @@ internal sealed class BotMatchStore(IServiceScopeFactory scopes, TimeProvider ti
                 OwnerId = owner, DrawCount = settings.DrawCount, CountdownMinutes = settings.CountdownMinutes,
                 Difficulty = difficulty, GuaranteedSolvable = settings.GuaranteedSolvable, StartsAt = now.AddSeconds(3)
             };
-            var match = new BotExhibitionMatch(ExhibitionDeals.Choose(entry.DrawCount, entry.GuaranteedSolvable), entry.DrawCount, entry.CountdownMinutes, difficulty, entry.StartsAt);
+            var match = new BotExhibitionMatch(ExhibitionDeals.Choose(entry.DrawCount, entry.GuaranteedSolvable), entry.DrawCount, entry.CountdownMinutes, difficulty, entry.StartsAt, clockStartsOnPlay: true);
             var view = BotMatchView.Read(entry.Id, entry.DrawCount, match, now);
             entry.Save(match, view);
             await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>

@@ -20,6 +20,27 @@ public sealed class SoloGameRuleTests
         Assert.Null(game.Execute(Command("draw"), now.AddMinutes(1)).View);
     }
 
+    [Theory]
+    [InlineData("draw")]
+    [InlineData("move")]
+    public void Idle_countdown_starts_on_first_legal_play_and_survives_undo(string action)
+    {
+        var now = DateTimeOffset.UnixEpoch.AddMinutes(20);
+        var board = new KlondikeBoard();
+        board.Stock.Add(new(Suit.Hearts, 7));
+        board.Tableau[0].Add(new(Suit.Clubs, 1, true));
+        var game = SoloGame.Deal(board, 1, deadline: null, timerMinutes: 3);
+
+        Assert.False(game.Expire(now));
+        Assert.Null(game.Execute(Command("undo"), now).View);
+        Assert.Null(game.Read(now).Deadline);
+
+        var play = action == "draw" ? Command(action)
+            : new SoloCommand(Guid.NewGuid(), action, 0, new("tableau", 0), new("foundation", 0), 1);
+        Assert.Equal(now.AddMinutes(3), game.Execute(play, now).View!.Deadline);
+        Assert.Equal(now.AddMinutes(3), game.Execute(Command("undo"), now.AddSeconds(1)).View!.Deadline);
+    }
+
     [Fact]
     public void Undo_keeps_exactly_one_hundred_moves_and_restores_each_previous_score()
     {

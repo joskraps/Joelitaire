@@ -41,6 +41,7 @@ internal static class PlayerResultsEndpoints
                 var match = room.RestoreMatch();
                 var player = match.Run(host);
                 var opponent = match.Run(!host);
+                var clockStart = match.ClockStart(room.StartsAt!.Value);
                 return new
                 {
                     room.Id, room.CompletedAt, room.DrawCount, room.CountdownMinutes, room.GuaranteedSolvable,
@@ -49,14 +50,14 @@ internal static class PlayerResultsEndpoints
                     match.DecidedBy,
                     playerScore = player.Score, opponentScore = opponent.Score,
                     playerStatus = player.Status, opponentStatus = opponent.Status,
-                    playerMilliseconds = Elapsed(player, room), opponentMilliseconds = Elapsed(opponent, room)
+                    playerMilliseconds = Elapsed(player, clockStart), opponentMilliseconds = Elapsed(opponent, clockStart)
                 };
             })
         });
     }
 
-    private static long Elapsed(RaceRun run, RaceRoom room) =>
-        (long)(run.EndedAt!.Value - room.StartsAt!.Value).TotalMilliseconds;
+    private static long Elapsed(RaceRun run, DateTimeOffset? clockStart) =>
+        clockStart is { } start ? Math.Max(0, (long)(run.EndedAt!.Value - start).TotalMilliseconds) : 0;
 
     internal static async Task<IResult> ReadFastestAsync(ClaimsPrincipal identity, RaceDb db, CancellationToken ct)
     {
@@ -71,7 +72,9 @@ internal static class PlayerResultsEndpoints
                     ) AS [Rank]
                 FROM (
                     SELECT [Id], [CompletedAt], [DrawCount], [CountdownMinutes], [GuaranteedSolvable],
-                        DATEDIFF_BIG(microsecond, [StartsAt], TRY_CONVERT(datetimeoffset,
+                        DATEDIFF_BIG(microsecond,
+                            COALESCE(TRY_CONVERT(datetimeoffset, JSON_VALUE([MatchState], '$.ClockStartedAt')), [StartsAt]),
+                            TRY_CONVERT(datetimeoffset,
                             CASE WHEN [HostId] = {owner} THEN JSON_VALUE([MatchState], '$.Host.EndedAt')
                                  ELSE JSON_VALUE([MatchState], '$.Guest.EndedAt') END)) / 1000 AS [PlayerMilliseconds]
                     FROM [RaceRooms]

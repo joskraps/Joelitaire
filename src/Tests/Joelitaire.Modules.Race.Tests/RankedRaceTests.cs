@@ -170,7 +170,8 @@ public sealed class RankedRaceTests
             matches = OpenStore();
             var recovered = await matches.ReadAsync("first", crossing, ct, ranked: true);
             Assert.Equal(room.StartsAt, recovered!.StartsAt);
-            Assert.Equal(room.Deadline, recovered.Deadline);
+            Assert.Equal(committed.View!.Deadline, recovered.Deadline);
+            Assert.Equal(clock.Now.AddMinutes(10), recovered.Deadline);
             Assert.Equal(23, recovered.Game!.StockCount);
             Assert.Equal(1, recovered.Game.Version);
             Assert.True((await matches.HandleAsync("first", crossing, draw, ct, ranked: true)).Accepted);

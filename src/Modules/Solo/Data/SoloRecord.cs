@@ -18,7 +18,7 @@ internal sealed class SoloRecord : IHasDomainEvents
     public DateTimeOffset? CompletedAt { get; set; }
     public int DrawCount { get; init; } = 1;
     public int? TimerMinutes { get; init; }
-    public DateTimeOffset? Deadline { get; init; }
+    public DateTimeOffset? Deadline { get; set; }
     public bool StartedBeforeScoringCutover { get; private set; }
     public long? Score { get; set; }
     public bool TimedOut { get; set; }
@@ -28,7 +28,7 @@ internal sealed class SoloRecord : IHasDomainEvents
     {
         var state = JsonSerializer.Deserialize<SoloState>(State)
             ?? throw new InvalidOperationException("The stored solo game is missing its board.");
-        return new SoloGame(Id, Version, Outcome, state, DrawCount, Deadline, Score, TimedOut, StartedBeforeScoringCutover);
+        return new SoloGame(Id, Version, Outcome, state, DrawCount, Deadline, Score, TimedOut, StartedBeforeScoringCutover, TimerMinutes);
     }
 
     internal SoloGame? RestoreRankedOrVoid(DateTimeOffset now)
@@ -50,6 +50,7 @@ internal sealed class SoloRecord : IHasDomainEvents
         Outcome = view.Outcome;
         Score = view.Score;
         TimedOut = view.TimedOut;
+        Deadline = view.Deadline;
         if (view.Outcome != "inProgress")
         {
             CompletedAt = view.TimedOut ? Deadline : now;

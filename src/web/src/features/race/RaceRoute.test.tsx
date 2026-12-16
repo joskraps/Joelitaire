@@ -125,6 +125,7 @@ test('starts a bot match and receives the board and bot progress without polling
   const now = new Date().toISOString()
   const match = {
     id: 'bot-test', revision: 0, startsAt: now, deadline: null, serverTime: now,
+    clockStartedAt: null, countdownMinutes: 10,
     difficulty: 'quick', playerEndedAt: null, playerStatus: 'playing',
     botScore: 0, botFoundations: 0, botStatus: 'playing', winner: null, decidedBy: null, game: null,
   }
@@ -132,6 +133,8 @@ test('starts a bot match and receives the board and bot progress without polling
   let committed = false
   let commandBody: unknown
   const result = { ...match, revision: 3, botScore: 10, botFoundations: 1,
+    clockStartedAt: now, deadline: new Date(Date.parse(now) + 600_000).toISOString(),
+    serverTime: new Date(Date.parse(now) + 5000).toISOString(),
     game: { ...initialGame, version: 1, stockCount: 23 } }
   server.use(
     http.get('*/api/modes', () => HttpResponse.json({
@@ -169,11 +172,13 @@ test('starts a bot match and receives the board and bot progress without polling
     } }) })))
     expect(await screen.findByText('Bot foundations 1 of 52')).toBeTruthy()
     expect(screen.getByText('Bot score 10')).toBeTruthy()
+    expect(screen.getByText('Time remaining 10:00')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Draw from stock' }))
     const retry = await screen.findByRole('button', { name: 'Retry move' })
     expect(reads).toBe(1)
     act(() => stream!.dispatchEvent(new Event('connected')))
     await screen.findByText('Stock · 23')
+    expect(screen.getByText('Time remaining 9:55')).toBeTruthy()
     await user.click(retry)
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry move' })).toBeNull())
@@ -292,6 +297,13 @@ test('enters a started player race and refreshes presence on reconnect and rende
     expect(screen.getByText('Opponent score 10')).toBeTruthy()
     expect(screen.getByText('Opponent foundations 1 of 52')).toBeTruthy()
     expect(screen.getByText('Opponent reconnecting')).toBeTruthy()
+
+    act(() => stream!.dispatchEvent(new MessageEvent('race.player', { data: JSON.stringify({ data: {
+      ...match, revision: '0003', game: initialGame, playerStatus: 'conceded', playerEndedAt: now,
+      clockStartedAt: new Date(Date.parse(now) + 5000).toISOString(),
+      deadline: new Date(Date.parse(now) + 65_000).toISOString(), countdownMinutes: 1,
+    } }) })))
+    expect(await screen.findByText('Time remaining 1:00')).toBeTruthy()
   } finally {
     cleanup()
     vi.stubGlobal('EventSource', undefined)

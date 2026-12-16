@@ -51,9 +51,10 @@ internal sealed class BotMatchRecord
         BotStatus = match.Bot.Status;
         PlayerScore = match.Player.Score;
         BotScore = match.Bot.Score;
-        PlayerMilliseconds = Elapsed(match.Player.EndedAt);
-        BotMilliseconds = Elapsed(match.Bot.EndedAt);
+        PlayerMilliseconds = Elapsed(match.Player.EndedAt, match.ClockStartedAt);
+        BotMilliseconds = Elapsed(match.Bot.EndedAt, match.ClockStartedAt);
     }
 
-    private long? Elapsed(DateTimeOffset? end) => end is { } at ? (long)(at - StartsAt).TotalMilliseconds : null;
+    private static long? Elapsed(DateTimeOffset? end, DateTimeOffset? start) =>
+        end is { } at ? start is { } began ? (long)(at - began).TotalMilliseconds : 0 : null;
 }

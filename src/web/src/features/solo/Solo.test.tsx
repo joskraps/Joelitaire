@@ -158,15 +158,15 @@ test('displays a server-recorded win and offers a new deal', async () => {
   expect(screen.getByRole('button', { name: 'New deal' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Concede' })).toBeNull()
 })
-test('starts a timed Draw Three game using the three-minute default', async () => {
+test('holds a timed Draw Three game at its full duration until the first stock draw', async () => {
   const timed = {
-    ...initialGame, drawCount: 3,
+    ...initialGame, drawCount: 3, timerMinutes: 3,
     serverTime: '2026-12-08T12:00:00Z', deadline: '2026-12-08T12:03:00Z',
   }
   server.use(http.post(`${soloUrl}/`, async ({ request }) => {
     expect(await request.json()).toEqual({ drawCount: 3, timerMinutes: 3 })
-    return HttpResponse.json(timed, { status: 201 })
-  }))
+    return HttpResponse.json({ ...timed, deadline: null }, { status: 201 })
+  }), http.post(`${gameUrl}/actions`, () => HttpResponse.json({ ...timed, version: 1, stockCount: 21 })))
   const user = userEvent.setup()
   renderSolo()
   await user.click(screen.getByRole('radio', { name: 'Draw three' }))
@@ -177,6 +177,9 @@ test('starts a timed Draw Three game using the three-minute default', async () =
   const timer = await screen.findByRole('timer', { name: 'Time remaining' })
   expect(timer.textContent).toBe('3:00')
   expect(screen.getByText(/Single Player · Draw three/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Draw from stock' }))
+  await screen.findByText(/Stock.*21/)
+  expect(screen.getByRole('timer', { name: 'Time remaining' }).textContent).toBe('3:00')
 })
 
 test('displays the server score after a recycle and after undo', async () => {

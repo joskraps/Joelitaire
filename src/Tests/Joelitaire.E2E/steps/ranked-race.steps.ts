@@ -33,7 +33,7 @@ Then('both players start the same ranked deal with a countdown', async ({ page, 
   for (const player of [page, race.guest]) {
     await expect(drawButton(player)).toBeEnabled()
     await expect(player).toHaveURL(/#\/?ranked\/[a-f0-9-]{36}$/i)
-    await expect(player.getByLabel('Race progress').getByText(/^Time remaining \d+:\d{2}$/)).toBeVisible()
+    await expect(player.getByLabel('Race progress').getByText('Time remaining 10:00', { exact: true })).toBeVisible()
   }
   expect(new URL(page.url()).hash).toBe(new URL(race.guest.url()).hash)
   expect(await readTableau(page)).toEqual(await readTableau(race.guest))
@@ -42,6 +42,9 @@ Then('both players start the same ranked deal with a countdown', async ({ page, 
     await expect(player.getByText('Stock · 23', { exact: true })).toBeVisible()
   }
   expect(await readBoard(page)).toEqual(await readBoard(race.guest))
+  for (const player of [page, race.guest]) {
+    await expect(player.getByText('Time remaining 10:00', { exact: true })).toHaveCount(0)
+  }
 })
 
 Then('both see the draw and receive exactly one ladder point', async ({ page, race }) => {

@@ -43,15 +43,14 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
                 return new WeeklyRunStart(null);
             }
 
-            var deadline = now.AddMinutes(10);
             var board = daily ? await LoadDailyBoardAsync(database, period, ct).ConfigureAwait(false) : VerifiedDeals.Choose(1);
-            var deal = SoloGame.Deal(board, 1, deadline);
+            var deal = SoloGame.Deal(board, 1, deadline: null, timerMinutes: 10);
             var view = deal.Read(now);
             database.Games.Add(new SoloRecord
             {
                 Id = view.Id, OwnerId = owner, RankedPeriodStart = period, IsDaily = daily, Outcome = view.Outcome,
                 State = JsonSerializer.Serialize(deal.Snapshot()), DrawCount = 1, TimerMinutes = 10,
-                Deadline = deadline, Score = view.Score,
+                Score = view.Score,
             });
             await database.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);

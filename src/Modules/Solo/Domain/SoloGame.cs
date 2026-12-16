@@ -3,7 +3,8 @@ using Joelitaire.Modules.Gameplay;
 namespace Joelitaire.Modules.Solo;
 
 internal sealed class SoloGame(Guid id, int version, string outcome, SoloState state,
-    int drawCount, DateTimeOffset? deadline, long? score, bool timedOut, bool startedBeforeScoringCutover = false)
+    int drawCount, DateTimeOffset? deadline, long? score, bool timedOut, bool startedBeforeScoringCutover = false,
+    int? timerMinutes = null)
 {
     private const int UndoLimit = 100;
     private readonly LinkedList<KlondikeBoard> history = new(state.History.Select(KlondikeBoard.Restore));
@@ -13,19 +14,20 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
     private int version = version;
     private long? score = state.RawScore ?? score;
     private bool timedOut = timedOut;
+    private DateTimeOffset? deadline = deadline;
 
-    internal static SoloGame Deal(int drawCount, DateTimeOffset? deadline) =>
-        Deal(KlondikeBoard.Deal(), drawCount, deadline);
+    internal static SoloGame Deal(int drawCount, DateTimeOffset? deadline, int? timerMinutes = null) =>
+        Deal(KlondikeBoard.Deal(), drawCount, deadline, timerMinutes);
 
-    internal static SoloGame Deal(KlondikeBoard board, int drawCount, DateTimeOffset? deadline) =>
-        new(Guid.NewGuid(), 0, "inProgress", new(board.Snapshot(), [], []), drawCount, deadline, 0, false);
+    internal static SoloGame Deal(KlondikeBoard board, int drawCount, DateTimeOffset? deadline, int? timerMinutes = null) =>
+        new(Guid.NewGuid(), 0, "inProgress", new(board.Snapshot(), [], []), drawCount, deadline, 0, false, timerMinutes: timerMinutes);
 
     internal SoloView Read(DateTimeOffset now) => new(
         id, version, outcome, history.Count > 0, board.Stock.Count, board.Waste.Count,
         board.Waste.Count == 0 ? null : Show(board.Waste[^1]),
         board.Tableau.Select(pile => pile.Select(card => card.FaceUp ? Show(card) : null).ToArray()).ToArray(),
         board.Foundations.Select(pile => pile.Count == 0 ? null : Show(pile[^1])).ToArray(),
-        drawCount, deadline, now, ReportedScore, timedOut, board.Waste.TakeLast(drawCount).Select(Show).ToArray());
+        drawCount, deadline, now, ReportedScore, timedOut, board.Waste.TakeLast(drawCount).Select(Show).ToArray(), timerMinutes);
 
     internal SoloState Snapshot() => new(board.Snapshot(),
         history.Select(previous => previous.Snapshot()).ToArray(), scoreHistory.ToArray(), score);
@@ -72,7 +74,8 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
             if (play is null)
                 return new(null, "The action is not legal for this board.");
 
-
+            if (timerMinutes is { } minutes)
+                deadline ??= now.AddMinutes(minutes);
             history.AddLast(board);
             scoreHistory.AddLast(score);
             if (history.Count > UndoLimit)

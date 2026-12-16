@@ -10,8 +10,7 @@ public sealed class CreateGameHandler(SoloDb database, TimeProvider time)
     public async ValueTask<SoloView> Handle(CreateGameCommand command, CancellationToken cancellation)
     {
         var now = time.GetUtcNow();
-        var deadline = command.TimerMinutes is { } minutes ? now.AddMinutes(minutes) : (DateTimeOffset?)null;
-        var game = SoloGame.Deal(command.DrawCount, deadline);
+        var game = SoloGame.Deal(command.DrawCount, deadline: null, timerMinutes: command.TimerMinutes);
         var view = game.Read(now);
         database.Games.Add(new SoloRecord
         {
@@ -22,7 +21,6 @@ public sealed class CreateGameHandler(SoloDb database, TimeProvider time)
             State = JsonSerializer.Serialize(game.Snapshot()),
             DrawCount = command.DrawCount,
             TimerMinutes = command.TimerMinutes,
-            Deadline = deadline,
             Score = view.Score
         });
         await database.SaveChangesAsync(cancellation).ConfigureAwait(false);

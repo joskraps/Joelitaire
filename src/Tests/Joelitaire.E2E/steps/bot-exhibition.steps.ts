@@ -12,7 +12,7 @@ When('the player starts a verified Draw Three bot race with Quick difficulty and
   await page.getByRole('radio', { name: /^Quick · 2 seconds/ }).check()
   await page.getByRole('button', { name: 'Start race' }).click()
   await expect(drawButton(page)).toBeEnabled()
-  await expect(page.getByLabel('Race progress').getByText(/^Elapsed time /)).toBeVisible()
+  await expect(page.getByLabel('Race progress').getByText('Elapsed time 0:00', { exact: true })).toBeVisible()
 })
 
 When('draws from stock in the bot race', async ({ page, savedBoard }) => {
@@ -25,6 +25,7 @@ When('draws from stock in the bot race', async ({ page, savedBoard }) => {
 Then("the bot publishes progress while the player's draw remains unchanged", async ({ page, savedBoard }) => {
   const progress = page.getByLabel('Race progress')
   await expect(progress.getByText(/^Bot score -?[1-9]\d*$|^Bot conceded$/)).toBeVisible({ timeout: 35_000 })
+  await expect(progress.getByText('Elapsed time 0:00', { exact: true })).toHaveCount(0)
   expect(await readBoard(page)).toEqual(savedBoard.afterDraw)
 })
 

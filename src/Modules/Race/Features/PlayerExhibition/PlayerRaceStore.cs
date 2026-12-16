@@ -83,9 +83,7 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                     if (reconnecting && run.EndedAt is null) recovered = true;
                     if (command is not null && run.Version == command.ExpectedVersion)
                     {
-                        accepted = run.Apply(new(command.Action, command.From, command.To, command.Count ?? 1), now);
-                        if (accepted)
-                            match.Resolve(now);
+                        accepted = match.Apply(host, new(command.Action, command.From, command.To, command.Count ?? 1), now);
                     }
                 }
 
