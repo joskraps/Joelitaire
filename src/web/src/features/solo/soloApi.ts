@@ -16,20 +16,29 @@ export type Game = BoardState & {
   timedOut: boolean
 }
 
+export type ReceivedGame = Game & { receivedAt: number }
+
+function receiveGame(game: Game): ReceivedGame {
+  return { ...game, receivedAt: Date.now() }
+}
+
 export const soloApi = api.injectEndpoints({
   endpoints: (builder) => ({
-    getGame: builder.query<Game, string>({
+    getGame: builder.query<ReceivedGame, string>({
       query: (id) => `solo/${id}`,
+      transformResponse: receiveGame,
     }),
-    createGame: builder.mutation<Game, GameOptions>({
+    createGame: builder.mutation<ReceivedGame, GameOptions>({
       query: (body) => ({ url: 'solo/', method: 'POST', body }),
+      transformResponse: receiveGame,
     }),
-    playAction: builder.mutation<Game, { id: string; commandId: string; expectedVersion: number; move: Action }>({
+    playAction: builder.mutation<ReceivedGame, { id: string; commandId: string; expectedVersion: number; move: Action }>({
       query: ({ id, commandId, expectedVersion, move }) => ({
         url: `solo/${id}/actions`,
         method: 'POST',
         body: { ...move, commandId, expectedVersion },
       }),
+      transformResponse: receiveGame,
       invalidatesTags: (game) => game && game.outcome !== 'inProgress' ? ['Profile'] : [],
     }),
   }),

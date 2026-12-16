@@ -160,26 +160,34 @@ test('displays a server-recorded win and offers a new deal', async () => {
 })
 test('holds a timed Draw Three game at its full duration until the first stock draw', async () => {
   const timed = {
-    ...initialGame, drawCount: 3, timerMinutes: 3,
-    serverTime: '2026-12-08T12:00:00Z', deadline: '2026-12-08T12:03:00Z',
+    ...initialGame, drawCount: 3, timerMinutes: 5,
+    serverTime: '2026-12-08T12:00:10Z', deadline: '2026-12-08T12:05:10Z',
   }
   server.use(http.post(`${soloUrl}/`, async ({ request }) => {
-    expect(await request.json()).toEqual({ drawCount: 3, timerMinutes: 3 })
-    return HttpResponse.json({ ...timed, deadline: null }, { status: 201 })
+    expect(await request.json()).toEqual({ drawCount: 3, timerMinutes: 5 })
+    return HttpResponse.json({ ...timed, deadline: null, serverTime: '2026-12-08T12:00:00Z' }, { status: 201 })
   }), http.post(`${gameUrl}/actions`, () => HttpResponse.json({ ...timed, version: 1, stockCount: 21 })))
   const user = userEvent.setup()
   renderSolo()
   await user.click(screen.getByRole('radio', { name: 'Draw three' }))
   await user.click(screen.getByRole('checkbox', { name: 'Use a timer' }))
   expect(screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Minutes' }).value).toBe('3')
+  await user.clear(screen.getByRole('spinbutton', { name: 'Minutes' }))
+  await user.type(screen.getByRole('spinbutton', { name: 'Minutes' }), '5')
   await user.click(screen.getByRole('button', { name: 'Deal cards' }))
 
   const timer = await screen.findByRole('timer', { name: 'Time remaining' })
-  expect(timer.textContent).toBe('3:00')
+  expect(timer.textContent).toBe('5:00')
   expect(screen.getByText(/Single Player · Draw three/)).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Draw from stock' }))
-  await screen.findByText(/Stock.*21/)
-  expect(screen.getByRole('timer', { name: 'Time remaining' }).textContent).toBe('3:00')
+  const originalNow = Date.now.bind(Date)
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => originalNow() + 10_000)
+  try {
+    await user.click(screen.getByRole('button', { name: 'Draw from stock' }))
+    await screen.findByText(/Stock.*21/)
+    expect(screen.getByRole('timer', { name: 'Time remaining' }).textContent).toBe('5:00')
+  } finally {
+    clock.mockRestore()
+  }
 })
 
 test('displays the server score after a recycle and after undo', async () => {

@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button'
 import { useCallback, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { useCreateGameMutation, useGetGameQuery, usePlayActionMutation, soloApi } from './soloApi'
-import type { Game, GameOptions } from './soloApi'
+import type { GameOptions, ReceivedGame } from './soloApi'
 import type { Action } from '../gameplay/boardTypes'
 import type { AppDispatch } from '../../app/store'
 import { Board } from '../gameplay/Board'
@@ -33,13 +33,13 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
   const [conceding, setConceding] = useState(false)
   const locked = useRef(false)
   const gameKey = weeklyGameId ? `${rankedMode}/${id}` : id
-  const { currentData: game, error, isFetching, fulfilledTimeStamp, refetch } = useGetGameQuery(gameKey, { skip: !id })
+  const { currentData: game, error, isFetching, refetch } = useGetGameQuery(gameKey, { skip: !id })
   const [createGame] = useCreateGameMutation()
   const [playAction] = usePlayActionMutation()
   const expired = errorStatus(error) === 404
   const active = game?.outcome === 'inProgress' && !expired
 
-  async function run(operation: () => Promise<Game>, onSuccess?: (result: Game) => void, command?: PendingCommand) {
+  async function run(operation: () => Promise<ReceivedGame>, onSuccess?: (result: ReceivedGame) => void, command?: PendingCommand) {
     if (locked.current) return
     locked.current = true
     setBusy(true)
@@ -149,7 +149,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
           <div className="solo-stats">
             <span>Score: <strong>{game.score ?? '—'}</strong></span>
             {active && game.deadline && <GameClock key={game.serverTime} deadline={game.deadline}
-              serverTime={game.serverTime} receivedAt={fulfilledTimeStamp ?? Date.now()} onZero={refreshClock} />}
+              serverTime={game.serverTime} receivedAt={game.receivedAt} onZero={refreshClock} />}
             {active && !game.deadline && game.timerMinutes != null && (
               <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>
             )}
