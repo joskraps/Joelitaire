@@ -1,4 +1,4 @@
-import type { ModeResults } from './dashboardApi'
+import type { ModeResults } from './statsApi'
 
 export const emptyModeResults: ModeResults = { wins: 0, losses: 0, draws: 0, finished: 0, winRate: null }
 export const emptyProfile = {

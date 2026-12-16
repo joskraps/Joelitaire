@@ -5,7 +5,7 @@ import { setupServer } from 'msw/node'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { createAppStore } from '../../../app/store'
-import { PlayerDashboard } from './PlayerDashboard'
+import { PlayerStats } from './PlayerStats'
 import { emptyModeResults, emptyProfile } from './profile.fixture'
 import { Solo } from '../../solo/Solo'
 import { initialGame } from '../../solo/solo.fixture'
@@ -32,7 +32,7 @@ afterAll(() => {
 })
 
 function renderResults() {
-  render(<Provider store={createAppStore()}><PlayerDashboard accountId="player-1" /></Provider>)
+  render(<Provider store={createAppStore()}><PlayerStats accountId="player-1" /></Provider>)
 }
 
 test('shows an undefined win rate before the first completed game', async () => {
@@ -104,7 +104,7 @@ test('refreshes solo totals after the server records a concession', async () => 
   const user = userEvent.setup()
   render(
     <Provider store={createAppStore()}>
-      <PlayerDashboard accountId="player-1" />
+      <PlayerStats accountId="player-1" />
       <Solo accountId="player-1" />
     </Provider>,
   )

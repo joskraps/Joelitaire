@@ -5,6 +5,7 @@ import { AccountProfile } from '../features/accounts/settings/AccountProfile'
 import type { Account } from '../features/accounts/session/sessionApi'
 import { PlayerHome } from '../features/home/PlayerHome'
 import { useGetModesQuery } from '../features/home/modesApi'
+const PlayerStats = lazy(() => import('../features/profile/stats/PlayerStats').then(module => ({ default: module.PlayerStats })))
 const GameHistory = lazy(() => import('../features/profile/history/GameHistory').then(module => ({ default: module.GameHistory })))
 const RankedRace = lazy(() => import('../features/race/ranked/RankedRace').then(module => ({ default: module.RankedRace })))
 const RaceRoute = lazy(() => import('../features/race/RaceRoute').then(module => ({ default: module.RaceRoute })))
@@ -14,7 +15,7 @@ const SoloRoute = lazy(() => import('../features/solo/SoloRoute').then(module =>
 export function PlayerArea({ accountId, account }: { accountId: string; account?: Account }) {
   const { pathname } = useLocation()
   const route = '#' + pathname.slice(1)
-  const skip = ['/history', '/profile', '/account/name', '/account/password'].includes(pathname.toLowerCase())
+  const skip = ['/history', '/stats', '/profile', '/account/name', '/account/password'].includes(pathname.toLowerCase())
   const { data: modes, isError, refetch } = useGetModesQuery(accountId, {
     skip,
     refetchOnMountOrArgChange: true,
@@ -32,6 +33,7 @@ export function PlayerArea({ accountId, account }: { accountId: string; account?
           <Route path="/profile" caseSensitive element={profile} />
           <Route path="/account/name" caseSensitive element={profile} />
           <Route path="/account/password" caseSensitive element={profile} />
+          <Route path="/stats" caseSensitive element={<PlayerStats key={accountId} accountId={accountId} />} />
           <Route path="/history" caseSensitive element={<GameHistory key={accountId} accountId={accountId} />} />
           <Route path="/ranked/*" caseSensitive element={<RankedRace accountId={accountId} route={route} mode={available?.rankedRace} />} />
           <Route path="/race/*" caseSensitive element={<RaceRoute accountId={accountId} route={route} mode={modes?.sameDealRace} isError={isError} />} />

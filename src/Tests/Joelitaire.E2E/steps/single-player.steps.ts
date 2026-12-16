@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
-import { concedeSolo, drawButton, openHistory, readBoard, registerPlayer, test, wasteCards } from './fixtures.js'
+import { concedeSolo, drawButton, goHome, openHistory, readBoard, registerPlayer, test, wasteCards } from './fixtures.js'
 
 const { Given, When, Then } = createBdd(test)
 
@@ -53,5 +53,15 @@ Then('Game History shows their Draw Three loss and final score', async ({ page }
   const result = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Loss', exact: true }) })
   await expect(result.getByRole('cell', { name: 'Three', exact: true })).toBeVisible()
   await expect(result.getByRole('cell', { name: score, exact: true })).toBeVisible()
+})
+
+Then('the account menu opens their stats showing one Single Player loss', async ({ page }) => {
+  await goHome(page)
+  await expect(page.getByRole('heading', { name: 'Your stats' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Account menu' }).click()
+  await page.getByRole('menuitem', { name: 'Your stats' }).click()
+  await expect(page.getByRole('heading', { name: 'Your stats', level: 1 })).toBeVisible()
+  const stats = page.getByRole('article', { name: 'Single Player' })
+  await expect(stats.getByText('Losses', { exact: true }).locator('..').getByRole('definition')).toHaveText('1')
 })
 

@@ -1,4 +1,4 @@
-import { emptyProfile } from '../features/home/dashboard/profile.fixture'
+import { emptyProfile } from '../features/profile/stats/profile.fixture'
 import { cleanup, render } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'

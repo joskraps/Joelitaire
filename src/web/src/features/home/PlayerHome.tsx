@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { ReactNode } from 'react'
-import { PlayerDashboard } from './dashboard/PlayerDashboard'
 import { ResumeDealLink } from '../solo/ResumeDealLink'
 import type { GameModes, ModeAvailability } from './modesApi'
 
@@ -46,7 +45,6 @@ export function PlayerHome({ accountId, modes, retryModes }: {
           <Button onClick={retryModes}>Retry modes</Button>
         </div>
       )}
-      <PlayerDashboard accountId={accountId} />
       <section className="mt-4 grid gap-6" aria-labelledby="choose-game">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="choose-game">Choose a game</h2>

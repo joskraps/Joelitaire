@@ -1,4 +1,4 @@
-import { emptyProfile } from '../home/dashboard/profile.fixture'
+import { emptyProfile } from '../profile/stats/profile.fixture'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -109,7 +109,6 @@ function signedInHome(session = () => HttpResponse.json(account)) {
   const mode = { enabled: true, released: true, playable: true }
   server.use(
     http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', session),
-    http.get('*/api/profile', () => HttpResponse.json(emptyProfile)),
     http.get('*/api/modes', () => HttpResponse.json({
       solo: mode, rankedRace: mode, privateCoop: mode, sameDealRace: mode, sharedBoardCompetition: mode,
     })),
@@ -363,6 +362,29 @@ test('keeps the same app header and profile menu across Home, Bot Exhibition, an
   await user.click(headerUi.getByRole('link', { name: 'Joelitaire home' }))
   await screen.findByRole('heading', { name: 'Choose a game' })
   expect(screen.getByRole('banner')).toBe(header)
+})
+
+test('opens Your stats from the account menu and loads results only on that page', async () => {
+  let requests = 0
+  server.use(http.get('*/api/profile', () => {
+    requests++
+    return HttpResponse.json(emptyProfile)
+  }))
+  signedInHome()
+  const user = userEvent.setup()
+  await screen.findByRole('heading', { name: 'Choose a game' })
+  expect(screen.queryByRole('heading', { name: 'Your stats' })).toBeNull()
+  expect(requests).toBe(0)
+
+  await user.click(screen.getByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Your stats' }))
+  await screen.findByRole('heading', { name: 'Your stats', level: 1 })
+  await screen.findByRole('article', { name: 'Single Player' })
+  expect(requests).toBe(1)
+
+  await user.click(screen.getByRole('link', { name: 'Joelitaire home' }))
+  await screen.findByRole('heading', { name: 'Choose a game' })
+  expect(screen.queryByRole('heading', { name: 'Your stats' })).toBeNull()
 })
 
 test('shows a server round-trip measurement in the shared footer', async () => {

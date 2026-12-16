@@ -41,6 +41,7 @@ export function AccountMenu({ account }: { account: Account }) {
           <DropdownMenuLabel>{account.displayName || account.username}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><a href="#profile">Profile</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="#stats">Your stats</a></DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void logout()}>Sign out</DropdownMenuItem>
         </DropdownMenuContent>

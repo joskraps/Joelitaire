@@ -8,4 +8,5 @@ Feature: Single Player
     Then the same waste cards and stock count are restored
     When the player concedes the deal
     Then Game History shows their Draw Three loss and final score
+    And the account menu opens their stats showing one Single Player loss
 

@@ -12,7 +12,7 @@ test('opens Home and offers solo and planned modes', async () => {
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Create private room' }).disabled).toBe(true)
   expect(screen.getByText(/^Shared-board competition/)).toBeTruthy()
   expect(screen.getByText(/^Same-deal race/)).toBeTruthy()
-  await screen.findByRole('region', { name: 'Your stats' })
+  expect(screen.queryByRole('heading', { name: 'Your stats' })).toBeNull()
   expect(await screen.findAllByText('No ranked games are currently available.')).toHaveLength(2)
   await userEvent.setup().click(await screen.findByRole('link', { name: 'New game' }))
   await screen.findByRole('button', { name: 'Deal cards' })

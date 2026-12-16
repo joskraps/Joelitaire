@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RankedSoloStats } from './RankedSoloStats'
-import { useGetProfileQuery } from './dashboardApi'
+import { useGetProfileQuery } from './statsApi'
 
 const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
 
@@ -11,12 +11,12 @@ const modes = [
   { id: 'playerExhibition', name: 'Player Exhibition', hasDraws: true },
 ] as const
 
-export function PlayerDashboard({ accountId }: { accountId: string }) {
+export function PlayerStats({ accountId }: { accountId: string }) {
   const { currentData, isError, refetch } = useGetProfileQuery(accountId, { refetchOnMountOrArgChange: true })
 
   return (
-    <section className="mt-6" aria-labelledby="player-stats">
-      <h2 id="player-stats">Your stats</h2>
+    <main className="page-shell">
+      <h1>Your stats</h1>
       {isError && (
         <div className="actions mt-3">
           <p role="alert">Could not load current results.</p>
@@ -38,7 +38,7 @@ export function PlayerDashboard({ accountId }: { accountId: string }) {
             return (
               <Card asChild key={id}>
                 <article aria-label={name}>
-                  <h3 className="font-semibold">{name}</h3>
+                  <h2 className="font-semibold">{name}</h2>
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
                     {stats.map(({ label, value }) => (
                       <div key={label}>
@@ -58,6 +58,6 @@ export function PlayerDashboard({ accountId }: { accountId: string }) {
           </>}
         </div>
       )}
-    </section>
+    </main>
   )
 }
