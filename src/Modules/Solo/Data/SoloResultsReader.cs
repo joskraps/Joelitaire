@@ -43,7 +43,8 @@ public sealed class SoloResultsReader
                         ORDER BY [Score] DESC, [CompletedAt] DESC, [Id] DESC
                     ) AS [Rank]
                 FROM [SoloGames]
-                WHERE [OwnerId] = {owner} AND [RankedPeriodStart] IS NULL AND [Outcome] IN ('won', 'lost') AND [Score] IS NOT NULL
+                WHERE [OwnerId] = {owner} AND [RankedPeriodStart] IS NULL AND [ChallengeDay] IS NULL
+                    AND [Outcome] IN ('won', 'lost') AND [Score] IS NOT NULL
             ) AS [Ranked]
             WHERE [Rank] <= 10
             """).ToListAsync(cancellation);
@@ -61,5 +62,6 @@ public sealed class SoloResultsReader
     }
 
     private IQueryable<SoloRecord> CompletedGames(string owner) => database.Games
-        .Where(game => game.OwnerId == owner && game.RankedPeriodStart == null && (game.Outcome == "won" || game.Outcome == "lost"));
+        .InMode(weekly: false, daily: false, challenge: false)
+        .Where(game => game.OwnerId == owner && (game.Outcome == "won" || game.Outcome == "lost"));
 }

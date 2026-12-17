@@ -11,6 +11,8 @@ public sealed class RaceModule : IWebModule
         AddPersistence(builder.Services, builder.Configuration);
 
         builder.Services.AddScoped(services => new RaceResultsReader(services.GetRequiredService<RaceDb>()));
+        builder.Services.AddScoped<RaceAchievements>();
+        builder.Services.AddScoped<RacePlacementAwards>();
         builder.Services.AddMemoryCache();
         builder.Services.AddScoped<RankedMatchmaking>();
         builder.Services.AddHostedService<RankedQueueWorker>();

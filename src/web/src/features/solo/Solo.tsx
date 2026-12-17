@@ -9,6 +9,7 @@ import { Board } from '../gameplay/Board'
 import { GameplayControls } from '../gameplay/GameplayControls'
 import { GameSetup } from './GameSetup'
 import { GameClock } from './GameClock'
+import { BadgeEarnedNotice } from '../profile/achievements/BadgeEarnedNotice'
 
 import { readSavedDeal, saveDeal } from './savedDeal'
 
@@ -18,22 +19,25 @@ function errorStatus(error: unknown) {
   return typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined
 }
 
-export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, rankedMode = 'weekly' }: {
+export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, rankedMode = 'weekly', challengeGameId }: {
   accountId: string
   weeklyGameId?: string
+  challengeGameId?: string
   rankedMode?: 'weekly' | 'daily'
   newDeal?: boolean
   onDealStarted?: () => void
 }) {
   const dispatch = useDispatch<AppDispatch>()
-  const [id, setId] = useState(() => weeklyGameId ?? (newDeal ? '' : readSavedDeal(accountId)))
+  const hostedMode = challengeGameId ? 'challenges' : weeklyGameId ? rankedMode : undefined
+  const [id, setId] = useState(() => challengeGameId ?? weeklyGameId ?? (newDeal ? '' : readSavedDeal(accountId)))
   const [configuring, setConfiguring] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ text: string; blocking: boolean }>()
   const [pending, setPending] = useState<PendingCommand>()
   const [conceding, setConceding] = useState(false)
+  const [wonGameId, setWonGameId] = useState<string>()
   const locked = useRef(false)
-  const gameKey = weeklyGameId ? `${rankedMode}/${id}` : id
+  const gameKey = hostedMode ? `${hostedMode}/${id}` : id
   const { currentData: game, error, isFetching, refetch } = useGetGameQuery(gameKey, { skip: !id })
   const [createGame] = useCreateGameMutation()
   const [playAction] = usePlayActionMutation()
@@ -49,11 +53,12 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
     try {
       const result = await operation()
       if (command) {
-        dispatch(soloApi.util.updateQueryData('getGame', weeklyGameId ? gameKey : result.id, (current) => {
+        dispatch(soloApi.util.updateQueryData('getGame', gameKey, (current) => {
           if (result.version > current.version ||
             (result.version === current.version && Date.parse(result.serverTime) >= Date.parse(current.serverTime))) return result
         }))
         setPending(undefined)
+        if (!weeklyGameId && result.outcome === 'won') setWonGameId(result.id)
       } else {
         await dispatch(soloApi.util.upsertQueryData('getGame', result.id, result))
       }
@@ -103,15 +108,21 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
     void run(() => playAction(command).unwrap(), () => setConceding(false), command)
   }
 
+  const heading = challengeGameId ? game?.challenge?.name ?? 'Solo Challenge'
+    : weeklyGameId ? (rankedMode === 'daily' ? 'Daily Solo' : 'Weekly Solo') : 'Single Player'
+
   return (
     <main className="page-shell game-page">
       <div className="table-header">
         <div className="game-heading">
-          <h1>{weeklyGameId ? (rankedMode === 'daily' ? 'Daily Solo' : 'Weekly Solo') : 'Single Player'}{game && !configuring && (game.drawCount === 3 ? ' · Draw three' : ' · Draw one')}</h1>
-          {game && !expired && !configuring && <p className="game-score">Score: <strong>{game.score ?? '—'}</strong></p>}
+          <h1>{heading}{game && !game.challenge && !configuring && (game.drawCount === 3 ? ' · Draw three' : ' · Draw one')}</h1>
+          {game && !expired && !configuring && (game.challenge
+            ? <p className="game-score challenge-goal">{game.challenge.rule} <strong>{game.challenge.progress} / {game.challenge.goal}</strong></p>
+            : <p className="game-score">Score: <strong>{game.score ?? '—'}</strong></p>)}
         </div>
         {active && !configuring && (
           <GameplayControls
+            challenge={game.challenge}
             undoDisabled={busy || !!pending || !game.canUndo || conceding}
             concedeDisabled={busy || !!pending || conceding}
             onUndo={() => act({ action: 'undo' })}
@@ -122,15 +133,15 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
               : game.timerMinutes != null && <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>}
           />
         )}
-        {!weeklyGameId && !active && !configuring && (game || expired) && <Button variant="primary" disabled={busy || !!pending} onClick={() => setConfiguring(true)}>New deal</Button>}
+        {!hostedMode && !active && !configuring && (game || expired) && <Button variant="primary" disabled={busy || !!pending} onClick={() => setConfiguring(true)}>New deal</Button>}
       </div>
 
-      {weeklyGameId && <div className="actions my-3">
-        <Button asChild><a href={`#${rankedMode}`}>Ranked standings</a></Button>
+      {hostedMode && <div className="actions my-3">
+        <Button asChild><a href={`#${hostedMode}`}>{challengeGameId ? 'Solo Challenges' : 'Ranked standings'}</a></Button>
         {!game && isFetching && <p role="status">Loading your run…</p>}
-        {!game && error && !expired && <Button onClick={() => void refetch()}>Retry ranked run</Button>}
+        {!game && error && !expired && <Button onClick={() => void refetch()}>Retry {challengeGameId ? 'challenge' : 'ranked run'}</Button>}
       </div>}
-      {!weeklyGameId && (configuring || (!game && !expired)) && (
+      {!hostedMode && (configuring || (!game && !expired)) && (
         <section className="welcome">
           <h2>Set up a deal</h2>
           {!configuring && id && isFetching ? <p role="status">Loading your deal…</p> : (
@@ -154,8 +165,10 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
 
       {game && !expired && !configuring && (
         <>
-          {game.outcome !== 'inProgress' && <p className="notice" role="status">{game.outcome === 'won' ? 'You won this deal.' : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
-          <Board key={game.id} version={game.version} game={game} disabled={busy || !!pending || !active || conceding} onAction={act} />
+          {game.outcome !== 'inProgress' && <p className="notice" role="status">{game.outcome === 'won' ? (game.challenge ? 'Challenge cleared.' : 'You won this deal.') : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
+          {game.outcome === 'won' && game.id === wonGameId && <BadgeEarnedNotice accountId={accountId} gameId={game.id} />}
+          <Board key={game.id} version={game.version} game={game} allowRecycle={game.challenge?.allowRecycle}
+            disabled={busy || !!pending || !active || conceding} onAction={act} />
         </>
       )}
 

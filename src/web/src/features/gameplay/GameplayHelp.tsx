@@ -1,7 +1,9 @@
 import { useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 
-export function GameplayHelp({ race = false }: { race?: boolean }) {
+export function GameplayHelp({ race = false, challenge }: {
+  race?: boolean; challenge?: { rule: string; allowRecycle: boolean } | null
+}) {
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
@@ -23,7 +25,8 @@ export function GameplayHelp({ race = false }: { race?: boolean }) {
               <li>Tap or click a card or stack, then choose its destination. You can also drag cards.</li>
               <li>Use Tab to reach a card or pile and Enter or Space to select it.</li>
               <li>Double-click an eligible card to send it to its foundation.</li>
-              <li>Draw from stock to reveal cards. When the stock is empty, use it to recycle the waste.</li>
+              <li>Draw from stock to reveal cards. {challenge?.allowRecycle === false
+                ? 'You get one pass through the stock.' : 'When the stock is empty, use it to recycle the waste.'}</li>
             </ul>
           </section>
           <section className="grid gap-2">
@@ -31,8 +34,8 @@ export function GameplayHelp({ race = false }: { race?: boolean }) {
             <ul className="grid list-disc gap-1 ps-5">
               <li>Build tableau columns in descending rank and alternate red and black. Only a king or a stack led by a king can fill an empty column.</li>
               <li>Build each foundation from ace to king in the same suit. Only the top waste card can be played.</li>
-              <li>{race ? 'The first player to complete the foundations wins. If neither completes, final scores decide.' : 'Complete all four foundations to win.'}</li>
-              <li>{race ? 'The first legal card move or stock action starts the shared clock.' : 'If you enabled a timer, the first legal card move or stock action starts it.'} The clock keeps running while Help is open.</li>
+              <li>{challenge?.rule ?? (race ? 'The first player to complete the foundations wins. If neither completes, final scores decide.' : 'Complete all four foundations to win.')}</li>
+              {!challenge && <li>{race ? 'The first legal card move or stock action starts the shared clock.' : 'If you enabled a timer, the first legal card move or stock action starts it.'} The clock keeps running while Help is open.</li>}
             </ul>
           </section>
         </div>

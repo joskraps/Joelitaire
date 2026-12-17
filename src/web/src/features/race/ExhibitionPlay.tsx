@@ -1,3 +1,5 @@
+import { api } from '@/app/api'
+import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Board } from '../gameplay/Board'
@@ -15,6 +17,7 @@ function clockLabel(seconds: number) {
 export function ExhibitionPlay({ id, human = false, ranked = false }: { id: string; human?: boolean; ranked?: boolean }) {
   const [snapshot, setSnapshot] = useState<{ match: ExhibitionMatch; receivedAt: number }>()
   const match = snapshot?.match
+  const dispatch = useDispatch()
   const [localTime, setLocalTime] = useState(Date.now)
   const [error, setError] = useState('')
   const [moveRejected, setMoveRejected] = useState(false)
@@ -69,6 +72,10 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
     const clock = window.setInterval(() => setLocalTime(Date.now()), 200)
     return () => window.clearInterval(clock)
   }, [])
+
+  useEffect(() => {
+    if (match?.winner) dispatch(api.util.invalidateTags(['Profile']))
+  }, [dispatch, match?.winner])
 
   function act(move: Action) {
     if (!match?.game || pending || sending.current || !canPlay) return
@@ -151,11 +158,11 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
                 <span>{opponent} {match.opponentStatus}</span>
                 {match.playerStatus === 'conceded' && <span>You conceded</span>}
               </div>
+              <Board version={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
               <p className="feedback" role={error && !moveRejected ? 'alert' : 'status'} data-tone={moveRejected ? 'warning' : undefined}>
                 {isLoading ? 'Sending move…' : error}
               </p>
               {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry move</Button>}
-              <Board version={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
             </>
           )}
         </>

@@ -14,6 +14,8 @@ const account = { id: 'player-1', username: 'player-one' }
 const server = setupServer(
   http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),  http.get('*/api/account/session', () => new HttpResponse(null, { status: 401 })),
   http.get('*/api/account/providers', () => HttpResponse.json({ google: false })),
+  http.get('*/api/profile/achievements', () => HttpResponse.json([])),
+  http.get('*/api/profile/placement-awards', () => HttpResponse.json([])),
 )
 
 beforeAll(() => {
@@ -385,6 +387,103 @@ test('opens Your stats from the account menu and loads results only on that page
   await user.click(screen.getByRole('link', { name: 'Joelitaire home' }))
   await screen.findByRole('heading', { name: 'Choose a game' })
   expect(screen.queryByRole('heading', { name: 'Your stats' })).toBeNull()
+})
+
+test('opens private achievements from the account menu and retries a failed load', async () => {
+  let available = false
+  server.use(http.get('*/api/profile/achievements', () => !available
+    ? new HttpResponse(null, { status: 503 })
+    : HttpResponse.json([
+      { id: 'first-win', name: 'First Win', rule: 'Win one Single Player deal.',
+        goal: 1, progress: 1, earnedGameId: 'old-win', earnedAt: null },
+      { id: 'ten-wins', name: 'Ten Wins', rule: 'Win ten Single Player deals.',
+        goal: 10, progress: 3, earnedGameId: null, earnedAt: null },
+    ])))
+  signedInHome()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Achievements' }))
+  await screen.findByRole('heading', { name: 'Achievements', level: 1 })
+  const retry = await screen.findByRole('button', { name: 'Retry achievements' })
+  available = true
+  await user.click(retry)
+
+  const first = within(await screen.findByRole('article', { name: 'First Win' }))
+  expect(first.getByText('Earned from history')).toBeTruthy()
+  const milestone = within(screen.getByRole('article', { name: 'Ten Wins' }))
+  expect(milestone.getByText('3 / 10 · Locked')).toBeTruthy()
+  expect(milestone.getByRole<HTMLProgressElement>('progressbar', { name: 'Ten Wins progress' }).value).toBe(3)
+})
+
+test('shows only earned badge artwork on the left side of the signed-in status bar', async () => {
+  server.use(http.get('*/api/profile/achievements', () => HttpResponse.json([
+    { id: 'first-win', name: 'First Win', goal: 1, progress: 1, earnedGameId: 'first', earnedAt: null },
+    { id: 'triple-draw', name: 'Triple Draw', goal: 1, progress: 1, earnedGameId: 'third', earnedAt: null },
+    { id: 'ten-wins', name: 'Ten Wins', goal: 10, progress: 3, earnedGameId: null, earnedAt: null },
+  ])))
+  signedInHome()
+  const footer = within(screen.getByRole('contentinfo'))
+  const badges = await footer.findByRole('link', { name: 'Earned achievements: First Win, Triple Draw' })
+  const art = [...badges.querySelectorAll('svg')]
+  expect(art).toHaveLength(2)
+  expect(art[0].innerHTML).not.toBe(art[1].innerHTML)
+  expect(badges.parentElement?.firstElementChild).toBe(badges)
+  await userEvent.setup().click(badges)
+  await screen.findByRole('heading', { name: 'Achievements', level: 1 })
+})
+
+test('previews earned badges and renders private medals after a retry', async () => {
+  const earned = [
+    ['daily-clear', 'Daily Clear'], ['weekly-clear', 'Weekly Clear'], ['bot-race-win', 'Bot Race Win'],
+    ['player-race-clear', 'Player Race Clear'], ['ranked-race-win', 'Ranked Race Win'],
+  ]
+  let available = false
+  server.use(
+    http.get('*/api/profile/achievements', () => HttpResponse.json(earned.map(([id, name]) => ({
+      id, name, goal: 1, progress: 1, earnedGameId: id, earnedAt: '2026-01-06T00:00:00Z',
+    })))),
+    http.get('*/api/profile/placement-awards', () => available ? HttpResponse.json([
+      { mode: 'daily-solo', rank: 3, periodStart: '2026-01-06T00:00:00Z' },
+      { mode: 'weekly-solo', rank: 2, periodStart: '2026-01-05T00:00:00Z' },
+      { mode: 'ranked-race', rank: 1, periodStart: '2026-01-05T00:00:00Z' },
+    ]) : new HttpResponse(null, { status: 503 })),
+  )
+  signedInHome()
+  const footer = within(screen.getByRole('contentinfo'))
+  const preview = await footer.findByRole('link', { name: /Earned achievements: Daily Clear.*1 more/ })
+  expect(preview.querySelectorAll('svg')).toHaveLength(4)
+  expect(within(preview).getByText('+1')).toBeTruthy()
+
+  const user = userEvent.setup()
+  await user.click(preview)
+  const retry = await screen.findByRole('button', { name: 'Retry leaderboard awards' })
+  expect(screen.getByRole('alert').textContent).toBe('Could not load leaderboard awards.')
+  available = true
+  await user.click(retry)
+  const awards = within(screen.getByRole('region', { name: 'Leaderboard awards' }))
+  expect((await awards.findAllByRole('heading', { level: 3 })).map(heading => heading.textContent)).toEqual([
+    'Bronze · Daily Solo', 'Silver · Weekly Solo', 'Gold · Ranked Race',
+  ])
+  expect(awards.getByText(/^Day of .+ UTC$/)).toBeTruthy()
+  expect(awards.getAllByText(/^Week of .+ UTC$/)).toHaveLength(2)
+
+  const combined = footer.getByRole('link', { name: 'Earned achievements: Daily Clear, Weekly Clear, Bronze medal, Silver medal, 4 more' })
+  expect(combined.querySelectorAll('svg')).toHaveLength(4)
+  expect(within(combined).getByText('+4')).toBeTruthy()
+})
+
+test('shows an earned medal even when the player has no badges', async () => {
+  server.use(http.get('*/api/profile/placement-awards', () => HttpResponse.json([
+    { mode: 'ranked-race', rank: 1, periodStart: '2026-01-05T00:00:00Z' },
+  ])))
+  signedInHome()
+
+  const footer = screen.getByRole('contentinfo')
+  const medal = await within(footer).findByRole('link', { name: 'Earned achievements: Gold medal' })
+  expect(footer.firstElementChild).toBe(medal)
+  expect(medal.querySelectorAll('svg')).toHaveLength(1)
+  await userEvent.setup().click(medal)
+  await screen.findByRole('heading', { name: 'Gold · Ranked Race' })
 })
 
 test('shows a server round-trip measurement in the shared footer', async () => {

@@ -13,6 +13,10 @@ public sealed class SoloModule : IWebModule
         builder.Services.AddHostedService<SoloExpiryWorker>();
         builder.Services.AddEvent<SoloCompleted>("solo.completed.v1");
         builder.Services.AddScoped<IIntegrationEventHandler<SoloCompleted>, NotifySoloCompletion>();
+        builder.Services.AddScoped<IIntegrationEventHandler<SoloCompleted>, AwardSoloBadges>();
+        builder.Services.AddScoped<SoloAchievements>();
+        builder.Services.AddScoped<SoloPlacementAwards>();
+        builder.Services.AddScoped<ChallengeRuns>();
         builder.Services.AddScoped(services => new SoloResultsReader(services.GetRequiredService<SoloDb>()));
     }
 
@@ -21,6 +25,7 @@ public sealed class SoloModule : IWebModule
         app.MapSoloGames();
         app.MapWeeklySolo();
         app.MapDailySolo();
+        app.MapSoloChallenges();
     }
 
     public static void AddPersistence(IServiceCollection services, IConfiguration configuration) =>

@@ -4,7 +4,7 @@ namespace Joelitaire.Modules.Solo;
 
 internal sealed class SoloGame(Guid id, int version, string outcome, SoloState state,
     int drawCount, DateTimeOffset? deadline, long? score, bool timedOut, bool startedBeforeScoringCutover = false,
-    int? timerMinutes = null)
+    int? timerMinutes = null, SoloChallenge? challenge = null)
 {
     private const int UndoLimit = 100;
     private readonly LinkedList<KlondikeBoard> history = new(state.History.Select(KlondikeBoard.Restore));
@@ -19,15 +19,18 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
     internal static SoloGame Deal(int drawCount, DateTimeOffset? deadline, int? timerMinutes = null) =>
         Deal(KlondikeBoard.Deal(), drawCount, deadline, timerMinutes);
 
-    internal static SoloGame Deal(KlondikeBoard board, int drawCount, DateTimeOffset? deadline, int? timerMinutes = null) =>
-        new(Guid.NewGuid(), 0, "inProgress", new(board.Snapshot(), [], []), drawCount, deadline, 0, false, timerMinutes: timerMinutes);
+    internal static SoloGame Deal(KlondikeBoard board, int drawCount, DateTimeOffset? deadline, int? timerMinutes = null,
+        SoloChallenge? challenge = null) =>
+        new(Guid.NewGuid(), 0, "inProgress", new(board.Snapshot(), [], []), drawCount, deadline, 0, false,
+            timerMinutes: timerMinutes, challenge: challenge);
 
     internal SoloView Read(DateTimeOffset now) => new(
         id, version, outcome, history.Count > 0, board.Stock.Count, board.Waste.Count,
         board.Waste.Count == 0 ? null : Show(board.Waste[^1]),
         board.Tableau.Select(pile => pile.Select(card => card.FaceUp ? Show(card) : null).ToArray()).ToArray(),
         board.Foundations.Select(pile => pile.Count == 0 ? null : Show(pile[^1])).ToArray(),
-        drawCount, deadline, now, ReportedScore, timedOut, board.Waste.TakeLast(drawCount).Select(Show).ToArray(), timerMinutes);
+        drawCount, deadline, now, ReportedScore, timedOut, board.Waste.TakeLast(drawCount).Select(Show).ToArray(),
+        timerMinutes, challenge?.Read(board));
 
     internal SoloState Snapshot() => new(board.Snapshot(),
         history.Select(previous => previous.Snapshot()).ToArray(), scoreHistory.ToArray(), score);
@@ -70,6 +73,9 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
         }
         else
         {
+            if (command.Action == "recycle" && challenge is { AllowRecycle: false })
+                return new(null, "This challenge allows only one pass through the stock.");
+
             var play = ScoredPlay.Apply(board, command.Action, command.From, command.To, command.Count ?? 1, drawCount);
             if (play is null)
                 return new(null, "The action is not legal for this board.");
@@ -91,6 +97,8 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
                 score += GameScoring.TimedWinBonus(deadline, now);
                 Finish("won");
             }
+            else if (challenge is not null && challenge.Count(board) == challenge.Goal)
+                Finish("won");
         }
 
         version++;

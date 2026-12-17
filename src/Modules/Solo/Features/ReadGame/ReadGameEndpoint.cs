@@ -12,10 +12,12 @@ internal static class ReadGameEndpoint
         HandleInModeAsync(id, player, database, time, cancellation, weekly: false);
 
     internal static async Task<Results<Ok<SoloView>, NotFound>> HandleInModeAsync(
-        Guid id, ClaimsPrincipal player, SoloDb database, TimeProvider time, CancellationToken cancellation, bool weekly, bool daily = false)
+        Guid id, ClaimsPrincipal player, SoloDb database, TimeProvider time, CancellationToken cancellation, bool weekly,
+        bool daily = false, bool challenge = false)
     {
         var owner = PlayerSession.UserId(player);
-        var row = await database.Games.AsNoTracking().SingleOrDefaultAsync(game => game.Id == id && game.OwnerId == owner && (weekly || daily ? game.RankedPeriodStart != null && game.IsDaily == daily : game.RankedPeriodStart == null), cancellation);
+        var row = await database.Games.AsNoTracking().InMode(weekly, daily, challenge)
+            .SingleOrDefaultAsync(game => game.Id == id && game.OwnerId == owner, cancellation);
         if (row is null)
             return TypedResults.NotFound();
 

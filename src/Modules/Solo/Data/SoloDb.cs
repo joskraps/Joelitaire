@@ -11,6 +11,9 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
     internal DbSet<SoloCommandReceipt> CommandReceipts => Set<SoloCommandReceipt>();
 
     internal DbSet<DailyDeal> DailyDeals => Set<DailyDeal>();
+    internal DbSet<ChallengeDeal> ChallengeDeals => Set<ChallengeDeal>();
+
+    internal DbSet<SoloBadgeAward> BadgeAwards => Set<SoloBadgeAward>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -18,10 +21,19 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
         var daily = modelBuilder.Entity<DailyDeal>();
         daily.ToTable("SoloDailyDeals");
         daily.HasKey(deal => deal.Day);
+        var challenges = modelBuilder.Entity<ChallengeDeal>();
+        challenges.ToTable("SoloChallengeDeals");
+        challenges.HasKey(deal => deal.Day);
         var receipts = modelBuilder.Entity<SoloCommandReceipt>();
         receipts.ToTable("SoloCommandReceipts");
         receipts.HasKey(receipt => new { receipt.GameId, receipt.CommandId });
         receipts.HasOne<SoloRecord>().WithMany().HasForeignKey(receipt => receipt.GameId);
+
+        var awards = modelBuilder.Entity<SoloBadgeAward>();
+        awards.ToTable("SoloBadgeAwards");
+        awards.HasKey(award => new { award.OwnerId, award.BadgeId });
+        awards.Property(award => award.OwnerId).HasMaxLength(450);
+        awards.Property(award => award.BadgeId).HasMaxLength(32);
 
         var games = modelBuilder.Entity<SoloRecord>();
         games.ToTable("SoloGames");
@@ -36,5 +48,7 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
         games.HasIndex(game => game.OwnerId).IsUnique()
             .HasFilter("[RankedPeriodStart] IS NOT NULL AND [Outcome] = 'inProgress'");
         games.HasIndex(game => new { game.Outcome, game.Deadline });
+        games.HasIndex(game => new { game.OwnerId, game.ChallengeDay })
+            .IsUnique().HasFilter("[ChallengeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
     }
 }

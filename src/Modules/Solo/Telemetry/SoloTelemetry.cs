@@ -4,7 +4,8 @@ namespace Joelitaire.Modules.Solo;
 
 internal static class SoloTelemetry
 {
-    internal static string Mode(bool weekly, bool daily) => daily ? "daily_solo" : weekly ? "weekly_solo" : "solo";
+    internal static string Mode(bool weekly, bool daily, bool challenge = false) =>
+        challenge ? "solo_challenge" : daily ? "daily_solo" : weekly ? "weekly_solo" : "solo";
 
     internal static void RecordSettlement(SoloRecord row, TimeProvider time)
     {
@@ -16,7 +17,8 @@ internal static class SoloTelemetry
                 "lost" => "conceded",
                 _ => row.Outcome,
             };
-            GameTelemetry.Settled(Mode(row.RankedPeriodStart is not null, row.IsDaily), outcome, terminal, time.GetUtcNow());
+            GameTelemetry.Settled(Mode(row.RankedPeriodStart is not null, row.IsDaily, row.ChallengeDay is not null),
+                outcome, terminal, time.GetUtcNow());
         }
     }
 }

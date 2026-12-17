@@ -6,6 +6,7 @@ import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { createAppStore } from '../app/store'
+import type { Account } from '../features/accounts/session/sessionApi'
 import { ApplicationLayout } from '../app/ApplicationLayout'
 import { PlayerArea } from '../app/PlayerArea'
 
@@ -21,6 +22,7 @@ export function setupPlayerAreaTest() {
   const server = setupServer(
     http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })),
     http.get('*/api/profile/top-scores', () => HttpResponse.json([])),
+    http.get('*/api/profile/placement-awards', () => HttpResponse.json([])),
     http.get('*/api/modes', () => HttpResponse.json(modes)),
     http.get('*/api/profile', () => HttpResponse.json(emptyProfile)),
   )
@@ -48,7 +50,7 @@ export function setupPlayerAreaTest() {
   return server
 }
 
-export function renderArea() {
-  return render(<Provider store={createAppStore()}><HashRouter><ApplicationLayout><PlayerArea accountId="player-1" /></ApplicationLayout></HashRouter></Provider>)
+export function renderArea(account?: Account) {
+  return render(<Provider store={createAppStore()}><HashRouter><ApplicationLayout account={account}><PlayerArea accountId="player-1" /></ApplicationLayout></HashRouter></Provider>)
 }
 

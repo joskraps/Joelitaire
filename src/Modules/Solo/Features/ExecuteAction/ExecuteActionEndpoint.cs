@@ -16,9 +16,10 @@ internal static class ExecuteActionEndpoint
         HandleInModeAsync(id, command, player, database, time, cancellation, weekly: false);
 
     internal static async Task<Results<Ok<SoloView>, NotFound, BadRequest<string>, Conflict<string>>> HandleInModeAsync(
-        Guid id, SoloCommand command, ClaimsPrincipal player, SoloDb database, TimeProvider time, CancellationToken cancellation, bool weekly, bool daily = false)
+        Guid id, SoloCommand command, ClaimsPrincipal player, SoloDb database, TimeProvider time, CancellationToken cancellation,
+        bool weekly, bool daily = false, bool challenge = false)
     {
-        using var measurement = GameTelemetry.MeasureCommand(SoloTelemetry.Mode(weekly, daily), command.Action);
+        using var measurement = GameTelemetry.MeasureCommand(SoloTelemetry.Mode(weekly, daily, challenge), command.Action);
         if (command.CommandId == Guid.Empty)
         {
             measurement.Outcome = "invalid";
@@ -26,7 +27,8 @@ internal static class ExecuteActionEndpoint
         }
 
         var owner = PlayerSession.UserId(player);
-        var row = await database.Games.SingleOrDefaultAsync(game => game.Id == id && game.OwnerId == owner && (weekly || daily ? game.RankedPeriodStart != null && game.IsDaily == daily : game.RankedPeriodStart == null), cancellation);
+        var row = await database.Games.InMode(weekly, daily, challenge)
+            .SingleOrDefaultAsync(game => game.Id == id && game.OwnerId == owner, cancellation);
         if (row is null)
         {
             measurement.Outcome = "not_found";

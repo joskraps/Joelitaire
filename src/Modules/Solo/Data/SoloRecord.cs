@@ -13,6 +13,8 @@ internal sealed class SoloRecord : IHasDomainEvents
     public required string OwnerId { get; init; }
     public required string Outcome { get; set; }
     public DateTimeOffset? RankedPeriodStart { get; init; }
+    public DateTimeOffset? ChallengeDay { get; init; }
+    public ChallengeKind? ChallengeKind { get; init; }
     public bool IsDaily { get; init; }
     public int Version { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
@@ -28,7 +30,8 @@ internal sealed class SoloRecord : IHasDomainEvents
     {
         var state = JsonSerializer.Deserialize<SoloState>(State)
             ?? throw new InvalidOperationException("The stored solo game is missing its board.");
-        return new SoloGame(Id, Version, Outcome, state, DrawCount, Deadline, Score, TimedOut, StartedBeforeScoringCutover, TimerMinutes);
+        return new SoloGame(Id, Version, Outcome, state, DrawCount, Deadline, Score, TimedOut, StartedBeforeScoringCutover,
+            TimerMinutes, ChallengeKind is { } kind ? SoloChallenge.ForKind(kind) : null);
     }
 
     internal SoloGame? RestoreRankedOrVoid(DateTimeOffset now)

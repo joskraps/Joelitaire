@@ -1,6 +1,5 @@
 using Mediator;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Race;
 
@@ -12,8 +11,7 @@ public sealed class ReadRankedStandingsHandler(RaceDb db, UserManager<IdentityUs
         var current = RankedPeriod.Week(time.GetUtcNow());
         var week = query.Week is { } day
             ? new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) : current;
-        var final = week < current && !await db.Rooms.AnyAsync(room => room.IsRanked && room.StartsAt >= week &&
-            room.StartsAt < week.AddDays(7) && room.CompletedAt == null, cancellationToken).ConfigureAwait(false);
+        var final = await RankedStandings.IsFinalAsync(db, week, current, cancellationToken).ConfigureAwait(false);
         var data = await RankedStandings.ReadAsync(db, week, query.Player, query.Page, cancellationToken).ConfigureAwait(false);
         var rows = new List<RankedStandingView>();
         foreach (var row in data)

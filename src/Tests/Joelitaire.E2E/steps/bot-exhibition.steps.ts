@@ -16,8 +16,23 @@ When('the player starts a verified Draw Three bot race with Quick difficulty and
 })
 
 When('draws from stock in the bot race', async ({ page, savedBoard }) => {
-  await drawButton(page).click()
+  await expect(page.getByText('Connecting to live updates…')).toHaveCount(0)
+  const board = page.getByRole('group', { name: 'Klondike board' })
+  const before = await board.boundingBox()
+  const gate = Promise.withResolvers<void>()
+  await page.route('**/api/race/bot/*/actions', async route => {
+    await gate.promise
+    await route.continue()
+  }, { times: 1 })
+  try {
+    await drawButton(page).click()
+    await expect(page.getByText('Sending move…')).toBeVisible()
+    expect(await board.boundingBox()).toEqual(before)
+  } finally {
+    gate.resolve()
+  }
   await expect(drawButton(page)).toHaveAccessibleDescription('21 in stock')
+  expect(await board.boundingBox()).toEqual(before)
   savedBoard.afterDraw = await readBoard(page)
   expect(savedBoard.afterDraw.waste).toHaveLength(3)
 })

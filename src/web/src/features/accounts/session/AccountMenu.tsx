@@ -42,6 +42,7 @@ export function AccountMenu({ account }: { account: Account }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><a href="#profile">Profile</a></DropdownMenuItem>
           <DropdownMenuItem asChild><a href="#stats">Your stats</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="#achievements">Achievements</a></DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => void logout()}>Sign out</DropdownMenuItem>
         </DropdownMenuContent>

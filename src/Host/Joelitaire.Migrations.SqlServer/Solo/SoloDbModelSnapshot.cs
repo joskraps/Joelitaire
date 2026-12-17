@@ -59,6 +59,23 @@ namespace Joelitaire.Modules.Solo.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Joelitaire.Modules.Solo.ChallengeDeal", b =>
+                {
+                    b.Property<DateTimeOffset>("Day")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Board")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.HasKey("Day");
+
+                    b.ToTable("SoloChallengeDeals", (string)null);
+                });
+
             modelBuilder.Entity("Joelitaire.Modules.Solo.DailyDeal", b =>
                 {
                     b.Property<DateTimeOffset>("Day")
@@ -71,6 +88,27 @@ namespace Joelitaire.Modules.Solo.Migrations
                     b.HasKey("Day");
 
                     b.ToTable("SoloDailyDeals", (string)null);
+                });
+
+            modelBuilder.Entity("Joelitaire.Modules.Solo.SoloBadgeAward", b =>
+                {
+                    b.Property<string>("OwnerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("BadgeId")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("EarnedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("OwnerId", "BadgeId");
+
+                    b.ToTable("SoloBadgeAwards", (string)null);
                 });
 
             modelBuilder.Entity("Joelitaire.Modules.Solo.SoloCommandReceipt", b =>
@@ -99,6 +137,12 @@ namespace Joelitaire.Modules.Solo.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ChallengeDay")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("ChallengeKind")
+                        .HasColumnType("int");
 
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("datetimeoffset");
@@ -154,6 +198,10 @@ namespace Joelitaire.Modules.Solo.Migrations
                         .HasFilter("[RankedPeriodStart] IS NOT NULL AND [Outcome] = 'inProgress'");
 
                     b.HasIndex("Outcome", "Deadline");
+
+                    b.HasIndex("OwnerId", "ChallengeDay")
+                        .IsUnique()
+                        .HasFilter("[ChallengeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
 
                     b.HasIndex("OwnerId", "Outcome");
 

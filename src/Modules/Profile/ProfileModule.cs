@@ -10,6 +10,8 @@ public sealed class ProfileModule : IWebModule
     {
         var routes = app.MapGroup("/api/profile").WithTags("Profile").RequireAuthorization();
         routes.MapGet("", ReadProfileEndpoint.HandleAsync);
+        routes.MapGet("/achievements", ReadAchievementsEndpoint.HandleAsync);
+        routes.MapGet("/placement-awards", ReadPlacementAwardsEndpoint.HandleAsync);
         routes.MapGet("/solo-history", ReadSoloHistoryEndpoint.HandleAsync);
         routes.MapGet("/top-scores", ReadTopScoresEndpoint.HandleAsync);
     }

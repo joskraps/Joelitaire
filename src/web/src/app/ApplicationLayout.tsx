@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AccountMenu } from '../features/accounts/session/AccountMenu'
 import type { Account } from '../features/accounts/session/sessionApi'
+import { EarnedAchievements } from '../features/profile/achievements/EarnedAchievements'
 import { ServerLatency } from '../features/server-status/ServerLatency'
 
 export function ApplicationLayout({ account, children }: { account?: Account | null; children: ReactNode }) {
@@ -12,6 +13,7 @@ export function ApplicationLayout({ account, children }: { account?: Account | n
       </header>
       <div className="app-content">{children}</div>
       <footer className="flex items-center justify-end border-t border-border bg-card px-[clamp(1rem,3vw,2.5rem)] py-1.5 text-xs text-muted-foreground">
+        {account && <EarnedAchievements accountId={account.id} />}
         <ServerLatency />
       </footer>
     </div>

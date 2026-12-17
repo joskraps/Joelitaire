@@ -64,6 +64,12 @@ export function PlayerHome({ accountId, modes, retryModes }: {
                   </div>
                 ) : <><Button disabled>New game</Button>{modes && <p>{status(modes.solo)}</p>}</>}
               </GameCard>
+              {modes?.solo.playable && (
+                <GameCard title="Solo Challenges">
+                  <p>Play a different goal each day and earn badges.</p>
+                  <Button asChild><a href="#challenges">Today’s challenge</a></Button>
+                </GameCard>
+              )}
               {modes?.sameDealRace.playable && (
                 <GameCard title="Bot Exhibition">
                   <Button asChild><a href="#race/bot">Bot Exhibition setup</a></Button>

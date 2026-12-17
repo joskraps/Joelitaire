@@ -168,6 +168,30 @@ test('opens gameplay Help with keyboard controls and Klondike rules', async () =
   expect(document.activeElement).toBe(help)
 })
 
+test('announces only badges tied to the win just played', async () => {
+  sessionStorage.setItem(savedGameKey, initialGame.id)
+  const won = { ...initialGame, version: 1, outcome: 'won' }
+  server.use(
+    http.post(`${gameUrl}/actions`, () => HttpResponse.json(won)),
+    http.get('*/api/profile/achievements', () => HttpResponse.json([
+      { id: 'first-win', name: 'First Win', earnedGameId: 'older-game' },
+      { id: 'triple-draw', name: 'Triple Draw', earnedGameId: initialGame.id },
+      { id: 'ten-wins', name: 'Ten Wins', earnedGameId: initialGame.id },
+    ])),
+  )
+  const view = renderSolo()
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Draw from stock' }))
+  await screen.findByText('You won this deal.')
+  await screen.findByText(/Triple Draw, Ten Wins/)
+  expect(screen.queryByText(/First Win/)).toBeNull()
+
+  view.unmount()
+  server.use(http.get(gameUrl, () => HttpResponse.json(won)))
+  renderSolo()
+  await screen.findByText('You won this deal.')
+  expect(screen.queryByText('Badges earned')).toBeNull()
+})
+
 test('displays a server-recorded win and offers a new deal', async () => {
   sessionStorage.setItem(savedGameKey, initialGame.id)
   server.use(http.get(gameUrl, () => HttpResponse.json({ ...initialGame, outcome: 'won' })))

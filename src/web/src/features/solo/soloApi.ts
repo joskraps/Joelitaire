@@ -14,6 +14,7 @@ export type Game = BoardState & {
   serverTime: string
   score: number | null
   timedOut: boolean
+  challenge?: { name: string; rule: string; progress: number; goal: number; allowRecycle: boolean } | null
 }
 
 export type ReceivedGame = Game & { receivedAt: number }

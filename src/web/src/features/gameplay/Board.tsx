@@ -50,8 +50,8 @@ function cardName(card: Card) {
   return `${ranks[card.rank]} of ${card.suit}`
 }
 
-export function Board({ game, version, disabled, onAction }: {
-  game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void
+export function Board({ game, version, disabled, onAction, allowRecycle = true }: {
+  game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void; allowRecycle?: boolean
 }) {
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
@@ -138,11 +138,11 @@ export function Board({ game, version, disabled, onAction }: {
             <div className="pile stock-pile">
               <span id={stockCountId} hidden>{game.stockCount} in stock</span>
               <button ref={stock} className={`card ${game.stockCount ? 'back' : 'slot'}`}
-                aria-label={game.stockCount ? 'Draw from stock' : 'Recycle waste'}
+                aria-label={game.stockCount ? 'Draw from stock' : allowRecycle ? 'Recycle waste' : 'Stock empty'}
                 aria-describedby={stockCountId}
-                disabled={disabled || (!game.stockCount && !game.wasteCount)}
+                disabled={disabled || (!game.stockCount && (!game.wasteCount || !allowRecycle))}
                 onClick={(event) => submit({ action: game.stockCount ? 'draw' : 'recycle' }, event.detail === 0)}>
-                <span aria-hidden="true">{game.stockCount ? 'Draw' : '↻'}</span>
+                <span aria-hidden="true">{game.stockCount ? 'Draw' : allowRecycle ? '↻' : '—'}</span>
               </button>
             </div>
             <div className="pile waste-pile">

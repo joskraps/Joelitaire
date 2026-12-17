@@ -76,6 +76,7 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .game-page .table-header { gap: .5rem 1rem; padding-bottom: .55rem; }
 .game-heading { display: grid; gap: .35rem; }
 .game-page .table-header .game-score { color: var(--foreground); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.game-page .table-header .challenge-goal { white-space: normal; }
 .game-page .table-header h1 { font-size: clamp(1.125rem, 3vw, 1.5rem); letter-spacing: -.025em; }
 .game-page .table-header button { min-height: 2.25rem; padding: .25rem .6rem; }
 .gameplay-controls { align-items: center; }

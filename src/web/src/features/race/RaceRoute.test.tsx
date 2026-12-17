@@ -130,6 +130,7 @@ test('starts a bot match and receives the board and bot progress without polling
     botScore: 0, botFoundations: 0, botStatus: 'playing', winner: null, decidedBy: null, game: null,
   }
   let reads = 0
+  let settled = false
   let committed = false
   let commandBody: unknown
   const result = { ...match, revision: 3, botScore: 10, botFoundations: 1,
@@ -148,6 +149,9 @@ test('starts a bot match and receives the board and bot progress without polling
       reads++
       return HttpResponse.json(committed ? result : match)
     }),
+    http.get('*/api/profile/achievements', () => HttpResponse.json(settled ? [{
+      id: 'bot-race-win', name: 'Bot Race Win', goal: 1, progress: 1, earnedGameId: match.id, earnedAt: now,
+    }] : [])),
     http.post('*/api/race/bot/bot-test/actions', async ({ request }) => {
       const body = await request.json()
       if (!committed) {
@@ -162,7 +166,7 @@ test('starts a bot match and receives the board and bot progress without polling
   )
   try {
     window.history.replaceState(null, '', '#race/bot')
-    renderArea()
+    renderArea({ id: 'player-1', username: 'player-one' })
     const user = userEvent.setup()
     await user.click(await screen.findByRole('radio', { name: 'Quick · 2 seconds per move' }))
     await user.click(screen.getByRole('button', { name: 'Start race' }))
@@ -183,6 +187,12 @@ test('starts a bot match and receives the board and bot progress without polling
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry move' })).toBeNull())
     expect(reads).toBe(2)
+    settled = true
+    act(() => stream!.dispatchEvent(new MessageEvent('race.bot', { data: JSON.stringify({ data: {
+      ...result, revision: 4, winner: 'player', playerStatus: 'completed',
+    } }) })))
+    await screen.findByText('You won')
+    await screen.findByRole('link', { name: 'Earned achievements: Bot Race Win' })
   } finally {
     cleanup()
     vi.stubGlobal('EventSource', undefined)
@@ -222,7 +232,9 @@ test('recovers from an unavailable race and updates the board on a version confl
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Retry race' }))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
-    await screen.findByText('That move was rejected. The board is up to date.')
+    const feedback = await screen.findByText('That move was rejected. The board is up to date.')
+    const board = screen.getByRole('group', { name: 'Klondike board' })
+    expect(board.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
     await user.click(screen.getByRole('button', { name: 'Concede' }))
     await screen.findByText('Could not send the move.')
