@@ -20,7 +20,7 @@ When('the player draws twice using the keyboard with focus restored after each d
   await stock.focus()
   for (const count of [21, 18]) {
     await page.keyboard.press('Enter')
-    await expect(page.getByText('Stock · ' + count, { exact: true })).toBeVisible()
+    await expect(stock).toHaveAccessibleDescription(`${count} in stock`)
     await expect(stock).toBeFocused()
   }
 })
@@ -28,7 +28,7 @@ When('the player draws twice using the keyboard with focus restored after each d
 Then('three waste cards are visible', async ({ page, savedBoard }) => {
   await expect(wasteCards(page)).toHaveCount(3)
   for (const card of await wasteCards(page).all()) await expect(card).toBeVisible()
-  await expect(page.getByText('Stock · 18', { exact: true })).toBeVisible()
+  await expect(drawButton(page)).toHaveAccessibleDescription('18 in stock')
   savedBoard.afterDraw = await readBoard(page)
 })
 
@@ -47,7 +47,7 @@ When('the player concedes the deal', async ({ page }) => {
 })
 
 Then('Game History shows their Draw Three loss and final score', async ({ page }) => {
-  const score = (await page.locator('.solo-stats strong').innerText()).trim()
+  const score = (await page.locator('.game-score strong').innerText()).trim()
   expect(score).toBe('0')
   await openHistory(page)
   const result = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Loss', exact: true }) })

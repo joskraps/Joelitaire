@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
 import { test as base } from 'playwright-bdd'
 
-type BoardSnapshot = { stock: string; waste: string[] }
+type BoardSnapshot = { stock: string | null; waste: string[] }
 export type DrawCommand = { action: string; expectedVersion: number; commandId: string }
 export type MatchSnapshot = {
   startsAt: string
@@ -77,10 +77,13 @@ export async function readTableau(page: Page) {
 }
 
 export const drawButton = (page: Page) => page.getByRole('button', { name: 'Draw from stock' })
+export const stockControl = (page: Page) => page.getByRole('button', { name: /^(Draw from stock|Recycle waste)$/ })
 export const wasteCards = (page: Page) => page.getByRole('group', { name: 'Waste cards' }).locator('[aria-label]')
 
 export async function readBoard(page: Page): Promise<BoardSnapshot> {
-  const stock = await page.getByText(/^Stock · \d+$/).innerText()
+  const stock = await stockControl(page).evaluate(button =>
+    button.ownerDocument.getElementById(button.getAttribute('aria-describedby')!)?.textContent ?? null,
+  )
   const waste = await wasteCards(page).evaluateAll(cards => cards.map(card => card.getAttribute('aria-label')!))
   return { stock, waste }
 }

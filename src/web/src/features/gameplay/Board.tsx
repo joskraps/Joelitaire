@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useCardDrag } from './useCardDrag'
 import type { Action, Card, BoardState, Pile, Suit } from './boardTypes'
 
@@ -56,6 +56,9 @@ export function Board({ game, version, disabled, onAction }: {
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
   const select = (value: Selection | null) => setSelection({ value, version })
+  const stockCountId = useId()
+  const wasteCountId = useId()
+  const destinationHintId = useId()
   const board = useRef<HTMLDivElement>(null)
   const stock = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(false)
@@ -87,6 +90,7 @@ export function Board({ game, version, disabled, onAction }: {
 
   function cardButton(pile: Pile, card: Card | null, count: number, label: string, empty?: string) {
     const picked = !!selected && samePile(selected.from, pile) && selected.count === count
+    const legalTarget = !disabled && !!selected && count <= 1 && isLegalDrop(game, selected.from, pile, selected.count)
     const canTarget = !!selected && !samePile(selected.from, pile) && pile.pile !== 'waste'
     const isFoundationSource = card !== null && count === 1 && pile.pile !== 'foundation'
     const foundationIndex = isFoundationSource ? suits.indexOf(card.suit) : -1
@@ -105,6 +109,8 @@ export function Board({ game, version, disabled, onAction }: {
         disabled={disabled || (!card && !canTarget)}
         aria-label={label}
         aria-pressed={picked}
+        aria-describedby={legalTarget ? destinationHintId : undefined}
+        data-legal-target={legalTarget ? '' : undefined}
         data-movable={card && !disabled ? '' : undefined}
         onPointerDown={card ? (event) => drag.pointerDown(event, pile, count) : undefined}
         onPointerMove={drag.pointerMove}
@@ -126,52 +132,60 @@ export function Board({ game, version, disabled, onAction }: {
   return (
     <div className="board-scroll">
       <div ref={board} className="board" tabIndex={-1} role="group" aria-label="Klondike board">
-        <div className="pile">
-          <span className="pile-label">Stock · {game.stockCount}</span>
-          <button ref={stock} className={`card ${game.stockCount ? 'back' : 'slot'}`}
-            aria-label={game.stockCount ? 'Draw from stock' : 'Recycle waste'}
-            disabled={disabled || (!game.stockCount && !game.wasteCount)}
-            onClick={(event) => submit({ action: game.stockCount ? 'draw' : 'recycle' }, event.detail === 0)}>
-            <span aria-hidden="true">{game.stockCount ? 'Draw' : '↻'}</span>
-          </button>
-        </div>
-        <div className="pile">
-          <span className="pile-label">Waste · {game.wasteCount}</span>
-          <div className="waste-stack" role="group" aria-label="Waste cards">
-            {game.drawCount === 3 && game.wasteCards.slice(0, -1).map((card) => (
-              <div className="card" role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
-                <CardFace card={card} />
+        <span id={destinationHintId} hidden>Legal destination</span>
+        <div className="board-piles">
+          <div className="board-stock-row">
+            <div className="pile stock-pile">
+              <span id={stockCountId} hidden>{game.stockCount} in stock</span>
+              <button ref={stock} className={`card ${game.stockCount ? 'back' : 'slot'}`}
+                aria-label={game.stockCount ? 'Draw from stock' : 'Recycle waste'}
+                aria-describedby={stockCountId}
+                disabled={disabled || (!game.stockCount && !game.wasteCount)}
+                onClick={(event) => submit({ action: game.stockCount ? 'draw' : 'recycle' }, event.detail === 0)}>
+                <span aria-hidden="true">{game.stockCount ? 'Draw' : '↻'}</span>
+              </button>
+            </div>
+            <div className="pile waste-pile">
+              <span id={wasteCountId} hidden>{game.wasteCount} in waste</span>
+              <div className="waste-stack" role="group" aria-label="Waste cards" aria-describedby={wasteCountId}>
+                {game.drawCount === 3 && game.wasteCards.slice(0, -1).map((card) => (
+                  <div className="card" role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
+                    <CardFace card={card} />
+                  </div>
+                ))}
+                {cardButton({ pile: 'waste' }, game.wasteTop, 1, game.wasteTop ? `${cardName(game.wasteTop)}, waste` : 'Empty waste')}
               </div>
-            ))}
-            {cardButton({ pile: 'waste' }, game.wasteTop, 1, game.wasteTop ? `${cardName(game.wasteTop)}, waste` : 'Empty waste')}
+            </div>
           </div>
+          <div className="board-spacer" aria-hidden="true" />
+          {game.foundations.map((card, index) => (
+            <div className="pile" key={suits[index]}
+              data-drop-pile="foundation" data-drop-index={index}>
+              {cardButton({ pile: 'foundation', index }, card, card ? 1 : 0,
+                `${suits[index]} foundation${card ? `, ${cardName(card)}` : ', empty'}`, symbols[suits[index]])}
+              <span className="pile-label">{suits[index]}</span>
+            </div>
+          ))}
         </div>
-        <div aria-hidden="true" />
-        {game.foundations.map((card, index) => (
-          <div className="pile" key={suits[index]}
-            data-drop-pile="foundation" data-drop-index={index}>
-            <span className="pile-label">{suits[index]}</span>
-            {cardButton({ pile: 'foundation', index }, card, card ? 1 : 0,
-              `${suits[index]} foundation${card ? `, ${cardName(card)}` : ', empty'}`, symbols[suits[index]])}
-          </div>
-        ))}
 
-        {game.tableau.map((cards, column) => (
-          <section className="column" key={column} aria-label={`Column ${column + 1}`}
-            data-drop-pile="tableau" data-drop-index={column}>
-            {cards.length === 0 && cardButton({ pile: 'tableau', index: column }, null, 0, `Empty column ${column + 1}`)}
-            {cards.map((card, index) => {
-              const top = index === cards.length - 1
-              return (
-                <div className={top ? 'last' : card ? 'overlap' : 'overlap covered'} key={card ? cardName(card) : `hidden-${index}`}>
-                  {card
-                    ? cardButton({ pile: 'tableau', index: column }, card, cards.length - index, `${cardName(card)}, column ${column + 1}`)
-                    : <div className="card back" aria-label="Face-down card" role="img" />}
-                </div>
-              )
-            })}
-          </section>
-        ))}
+        <div className="board-tableau">
+          {game.tableau.map((cards, column) => (
+            <section className="column" key={column} aria-label={`Column ${column + 1}`}
+              data-drop-pile="tableau" data-drop-index={column}>
+              {cards.length === 0 && cardButton({ pile: 'tableau', index: column }, null, 0, `Empty column ${column + 1}`)}
+              {cards.map((card, index) => {
+                const top = index === cards.length - 1
+                return (
+                  <div className={top ? 'last' : card ? 'overlap' : 'overlap covered'} key={card ? cardName(card) : `hidden-${index}`}>
+                    {card
+                      ? cardButton({ pile: 'tableau', index: column }, card, cards.length - index, `${cardName(card)}, column ${column + 1}`)
+                      : <div className="card back" aria-label="Face-down card" role="img" />}
+                  </div>
+                )
+              })}
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   )

@@ -4,7 +4,6 @@ import { drawButton, readBoard, readTableau, test, type DrawCommand, type MatchS
 
 const { When, Then } = createBdd(test)
 
-const stock = (page: Page, count: number) => page.getByText('Stock · ' + count, { exact: true })
 const connection = (page: Page, status: string) =>
   page.getByLabel('Race progress').getByText('Opponent ' + status, { exact: true })
 
@@ -61,7 +60,7 @@ When('the second player retries the move', async ({ race }) => {
 Then('the same command is acknowledged without drawing another card', async ({ race }) => {
   const guest = race.guest
   await expect(guest.getByRole('button', { name: 'Retry move' })).toBeHidden()
-  await expect(stock(guest, 22)).toBeVisible()
+  await expect(drawButton(guest)).toHaveAccessibleDescription('22 in stock')
   expect(boardState((await readMatch(guest)).game)).toEqual(boardState(race.lostDraw!.committed.game))
   race.savedBoard = await readBoard(guest)
   race.tableau = await readTableau(guest)
@@ -71,7 +70,7 @@ When('the second player disconnects and the first player draws again', async ({ 
   race.resumeUrl = race.guest.url()
   await race.guest.close()
   await drawButton(page).click()
-  await expect(stock(page, 22)).toBeVisible()
+  await expect(drawButton(page)).toHaveAccessibleDescription('22 in stock')
 })
 
 Then('the first player sees the second player reconnecting', async ({ page }) => {
@@ -94,7 +93,7 @@ Then('the second player resumes the saved board and original countdown', async (
   })
   expect(await readBoard(race.guest)).toEqual(race.savedBoard)
   expect(await readTableau(race.guest)).toEqual(race.tableau)
-  await expect(stock(page, 22)).toBeVisible()
+  await expect(drawButton(page)).toHaveAccessibleDescription('22 in stock')
 })
 
 When('the second player disconnects again and the grace period expires', async ({ page, race }) => {
@@ -119,7 +118,7 @@ Then('the returning player has conceded and the first player can still draw', as
   })
   expect(Date.parse(ended.playerEndedAt!)).toBeLessThan(Date.parse(ended.deadline))
   await drawButton(page).click()
-  await expect(stock(page, 21)).toBeVisible()
+  await expect(drawButton(page)).toHaveAccessibleDescription('21 in stock')
   expect(await readBoard(race.guest)).toEqual(race.savedBoard)
 })
 

@@ -40,7 +40,7 @@ Then('both players start with the same visible tableau', async ({ page, race }) 
 When('both players draw from stock', async ({ page, race }) => {
   for (const player of [page, race.guest]) {
     await drawButton(player).click()
-    await expect(player.getByText('Stock · 23', { exact: true })).toBeVisible()
+    await expect(drawButton(player)).toHaveAccessibleDescription('23 in stock')
   }
 })
 

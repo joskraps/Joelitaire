@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Board } from '../gameplay/Board'
+import { GameplayControls } from '../gameplay/GameplayControls'
 import type { Action } from '../gameplay/boardTypes'
 import { exhibitionSnapshot, useLazyReadBotMatchQuery, useMarkPresenceMutation, usePlayBotMatchMutation } from './botMatchApi'
 import type { ExhibitionMatch } from './botMatchApi'
@@ -113,9 +114,25 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
     : clockStart === null ? (match?.countdownMinutes ?? 0) * 60
       : Math.max(0, Math.floor((clockEnd - clockStart) / 1000))
 
+  const clockName = match?.deadline || match?.countdownMinutes != null ? 'Time remaining' : 'Elapsed time'
+
   return (
-    <main className="page-shell">
-      <div className="table-header"><h1>{ranked ? 'Ranked Race' : human ? 'Player Exhibition' : 'Bot Exhibition'}</h1></div>
+    <main className="page-shell game-page">
+      <div className="table-header">
+        <div className="game-heading">
+          <h1>{ranked ? 'Ranked Race' : human ? 'Player Exhibition' : 'Bot Exhibition'}</h1>
+          {match?.game && match.winner !== 'void' && <p className="game-score">Your score {match.game.score ?? '—'}</p>}
+        </div>
+        {match?.game && match.winner !== 'void' && (
+          <GameplayControls race
+            undoDisabled={isLoading || !!pending || !canPlay || !match.game.canUndo}
+            concedeDisabled={isLoading || !!pending || !canPlay}
+            onUndo={() => void act({ action: 'undo' })}
+            onConcede={() => void act({ action: 'concede' })}
+            clock={<span className="gameplay-mobile-clock" role="timer" aria-label={clockName}>{clockLabel(seconds)}</span>}
+          />
+        )}
+      </div>
       {error && !match?.game && <p role="alert">{error}</p>}
       {!match ? (error ? <Button onClick={refresh}>Retry race</Button> : <p role="status">Loading race…</p>) : (
         <>
@@ -127,18 +144,12 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
           ) : !live && <p role="status">Connecting to live updates…</p>}
           {match.winner === 'void' ? null : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
             <>
-              <div className="actions tabular-nums" aria-label="Race progress">
-                <span>{match.deadline || match.countdownMinutes != null ? 'Time remaining' : 'Elapsed time'} {clockLabel(seconds)}</span>
-                <span>Your score {match.game.score ?? '—'}</span>
+              <div className="actions race-progress tabular-nums" aria-label="Race progress">
+                <span className="race-progress-clock">{clockName} {clockLabel(seconds)}</span>
                 <span>{opponent} score {match.opponentScore ?? '—'}</span>
                 <span>{opponent} foundations {match.opponentFoundations} of 52</span>
                 <span>{opponent} {match.opponentStatus}</span>
                 {match.playerStatus === 'conceded' && <span>You conceded</span>}
-              </div>
-              <div className="actions">
-                <Button disabled={isLoading || !!pending || !canPlay || !match.game.canUndo} onClick={() => void act({ action: 'undo' })}>Undo</Button>
-                <Button disabled={isLoading || !!pending || !canPlay} onClick={() => void act({ action: 'concede' })}>Concede</Button>
-
               </div>
               <p className="feedback" role={error && !moveRejected ? 'alert' : 'status'} data-tone={moveRejected ? 'warning' : undefined}>
                 {isLoading ? 'Sending move…' : error}

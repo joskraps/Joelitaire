@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
-import { concedeSolo, drawButton, openHistory, readBoard, readTableau, test } from './fixtures.js'
+import { concedeSolo, drawButton, openHistory, readBoard, readTableau, stockControl, test } from './fixtures.js'
 
 const { When, Then } = createBdd(test)
 const startRun = (page: Page) => page.getByRole('button', { name: 'Start ranked run' })
@@ -31,7 +31,7 @@ Then('both players see the same opening tableau and first stock card', async ({ 
   expect(await readTableau(page)).toEqual(await readTableau(race.guest))
   for (const player of [page, race.guest]) {
     await drawButton(player).click()
-    await expect(player.getByText('Stock · 23', { exact: true })).toBeVisible()
+    await expect(drawButton(player)).toHaveAccessibleDescription('23 in stock')
     await expect(player.getByRole('timer', { name: 'Time remaining' })).not.toHaveText('10:00')
   }
   const firstDraw = await readBoard(page)
@@ -67,7 +67,7 @@ When('concedes a second attempt after recycling the stock', async ({ page }) => 
   await startRankedSolo(page)
   for (let remaining = 23; remaining >= 0; remaining--) {
     await drawButton(page).click()
-    await expect(page.getByText('Stock · ' + remaining, { exact: true })).toBeVisible()
+    await expect(stockControl(page)).toHaveAccessibleDescription(`${remaining} in stock`)
   }
   await page.getByRole('button', { name: 'Recycle waste' }).click()
   await finishWeekly(page, -20)

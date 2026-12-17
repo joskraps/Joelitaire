@@ -1,5 +1,5 @@
 import { createAppStore } from '../../app/store'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
@@ -59,7 +59,7 @@ test('deals, draws, and resumes the same game after remounting', async () => {
   renderSolo()
 
   await screen.findByRole('button', { name: '7 of clubs, waste' })
-  expect(screen.getByText(/Stock.*23/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Draw from stock', description: '23 in stock' })).toBeTruthy()
 })
 
 test('renders the server reveal and covers the card again on undo', async () => {
@@ -108,8 +108,8 @@ test.each([400, 409])('handles HTTP %i without applying the rejected action loca
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Draw from stock' }))
 
   await screen.findByText(status === 409 ? /The board changed/ : /That action isn’t allowed/)
-  if (status === 409) await screen.findByText(/Stock.*22/)
-  else expect(screen.getByText(/Stock.*24/)).toBeTruthy()
+  if (status === 409) await screen.findByRole('button', { name: 'Draw from stock', description: '22 in stock' })
+  else expect(screen.getByRole('button', { name: 'Draw from stock', description: '24 in stock' })).toBeTruthy()
   expect(reads).toBe(status === 409 ? 2 : 1)
 })
 
@@ -149,6 +149,25 @@ test('requires confirmation to concede and displays the recorded loss', async ()
   expect(submissions).toBe(1)
 })
 
+test('opens gameplay Help with keyboard controls and Klondike rules', async () => {
+  sessionStorage.setItem(savedGameKey, initialGame.id)
+  renderSolo()
+  const help = await screen.findByRole('button', { name: 'Help' })
+  const dialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true })
+  // jsdom does not implement the native dialog presentation methods.
+  dialog.showModal = () => { dialog.open = true }
+
+  await userEvent.setup().click(help)
+
+  expect(screen.getByRole('dialog', { name: 'How to play' })).toBe(dialog)
+  expect(screen.getByText(/Use Tab to reach a card/)).toBeTruthy()
+  expect(screen.getByText(/Complete all four foundations to win/)).toBeTruthy()
+  screen.getByRole('button', { name: 'Close' }).focus()
+  dialog.open = false
+  fireEvent(dialog, new Event('close'))
+  expect(document.activeElement).toBe(help)
+})
+
 test('displays a server-recorded win and offers a new deal', async () => {
   sessionStorage.setItem(savedGameKey, initialGame.id)
   server.use(http.get(gameUrl, () => HttpResponse.json({ ...initialGame, outcome: 'won' })))
@@ -183,7 +202,7 @@ test('holds a timed Draw Three game at its full duration until the first stock d
   const clock = vi.spyOn(Date, 'now').mockImplementation(() => originalNow() + 10_000)
   try {
     await user.click(screen.getByRole('button', { name: 'Draw from stock' }))
-    await screen.findByText(/Stock.*21/)
+    await screen.findByRole('button', { name: 'Draw from stock', description: '21 in stock' })
     expect(screen.getByRole('timer', { name: 'Time remaining' }).textContent).toBe('5:00')
   } finally {
     clock.mockRestore()
@@ -250,7 +269,7 @@ test('retries the same command when the move committed and its acknowledgment wa
   const retry = await screen.findByRole('button', { name: 'Retry move' })
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Draw from stock' }).disabled).toBe(true)
   await user.click(retry)
-  await screen.findByText('Stock · 23')
+  await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
   expect(requests).toBe(2)
   expect(screen.queryByRole('button', { name: 'Retry move' })).toBeNull()
 })

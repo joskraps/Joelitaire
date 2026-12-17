@@ -17,7 +17,7 @@ When('the player starts a verified Draw Three bot race with Quick difficulty and
 
 When('draws from stock in the bot race', async ({ page, savedBoard }) => {
   await drawButton(page).click()
-  await expect(page.getByText('Stock · 21', { exact: true })).toBeVisible()
+  await expect(drawButton(page)).toHaveAccessibleDescription('21 in stock')
   savedBoard.afterDraw = await readBoard(page)
   expect(savedBoard.afterDraw.waste).toHaveLength(3)
 })

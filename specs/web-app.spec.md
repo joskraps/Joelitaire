@@ -1,0 +1,7 @@
+# Installable web app
+
+Serve Joelitaire from the same HTTPS origin as its API. Link a web app manifest with a stable app ID, launch URL, standalone display, and home-screen icons. Opening the installed app lands on the normal session entry point. Signed-in navigation and game rules are the same in a browser tab and in the installed window. Keep the header, gameplay, and footer inside the screen's safe area.
+
+Gameplay requires the server to read boards, validate moves, and save results. The installed app uses the same authenticated requests and retry behavior as the browser. It does not store offline boards or queue moves for later submission.
+
+The [portrait browser scenarios](../src/Tests/Joelitaire.E2E/features/mobile-board.feature) verify that stock, waste, and all seven tableau columns fit a 320 CSS pixel viewport during touch play, and verify that rotating to landscape at 568 × 320 and 920 × 400 keeps all seven columns, the Draw Three waste fan, and the larger stock targets usable. They also verify that the compact landscape header groups score, time, and actions. They also verify that the portrait toolbar keeps Undo and the clock within the viewport and opens Concede through More actions. The [installation browser scenario](../src/Tests/Joelitaire.E2E/features/web-app.feature) verifies the manifest, standalone launch configuration, and served icons over HTTPS. On physical iPhone and Android devices, install from the browser, launch from the home screen, and play a saved deal in portrait.

@@ -168,7 +168,13 @@ Web unit tests stub API responses and can run without Docker. For SQL-backed .NE
 
 From the repository root, run `npm.cmd --prefix src/web test` for the frontend unit and component tests or `npm.cmd --prefix src/web run test:coverage` to enforce **95% aggregate line coverage**. On macOS or Linux, use `npm` in place of `npm.cmd`. Tests use Vitest, React Testing Library, and MSW. Coverage includes handwritten TypeScript under `src/web/src`, including files the tests do not import. Test helpers, fixtures, and declarations are excluded. Open `src/web/coverage/index.html` for the HTML report.
 
-### Browser end-to-end tests
+### Install Joelitaire
+
+Open the deployed HTTPS site on your phone. In Safari on iPhone, use **Share → Add to Home Screen**. In Chrome on Android, use the browser menu to install the app or add it to your home screen. Joelitaire opens in a standalone window when installed as a web app. Play requires a connection to the server. See the [web app spec](specs/web-app.spec.md).
+
+On a phone, select a card to see its legal destinations. In portrait, the bottom toolbar keeps Undo and the clock in view. In landscape, larger Draw and waste controls sit above the foundations beside the tableau. The score, clock, and actions share a compact header. Open **More** to concede in either orientation.
+
+## Browser end-to-end tests
 
 The dedicated npm project in `src/Tests/Joelitaire.E2E` runs [Gherkin scenarios](src/Tests/Joelitaire.E2E/features/) in desktop Chromium for Single Player, both Exhibition modes, Daily Solo, Weekly Solo, and Ranked Race. The scenarios use real browser accounts, the API, SQL Server, and server-sent events. Player Exhibition, Daily Solo, and Ranked Race use two independent browser contexts. Separate mobile Chromium and WebKit projects check touch selection, and mobile Chromium also checks touch drag cancellation.
 

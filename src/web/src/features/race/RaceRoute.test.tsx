@@ -177,7 +177,7 @@ test('starts a bot match and receives the board and bot progress without polling
     const retry = await screen.findByRole('button', { name: 'Retry move' })
     expect(reads).toBe(1)
     act(() => stream!.dispatchEvent(new Event('connected')))
-    await screen.findByText('Stock · 23')
+    await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
     expect(screen.getByText('Time remaining 9:55')).toBeTruthy()
     await user.click(retry)
 
@@ -223,7 +223,7 @@ test('recovers from an unavailable race and updates the board on a version confl
     await user.click(await screen.findByRole('button', { name: 'Retry race' }))
     await user.click(await screen.findByRole('button', { name: 'Undo' }))
     await screen.findByText('That move was rejected. The board is up to date.')
-    await screen.findByText('Stock · 23')
+    await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
     await user.click(screen.getByRole('button', { name: 'Concede' }))
     await screen.findByText('Could not send the move.')
     expect(moves).toEqual([

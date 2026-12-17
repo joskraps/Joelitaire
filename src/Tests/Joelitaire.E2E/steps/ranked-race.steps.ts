@@ -39,7 +39,7 @@ Then('both players start the same ranked deal with a countdown', async ({ page, 
   expect(await readTableau(page)).toEqual(await readTableau(race.guest))
   for (const player of [page, race.guest]) {
     await drawButton(player).click()
-    await expect(player.getByText('Stock · 23', { exact: true })).toBeVisible()
+    await expect(drawButton(player)).toHaveAccessibleDescription('23 in stock')
   }
   expect(await readBoard(page)).toEqual(await readBoard(race.guest))
   for (const player of [page, race.guest]) {

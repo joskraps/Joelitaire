@@ -6,6 +6,7 @@ import type { GameOptions, ReceivedGame } from './soloApi'
 import type { Action } from '../gameplay/boardTypes'
 import type { AppDispatch } from '../../app/store'
 import { Board } from '../gameplay/Board'
+import { GameplayControls } from '../gameplay/GameplayControls'
 import { GameSetup } from './GameSetup'
 import { GameClock } from './GameClock'
 
@@ -103,16 +104,23 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
   }
 
   return (
-    <main className="page-shell">
+    <main className="page-shell game-page">
       <div className="table-header">
-        <div>
+        <div className="game-heading">
           <h1>{weeklyGameId ? (rankedMode === 'daily' ? 'Daily Solo' : 'Weekly Solo') : 'Single Player'}{game && !configuring && (game.drawCount === 3 ? ' · Draw three' : ' · Draw one')}</h1>
+          {game && !expired && !configuring && <p className="game-score">Score: <strong>{game.score ?? '—'}</strong></p>}
         </div>
-        {active && (
-          <div className="actions">
-            <Button disabled={busy || !!pending || !game.canUndo || conceding} onClick={() => act({ action: 'undo' })}>Undo</Button>
-            <Button disabled={busy || !!pending || conceding} onClick={() => setConceding(true)}>Concede</Button>
-          </div>
+        {active && !configuring && (
+          <GameplayControls
+            undoDisabled={busy || !!pending || !game.canUndo || conceding}
+            concedeDisabled={busy || !!pending || conceding}
+            onUndo={() => act({ action: 'undo' })}
+            onConcede={() => setConceding(true)}
+            clock={game.deadline
+              ? <GameClock key={game.serverTime} deadline={game.deadline} serverTime={game.serverTime}
+                receivedAt={game.receivedAt} onZero={refreshClock} />
+              : game.timerMinutes != null && <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>}
+          />
         )}
         {!weeklyGameId && !active && !configuring && (game || expired) && <Button variant="primary" disabled={busy || !!pending} onClick={() => setConfiguring(true)}>New deal</Button>}
       </div>
@@ -135,7 +143,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
       )}
 
       {conceding && active && (
-        <section className="notice" aria-label="Confirm concession">
+        <section className="notice concession-notice" aria-label="Confirm concession">
           <p>Concede this deal? It will count as a loss.</p>
           <div className="actions">
             <Button disabled={busy || !!pending} onClick={() => act({ action: 'concede' })}>Confirm concession</Button>
@@ -146,17 +154,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
 
       {game && !expired && !configuring && (
         <>
-          <div className="solo-stats">
-            <span>Score: <strong>{game.score ?? '—'}</strong></span>
-            {active && game.deadline && <GameClock key={game.serverTime} deadline={game.deadline}
-              serverTime={game.serverTime} receivedAt={game.receivedAt} onZero={refreshClock} />}
-            {active && !game.deadline && game.timerMinutes != null && (
-              <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>
-            )}
-          </div>
-          {game.outcome === 'inProgress'
-            ? <p className="help">Drag a card or stack, or select it and then its destination. Double-click an eligible card to send it to its foundation.</p>
-            : <p className="notice" role="status">{game.outcome === 'won' ? 'You won this deal.' : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
+          {game.outcome !== 'inProgress' && <p className="notice" role="status">{game.outcome === 'won' ? 'You won this deal.' : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
           <Board key={game.id} version={game.version} game={game} disabled={busy || !!pending || !active || conceding} onAction={act} />
         </>
       )}

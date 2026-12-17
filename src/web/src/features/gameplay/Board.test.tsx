@@ -13,6 +13,13 @@ function renderBoard(game: BoardState = initialBoard, disabled = false) {
   return onAction
 }
 
+test('exposes pile counts as descriptions without visible stock and waste labels', () => {
+  renderBoard()
+  expect(screen.getByRole('button', { name: 'Draw from stock', description: '24 in stock' })).toBeTruthy()
+  expect(screen.getByRole('group', { name: 'Waste cards', description: '0 in waste' })).toBeTruthy()
+  expect(screen.queryByText(/^Stock ·|^Waste ·/)).toBeNull()
+})
+
 test('moves the entire overlapped stack preview with the pointer and drops it once', () => {
   const onAction = renderBoard()
   const stack = screen.getByRole('button', { name: 'K of clubs, column 1' })
@@ -62,6 +69,22 @@ test('restores the card when its drag is canceled', () => {
   expect(document.querySelector('.drag-card-preview')).toBeNull()
   expect(card.hasAttribute('data-drag-source')).toBe(false)
   expect(onAction).not.toHaveBeenCalled()
+})
+
+test('highlights only legal destinations and clears the hints on a new board version', async () => {
+  const onAction = vi.fn<(action: Action) => void>()
+  const user = userEvent.setup()
+  const view = render(<Board game={initialBoard} version={0} disabled={false} onAction={onAction} />)
+
+  await user.click(screen.getByRole('button', { name: 'A of diamonds, column 2' }))
+  const legal = screen.getByRole('button', { name: 'diamonds foundation, empty', description: 'Legal destination' })
+  expect(legal.hasAttribute('data-legal-target')).toBe(true)
+  expect(screen.queryByRole('button', { name: 'clubs foundation, empty', description: 'Legal destination' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Empty column 4', description: 'Legal destination' })).toBeNull()
+  expect(onAction).not.toHaveBeenCalled()
+
+  view.rerender(<Board game={initialBoard} version={1} disabled={false} onAction={onAction} />)
+  expect(document.querySelector('[data-legal-target]')).toBeNull()
 })
 
 test('selects a card and destination with the keyboard', async () => {

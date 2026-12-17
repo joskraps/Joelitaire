@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Joelitaire",
+  "short_name": "Joelitaire",
+  "description": "Play Klondike solitaire online.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141817",
+  "theme_color": "#141817",
+  "icons": [
+    { "src": "/icons/joelitaire-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/joelitaire-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
