@@ -136,3 +136,21 @@ test('opens the ladder when a completed match still appears in the cached queue'
   await screen.findByText('Your rank 1 · 1 points')
   expect(window.location.hash).toBe('#ranked')
 })
+
+test('shows server cooldown without queue actions, then handles a rate-limited retry', async () => {
+  let coolingDown = true
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({ ...modes, rankedRace: { enabled: true, released: true, playable: true } })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json(coolingDown
+      ? { status: 'cooldown', retryAt: '2026-12-21T12:00:00Z' } : { status: 'idle' })),
+    http.post('*/api/race/ranked/queue', () => new HttpResponse(null, { status: 429 })),
+    http.get('*/api/race/ranked/standings', () => HttpResponse.json({ week: '2026-12-14', currentWeek: '2026-12-14', resetAt: '2026-12-21', isFinal: false, standings: [] })),
+  )
+  window.history.replaceState(null, '', '#ranked')
+  renderArea()
+  await screen.findByText(/Ready check cooldown. You can join again at/)
+  expect(screen.queryByRole('button', { name: 'Join ranked queue' })).toBeNull()
+  coolingDown = false
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Join ranked queue' }, { timeout: 3000 }))
+  await screen.findByText('Too many queue requests. Wait a moment and try again.')
+})

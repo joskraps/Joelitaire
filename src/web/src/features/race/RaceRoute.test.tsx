@@ -360,3 +360,14 @@ test('shows both connection measurements before a player race starts', async () 
     vi.stubGlobal('EventSource', undefined)
   }
 })
+
+test('shows room creation throttling and keeps the lobby available', async () => {
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({ ...modes, sameDealRace: { enabled: true, released: true, playable: true } })),
+    http.post('*/api/race/rooms/', () => new HttpResponse(null, { status: 429 })),
+  )
+  window.history.replaceState(null, '', '#race')
+  renderArea()
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Create race room' }))
+  await screen.findByText('Too many room requests. Wait a moment and try again.')
+})

@@ -387,6 +387,9 @@ namespace Joelitaire.Modules.Race.Migrations
                     b.Property<bool>("Accepted")
                         .HasColumnType("bit");
 
+                    b.Property<DateTimeOffset?>("CooldownUntil")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("JoinedAt")
                         .HasColumnType("datetimeoffset");
 

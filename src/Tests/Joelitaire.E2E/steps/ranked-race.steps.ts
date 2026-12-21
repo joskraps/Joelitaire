@@ -65,3 +65,15 @@ Then("each player's Ranked Race history contains one draw", async ({ page, race 
   }
 })
 
+
+When('the second player declines the ready offer', async ({ race }) => {
+  await race.guest.getByRole('button', { name: 'Decline match' }).click()
+})
+
+Then('the second player has a cooldown and the first player can leave the queue', async ({ page, race }) => {
+  await expect(race.guest.getByText(/Ready check cooldown. You can join again at/)).toBeVisible()
+  await expect(race.guest.getByRole('button', { name: 'Join ranked queue' })).toHaveCount(0)
+  await expect(page.getByText('Waiting for an eligible opponent…')).toBeVisible()
+  await page.getByRole('button', { name: 'Leave queue' }).click()
+  await expect(page.getByRole('button', { name: 'Join ranked queue' })).toBeVisible()
+})

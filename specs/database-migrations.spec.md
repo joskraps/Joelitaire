@@ -17,3 +17,5 @@ Verify the complete history against a fresh SQL Server database and a restored c
 - A copy-only backup of the current local database was restored under a separate name. All four history tables were recognized immediately. Running the migrator preserved the counts and SHA-256 fingerprints of all 17 application tables and history tables.
 - On the restored copy, rolling back the queue join-time migration created one pending migration. The isolated API returned 200 from `/alive` and 503 from `/health`. Applying the migration restored readiness and all 17 fingerprints matched again.
 - A deliberate missing-assembly failure in Aspire prevented the API resource from starting.
+
+The ranked abuse-protection migration adds nullable CooldownUntil to RankedRaceQueue. Existing waiting entries and ready offers remain intact. Apply the migration before starting the updated API.

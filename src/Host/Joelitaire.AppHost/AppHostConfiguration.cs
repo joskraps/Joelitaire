@@ -60,6 +60,7 @@ internal static class AppHostConfiguration
         {
             api.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
                 .WithEnvironment("GameModes__Solo", "true")
+                .WithEnvironment("AbuseProtection__RegistrationPermitLimit", "100")
                 .WithEnvironment("Accounts__EmailConfirmation__Origin", passwordRecoveryTests ? "https://localhost:5175" : "");
         }
 

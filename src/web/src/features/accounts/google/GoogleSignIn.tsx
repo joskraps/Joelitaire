@@ -1,4 +1,4 @@
-import { postPrivateAccountData } from '@/app/request'
+import { hasHttpStatus, postPrivateAccountData } from '@/app/request'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -103,6 +103,7 @@ export function GoogleSignInResult({ route }: { route: string }) {
 }
 
 function errorText(error: unknown) {
+  if (hasHttpStatus(error, 429)) return 'Too many account attempts. Wait a moment and try again.'
   if (typeof error === 'object' && error && 'data' in error && typeof error.data === 'string') return error.data
   return 'Could not complete Google sign-in. Try again.'
 }
@@ -113,6 +114,6 @@ async function linkExisting(username: string, password: string) {
   const response = await postPrivateAccountData('google/link-existing', { username, password })
   if (!response.ok) {
     const data: unknown = await response.json().catch(() => undefined)
-    throw { data }
+    throw { data, status: response.status }
   }
 }

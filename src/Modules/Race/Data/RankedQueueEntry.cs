@@ -8,11 +8,19 @@ internal sealed class RankedQueueEntry
     public Guid? OfferId { get; set; }
     public DateTimeOffset? ReadyUntil { get; set; }
     public bool Accepted { get; set; }
+    public DateTimeOffset? CooldownUntil { get; private set; }
 
     internal void Requeue()
     {
         OfferId = null;
         ReadyUntil = null;
         Accepted = false;
+        CooldownUntil = null;
+    }
+
+    internal void Cooldown(DateTimeOffset now)
+    {
+        Requeue();
+        CooldownUntil = now.AddSeconds(60);
     }
 }

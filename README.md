@@ -72,6 +72,7 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `DatabaseOptions:MigrationsAssembly` | AppHost for a shared local override, API and DbMigrator for standalone deployments | Shared migration assembly, defaulting to `Joelitaire.Migrations.SqlServer`. |
 | `Cache` | API | Key prefix, TLS, expiry and local expiry, and key and payload limits. |
 | `Auth:SigningKey` | API secret | Base64-encoded key of at least 32 bytes. Production requires a stable key. Set one locally to keep existing sign-ins valid through API restarts. |
+| `AbuseProtection:RegistrationPermitLimit` | API | New-account attempts per ten minutes per trusted client IPv4 address or IPv6 /64, defaults to `5`. The isolated e2e profile uses `100`. [Abuse protection](specs/abuse-protection.spec.md) |
 | `Authentication:Google:Enabled`, `Origin`, `ClientId`, `ClientSecret` | API | Google sign-in and account linking. The flag defaults to `true` and Google requires credentials and the exact HTTPS frontend origin. |
 | `Authentication:Apple:Enabled`, `Authentication:Amazon:Enabled` | API | Reserved rollout flags, both `false` by default. Apple and Amazon become available once their integrations ship. |
 | `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation and password recovery using the public HTTPS frontend origin. |

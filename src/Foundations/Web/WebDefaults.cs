@@ -37,12 +37,12 @@ public static class WebDefaults
         app.UseRequestLocalization();
         app.UseRouting();
         app.UseCors();
-        app.UseRateLimiter();
         app.MapWebHealth();
         app.MapWebDocumentation();
         app.UseMiddleware<ApiRequestHeaderMiddleware>();
         app.UseMiddleware<AccountOperationMiddleware>();
         app.UseAuthentication();
+        app.UseRateLimiter();
         app.UseAuthorization();
         app.MapGameModes();
         app.MapRealtime();

@@ -45,7 +45,7 @@ internal static class GoogleLoginEndpoints
 
     private static async Task<IResult> CompleteAsync(GoogleAccountInput input, HttpContext context,
         GoogleLoginSettings settings, UserManager<IdentityUser> users, AccountDb db, PlayerSession session,
-        EmailConfirmationSettings emailSettings, EmailConfirmationSender sender)
+        EmailConfirmationSettings emailSettings, EmailConfirmationSender sender, AbuseAdmission admission)
     {
         if (!settings.IsAvailable(context.Request))
             return Results.NotFound();
@@ -92,6 +92,7 @@ internal static class GoogleLoginEndpoints
 
             if (input.Username is null)
                 return Results.Ok(new { status = "chooseUsername" });
+            if (admission.CheckRegistration(context) is { } rejected) return rejected;
             var username = input.Username.Trim();
             if (username.Length is < 3 or > 64)
                 return Results.BadRequest("Use a username of 3–64 characters.");

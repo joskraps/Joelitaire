@@ -69,16 +69,20 @@ internal sealed class SocialStore(RaceDb db, UserManager<IdentityUser> users, Ti
 
     internal async Task<IResult> RequestAsync(string owner, string friend, CancellationToken ct)
     {
-        if (owner == friend || friend.Length > 450 || await users.FindByIdAsync(friend) is null) return Results.NotFound();
-        return await ChangeAsync(owner, friend, (link, _) =>
+        if (friend.Length > 450) return Results.NotFound();
+        var target = await users.FindByIdAsync(friend);
+        if (target is null || owner == target.Id) return Results.NotFound();
+        friend = target.Id;
+        return await ChangeAsync(owner, friend, async (link, _) =>
         {
             if (link is not null)
-                return Task.FromResult(link.Accepted || link.SenderId == owner ? Results.NoContent() : Results.Conflict("Accept the incoming request."));
+                return link.Accepted || link.SenderId == owner ? Results.NoContent() : Results.Conflict("Accept the incoming request.");
+            var pending = await db.Friendships.CountAsync(row => row.SenderId == owner && !row.Accepted, ct);
+            if (pending >= 20) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
             db.Friendships.Add(new Friendship { Id = Friendship.Key(owner, friend), SenderId = owner, RecipientId = friend });
-            return Task.FromResult(Results.NoContent());
+            return Results.NoContent();
         }, ct);
     }
-
     internal Task<IResult> ChangeFriendAsync(string owner, string friend, bool accept, CancellationToken ct) =>
         ChangeAsync(owner, friend, async (link, _) =>
         {
@@ -106,6 +110,8 @@ internal sealed class SocialStore(RaceDb db, UserManager<IdentityUser> users, Ti
             var existing = await db.GameInvites.AnyAsync(row => row.Mode == mode && row.Status == "pending" && row.ExpiresAt > now &&
                 (row.SenderId == owner && row.RecipientId == friend || row.SenderId == friend && row.RecipientId == owner), ct);
             if (existing) return Results.Conflict("An invitation is already pending.");
+            var recent = await db.GameInvites.CountAsync(row => row.SenderId == owner && row.RecipientId == friend && row.ExpiresAt > now, ct);
+            if (recent >= 8) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
             var invite = new GameInvite { SenderId = owner, RecipientId = friend, Mode = mode, ExpiresAt = now.AddMinutes(10) };
             db.GameInvites.Add(invite);
             return Results.Ok(new { invite.Id });

@@ -48,7 +48,7 @@ export function RaceLobby({ roomId }: { roomId?: string }) {
       if (roomId !== next.id) void navigate(`/race/${next.id}`)
     } catch (failure) {
       if (typeof failure === 'object' && failure && 'status' in failure && failure.status === 409 && roomId) refresh()
-      setError('Could not update the race room. Check the invite or try again.')
+      setError(hasHttpStatus(failure, 429) ? 'Too many room requests. Wait a moment and try again.' : 'Could not update the race room. Check the invite or try again.')
     }
   }
 

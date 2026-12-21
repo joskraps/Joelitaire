@@ -139,3 +139,14 @@ test('shows separate co-op results and abandoned history', async () => {
   await userEvent.setup().selectOptions(await screen.findByRole('combobox', { name: 'View' }), 'coop-history')
   await screen.findByRole('cell', { name: 'Abandoned' })
 })
+
+test('explains private room join throttling', async () => {
+  enableCoop()
+  server.use(http.get(base, () => HttpResponse.json([])), http.post(base + id + '/join', () => new HttpResponse(null, { status: 429 })))
+  window.history.replaceState(null, '', '#coop')
+  renderArea()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Invite code'), id)
+  await user.click(screen.getByRole('button', { name: 'Join private room' }))
+  await screen.findByText('Too many room requests. Wait a moment and try again.')
+})

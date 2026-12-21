@@ -12,9 +12,9 @@ internal static class RaceLobbyEndpoints
         var rooms = app.MapGroup("/api/race/rooms").WithTags("Race").RequireAuthorization()
             .RequireGameMode(GameMode.SameDealRace);
         rooms.MapLobbyConnection();
-        rooms.MapPost("/", CreateAsync);
+        rooms.MapPost("/", CreateAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
         rooms.MapGet("/{id:guid}", ReadAsync);
-        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync);
+        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
         rooms.MapPut("/{id:guid}/settings", SetRaceSettings.HandleAsync);
         rooms.MapPut("/{id:guid}/ready", SetRaceReady.HandleAsync);
     }

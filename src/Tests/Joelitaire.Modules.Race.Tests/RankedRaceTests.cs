@@ -76,9 +76,17 @@ public sealed class RankedRaceTests
 
         try
         {
+            if (!verifySettlement)
+            {
+                await db.Database.MigrateAsync("20261218155823_AddFriendsAndGameInvites", ct);
+                await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO [RankedRaceQueue] ([PlayerId], [JoinedAt], [Accepted]) VALUES ({"pre-migration"}, {clock.Now}, CAST(0 AS bit))", ct);
+            }
             await db.Database.MigrateAsync(ct);
             if (!verifySettlement)
             {
+                Assert.Equal("waiting", (await new RankedMatchmaking(db, clock).ReadAsync("pre-migration", ct)).Status);
+                Assert.Null((await db.RankedQueue.AsNoTracking().SingleAsync(ct)).CooldownUntil);
+                Assert.Equal("idle", (await Change("pre-migration", "leave")).Status);
                 await Task.WhenAll(Change("first"), Change("first"));
                 var position = await db.RankedQueue.Select(entry => entry.Position).SingleAsync(ct);
                 var offer = (await Change("late")).OfferId;
@@ -86,15 +94,27 @@ public sealed class RankedRaceTests
                 clock.Now = clock.Now.AddSeconds(30);
                 var queue = new RankedMatchmaking(db, clock);
                 await queue.TickAsync(ct);
-                Assert.Equal(position, await db.RankedQueue.AsNoTracking().Select(entry => entry.Position).SingleAsync(ct));
+                Assert.Equal(position, await db.RankedQueue.AsNoTracking().Where(entry => entry.PlayerId == "first").Select(entry => entry.Position).SingleAsync(ct));
                 Assert.Equal("waiting", (await queue.ReadAsync("first", ct)).Status);
-                Assert.Equal("idle", (await queue.ReadAsync("late", ct)).Status);
+                var timedOut = await queue.ReadAsync("late", ct);
+                Assert.Equal("cooldown", timedOut.Status);
+                Assert.Equal(clock.Now.AddSeconds(60), timedOut.RetryAt);
+                Assert.Equal("cooldown", (await Change("late")).Status);
                 Assert.Empty(await db.Rooms.ToListAsync(ct));
                 var offered = await Change("replacement");
-                await Change("replacement", "decline", offered.OfferId);
-                Assert.Equal(position, await db.RankedQueue.AsNoTracking().Select(entry => entry.Position).SingleAsync(ct));
+                var declined = await Change("replacement", "decline", offered.OfferId);
+                Assert.Equal("cooldown", declined.Status);
+                Assert.Equal(clock.Now.AddSeconds(60), declined.RetryAt);
+                Assert.Equal("cooldown", (await Change("replacement", "leave")).Status);
+                Assert.Equal("cooldown", (await Change("replacement", "accept", offered.OfferId)).Status);
+                Assert.Equal("cooldown", (await Change("replacement")).Status);
+                Assert.Equal(position, await db.RankedQueue.AsNoTracking().Where(entry => entry.PlayerId == "first").Select(entry => entry.Position).SingleAsync(ct));
                 Assert.Equal("waiting", (await queue.ReadAsync("first", ct)).Status);
 
+                clock.Now = clock.Now.AddSeconds(59);
+                Assert.Equal("cooldown", (await Change("replacement")).Status);
+                clock.Now = clock.Now.AddSeconds(1);
+                Assert.Equal("idle", (await queue.ReadAsync("replacement", ct)).Status);
                 var unrecoverable = await Pair("first", "replacement");
                 await db.Rooms.Where(room => room.Id == unrecoverable).ExecuteUpdateAsync(
                     update => update.SetProperty(room => room.MatchState, "{"), ct);

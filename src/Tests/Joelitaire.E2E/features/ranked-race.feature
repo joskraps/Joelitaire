@@ -20,3 +20,8 @@ Feature: Ranked Race
     Then both see the draw and receive exactly one ladder point
     And each player's Ranked Race history contains one draw
 
+  Scenario: Declining a ready offer prevents an immediate rejoin
+    Given two players create accounts and sign in separately
+    When both players join the ranked queue
+    And the second player declines the ready offer
+    Then the second player has a cooldown and the first player can leave the queue

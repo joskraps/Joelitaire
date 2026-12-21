@@ -125,3 +125,26 @@ test('handles search and request failures and declines incoming invitations', as
   await user.click(screen.getByRole('button', { name: 'Decline request' }))
   await screen.findByText('No pending friend requests.')
 })
+
+test('explains search, friend request and invitation throttling', async () => {
+  let searches = 0
+  server.use(
+    http.get('*/api/social/', () => HttpResponse.json({
+      friends: [{ id: 'bob', username: 'Bob', online: true, status: 'friend' }], invitations: [], availableModes: ['coop'],
+    })),
+    http.get('*/api/social/search', () => ++searches === 1 ? new HttpResponse(null, { status: 429 }) : HttpResponse.json({ id: 'carol', username: 'Carol' })),
+    http.post('*/api/social/friends/carol/request', () => new HttpResponse(null, { status: 429 })),
+    http.post('*/api/social/friends/bob/invite/coop', () => new HttpResponse(null, { status: 429 })),
+  )
+  window.history.replaceState(null, '', '#friends')
+  renderArea(account)
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Username'), 'Carol')
+  await user.click(screen.getByRole('button', { name: 'Find player' }))
+  await screen.findByText('Too many searches. Wait a moment and try again.')
+  await user.click(screen.getByRole('button', { name: 'Find player' }))
+  await user.click(await screen.findByRole('button', { name: 'Send friend request' }))
+  await screen.findByText('Friend request limit reached. Wait or cancel a pending request before trying again.')
+  await user.click(screen.getByRole('button', { name: 'Invite to game' }))
+  await screen.findByText('Invitation limit reached. Wait before sending another invitation.')
+})

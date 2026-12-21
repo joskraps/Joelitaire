@@ -1,4 +1,5 @@
 using Joelitaire.Foundations.Security;
+using Joelitaire.Foundations.Web;
 using Microsoft.AspNetCore.Identity;
 
 namespace Joelitaire.Modules.Accounts;
@@ -6,8 +7,9 @@ namespace Joelitaire.Modules.Accounts;
 internal static class RegisterEndpoint
 {
     internal static async Task<IResult> HandleAsync(RegisterInput input, UserManager<IdentityUser> users,
-        PlayerSession session, HttpContext context, EmailConfirmationSettings settings, EmailConfirmationSender sender)
+        PlayerSession session, HttpContext context, EmailConfirmationSettings settings, EmailConfirmationSender sender, AbuseAdmission admission)
     {
+        if (admission.CheckRegistration(context) is { } rejected) return rejected;
         var name = input.Username?.Trim();
         if (name is null || name.Length is < 3 or > 64 || input.Password is null || input.Password.Length is < 12 or > 128)
             return Results.BadRequest("Use a username of 3–64 characters and a password of 12–128 characters.");

@@ -6,7 +6,7 @@ namespace Joelitaire.Modules.Race;
 public sealed record ChangeRankedQueue(string Player, string Action, Guid? OfferId) : ICommand<RankedQueueStatus>;
 public sealed record ReadRankedQueue(string Player) : IQuery<RankedQueueStatus>;
 public sealed record RankedQueueStatus(string Status, Guid? MatchId = null, Guid? OfferId = null,
-    DateTimeOffset? ReadyUntil = null, bool Accepted = false);
+    DateTimeOffset? ReadyUntil = null, bool Accepted = false, DateTimeOffset? RetryAt = null);
 
 public sealed class ChangeRankedQueueValidator : AbstractValidator<ChangeRankedQueue>
 {

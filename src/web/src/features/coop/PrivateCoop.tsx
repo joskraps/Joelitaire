@@ -1,3 +1,4 @@
+import { hasHttpStatus } from '@/app/request'
 import { Button } from '@/components/ui/button'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -32,8 +33,8 @@ function Rooms({ accountId, competitive }: { accountId: string; competitive: boo
     try {
       const room = await (joiningRoom ? join({ id, competitive }) : create(competitive)).unwrap()
       void navigate(`/${route}/${room.id}`)
-    } catch {
-      setError('Could not open the private room.')
+    } catch (failure) {
+      setError(hasHttpStatus(failure, 429) ? 'Too many room requests. Wait a moment and try again.' : 'Could not open the private room.')
     }
   }
 

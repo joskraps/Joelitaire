@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
+using Joelitaire.Foundations.Web;
 
 namespace Joelitaire.Modules.Race;
 
@@ -17,17 +18,23 @@ internal static class SocialEndpoints
         {
             response.Headers.CacheControl = "private, no-store";
             return store.SearchAsync(PlayerSession.UserId(player), username);
-        });
+        }).RequireRateLimiting(AccountRateLimit.SocialSearch);
         routes.MapPost("/presence", (ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
             store.PresenceAsync(PlayerSession.UserId(player), ct));
-        routes.MapPost("/friends/{friend}/request", (string friend, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
-            store.RequestAsync(PlayerSession.UserId(player), friend, ct));
+        routes.MapPost("/friends/{friend}/request", async (string friend, ClaimsPrincipal player, SocialStore store,
+            HttpContext context, AbuseAdmission admission, CancellationToken ct) =>
+        {
+            var owner = PlayerSession.UserId(player);
+            if (friend.Length <= 450 && admission.CheckFriendRequest(context, owner, friend) is { } rejected)
+                return rejected;
+            return await store.RequestAsync(owner, friend, ct);
+        }).RequireRateLimiting(AccountRateLimit.SocialSend);
         routes.MapPost("/friends/{friend}/accept", (string friend, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
             store.ChangeFriendAsync(PlayerSession.UserId(player), friend, true, ct));
         routes.MapDelete("/friends/{friend}", (string friend, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
             store.ChangeFriendAsync(PlayerSession.UserId(player), friend, false, ct));
         routes.MapPost("/friends/{friend}/invite/{mode}", (string friend, string mode, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
-            store.SendInviteAsync(PlayerSession.UserId(player), friend, mode, ct));
+            store.SendInviteAsync(PlayerSession.UserId(player), friend, mode, ct)).RequireRateLimiting(AccountRateLimit.SocialSend);
         routes.MapPost("/invitations/{id:guid}/accept", (Guid id, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>
             store.RespondAsync(PlayerSession.UserId(player), id, true, ct));
         routes.MapDelete("/invitations/{id:guid}", (Guid id, ClaimsPrincipal player, SocialStore store, CancellationToken ct) =>

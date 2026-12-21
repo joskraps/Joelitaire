@@ -26,6 +26,9 @@ CI/CD automation is deferred by decision. Keep deployment artifacts in the repos
 
 The account-facing features and policy are in place. Continue with registration and abuse controls, operational retention and staging verification before opening registration.
 
+- [x] **Registration, invitation and matchmaking abuse protection.** Server-side rate limits, persisted invitation quotas and ready-check cooldown are implemented. [Abuse protection](abuse-protection.spec.md)
+- [ ] Verify trusted proxy client addresses, provider edge abuse protection and operational alerting in staging.
+
 ## Rollout after Single Player
 
 - [ ] **Bot Exhibition.** Enable it after Single Player and verify the race and resume paths in staging. [Bot Exhibition preview](multiplayer-modes.spec.md#bot-exhibition-gameplay-preview)

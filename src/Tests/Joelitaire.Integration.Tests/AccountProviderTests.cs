@@ -202,6 +202,35 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         Assert.NotEqual(account.GetProperty("id").GetString(), replacement.GetProperty("id").GetString());
     }
 
+    [SqlServerFact]
+    public async Task Registration_quota_is_shared_by_password_and_google_across_ipv6_addresses()
+    {
+        var subject = Guid.NewGuid().ToString("N");
+        using var providers = new AccountTestProviders(fixture, $"{subject}@example.test");
+        using var first = providers.CreateClient();
+        using var second = providers.CreateClient();
+        first.DefaultRequestHeaders.Remove("X-Test-Client-Address");
+        second.DefaultRequestHeaders.Remove("X-Test-Client-Address");
+        first.DefaultRequestHeaders.Add("X-Test-Client-Address", "2001:db8:abcd:100::1");
+        second.DefaultRequestHeaders.Add("X-Test-Client-Address", "2001:db8:abcd:100::2");
+        for (var attempt = 0; attempt < 4; attempt++)
+            await first.PostAsJsonAsync("/api/account/register", new { username = "x", password = "short" }).StatusAsync(HttpStatusCode.BadRequest);
+
+        await GoogleCallbackAsync(second, subject);
+        await second.PostAsJsonAsync("/api/account/google/complete", new { username = "g_" + subject }).StatusAsync(HttpStatusCode.OK);
+        using var blocked = await first.PostAsJsonAsync("/api/account/register", new { username = "blocked_" + subject, password = ApiResponses.Password });
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
+        Assert.NotNull(blocked.Headers.RetryAfter);
+        first.DefaultRequestHeaders.Add("X-Forwarded-For", "192.0.2.10");
+        await first.PostAsJsonAsync("/api/account/register", new { username = "blocked_" + subject, password = ApiResponses.Password }).StatusAsync(HttpStatusCode.TooManyRequests);
+        await GoogleCallbackAsync(first, Guid.NewGuid().ToString("N"));
+        await first.PostAsJsonAsync("/api/account/google/complete", new { username = "blocked_google_" + subject }).StatusAsync(HttpStatusCode.TooManyRequests);
+        await second.PostAsync("/api/account/logout", null).StatusAsync(HttpStatusCode.NoContent);
+        await GoogleCallbackAsync(second, subject);
+        await second.PostAsJsonAsync("/api/account/google/complete", new { }).StatusAsync(HttpStatusCode.OK);
+        using var independent = providers.CreateClient();
+        await independent.RegisterAsync();
+    }
     private static async Task GoogleCallbackAsync(HttpClient client, string subject, bool link = false)
     {
         using var start = await client.GetAsync(link ? "/api/account/google/start?link=true" : "/api/account/google/start");

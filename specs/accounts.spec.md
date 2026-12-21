@@ -1,6 +1,6 @@
 # Player accounts
 
-Players register with a username and password, then sign in from the account screen and sign out from the Home account menu. Registration signs the player in and opens [Home](player-home.spec.md). An invalid sign-in shows a generic error. The browser checks for an existing session on reload and shows a retry option if the session check fails.
+Players register with a username and password, then sign in from the account screen and sign out from the Home account menu. Registration signs the player in and opens [Home](player-home.spec.md). An invalid sign-in shows a generic error. The browser checks for an existing session on reload and shows a retry option if the session check fails. A known signed-out session refresh preserves the sign-in form and entered credentials.
 
 Store accounts in SQL Server using ASP.NET Identity, with hashed passwords and lockout after repeated failures. A signed JWT in an HttpOnly same-site cookie identifies the browser session. Mutating browser API requests include a custom header to prevent cross-origin form submissions. Sign-out clears the cookie. The token expires after one hour. Local development sessions also expire on API restart unless a signing key is configured.
 
@@ -9,6 +9,8 @@ Solo game creation, reads, and actions require an authenticated player. Games be
 Verify registration, sign-in, sign-out, session restoration, and invalid credentials through UI unit tests with stubbed API responses. Verify with the local SQL Server that a registered player can sign in again and a different player cannot access their game.
 
 The account menu opens a Profile page with separate forms for changing the display name and password. Each form saves independently and shows its own feedback. The display name is an optional, trimmed label up to 64 characters and falls back to the username when blank. It does not change the sign-in username. Account changes apply to the signed-in player only. Password changes require the current password and a new password meeting the account password rules. The UI asks for confirmation of the new password, clears the form after success, and shows errors near the form. Verify account-menu keyboard access and authenticated settings updates through the UI tests.
+
+See [abuse protection](abuse-protection.spec.md#limits) for registration limits and retry behavior.
 
 ## External provider availability
 

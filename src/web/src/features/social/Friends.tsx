@@ -1,3 +1,4 @@
+import { hasHttpStatus } from '@/app/request'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -25,7 +26,7 @@ export function Friends({ accountId }: { accountId: string }) {
     setFound(undefined)
     setFeedback(undefined)
     try { setFound(await search(username.trim()).unwrap()) }
-    catch { setFeedback({ text: 'No player found with that username.', error: true }) }
+    catch (error) { setFeedback({ text: hasHttpStatus(error, 429) ? 'Too many searches. Wait a moment and try again.' : 'No player found with that username.', error: true }) }
   }
 
   async function update(id: string, action: 'request' | 'accept' | 'remove') {
@@ -34,7 +35,7 @@ export function Friends({ accountId }: { accountId: string }) {
       await change({ id, action }).unwrap()
       setFeedback({ text: action === 'request' ? 'Friend request sent.' : action === 'accept' ? 'Friend request accepted.' : 'Friend or request removed.' })
       if (action === 'request') setFound(undefined)
-    } catch { setFeedback({ text: 'Could not update the friendship. Please try again.', error: true }) }
+    } catch (error) { setFeedback({ text: hasHttpStatus(error, 429) ? 'Friend request limit reached. Wait or cancel a pending request before trying again.' : 'Could not update the friendship. Please try again.', error: true }) }
   }
 
   async function send(id: string, mode: Mode) {
@@ -42,7 +43,7 @@ export function Friends({ accountId }: { accountId: string }) {
     try {
       await invite({ id, mode }).unwrap()
       setFeedback({ text: 'Game invitation sent.' })
-    } catch { setFeedback({ text: 'Could not send the invitation. Check that the mode is available and no invitation is pending.', error: true }) }
+    } catch (error) { setFeedback({ text: hasHttpStatus(error, 429) ? 'Invitation limit reached. Wait before sending another invitation.' : 'Could not send the invitation. Check that the mode is available and no invitation is pending.', error: true }) }
   }
 
   async function reply(id: string, action: 'accept' | 'decline' | 'open') {

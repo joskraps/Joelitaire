@@ -10,7 +10,7 @@ internal sealed class TestClientAddressFilter : IStartupFilter
     private static int nextAddress;
 
     internal static void Assign(HttpClient client) =>
-        client.DefaultRequestHeaders.Add(Header, $"2001:db8::{Interlocked.Increment(ref nextAddress):x}");
+        client.DefaultRequestHeaders.Add(Header, $"2001:db8:{Interlocked.Increment(ref nextAddress):x}::1");
 
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {

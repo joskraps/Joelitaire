@@ -28,6 +28,7 @@ export function SignIn() {
     } catch (error) {
       const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined
       setMessage(status === 401 ? 'Username or password is incorrect, or the account is temporarily locked.'
+        : status === 429 ? 'Too many account attempts. Wait a moment and try again.'
         : status === 400 ? 'Choose an available username and a password of at least 12 characters.'
         : 'Could not reach the accounts service. Try again.')
     }

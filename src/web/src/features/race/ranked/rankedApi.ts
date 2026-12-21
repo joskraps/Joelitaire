@@ -1,10 +1,11 @@
 import { api } from '@/app/api'
 
 type Queue = {
-  status: 'idle' | 'waiting' | 'ready' | 'match'
+  status: 'idle' | 'waiting' | 'ready' | 'match' | 'cooldown'
   matchId?: string
   offerId?: string
   readyUntil?: string
+  retryAt?: string
   accepted: boolean
 }
 type Standing = { rank: number; displayName: string; points: number; wins: number; draws: number; losses: number; isYou: boolean; inPage: boolean }

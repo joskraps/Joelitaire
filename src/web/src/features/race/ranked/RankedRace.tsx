@@ -1,3 +1,4 @@
+import { hasHttpStatus } from '@/app/request'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Table } from '@/components/ui/table'
@@ -16,7 +17,7 @@ function RankedLobby({ accountId }: { accountId: string }) {
   const navigate = useNavigate()
   const { currentData: queue, isError, isFetching, requestId, refetch } = useRankedQueueQuery(accountId, { pollingInterval: 1000, refetchOnMountOrArgChange: true })
   const [cachedRequestId] = useState(requestId)
-  const [change, { isLoading, isError: changeError }] = useChangeRankedQueueMutation()
+  const [change, { isLoading, error: changeError }] = useChangeRankedQueueMutation()
 
   useEffect(() => {
     // A completed match can remain in the cache until the lobby checks the queue again.
@@ -36,7 +37,8 @@ function RankedLobby({ accountId }: { accountId: string }) {
     <h1>Ranked Race</h1>
     <p className="help">Draw One · 10-minute countdown · Verified solvable deal</p>
     {isError && <p role="alert">Could not load the queue.</p>}
-    {changeError && <p role="alert">Could not update the queue. Try again.</p>}
+    {changeError && <p role="alert">{hasHttpStatus(changeError, 429) ? 'Too many queue requests. Wait a moment and try again.' : 'Could not update the queue. Try again.'}</p>}
+    {queue?.status === 'cooldown' && <p role="status">Ready check cooldown. You can join again {queue.retryAt ? `at ${new Date(queue.retryAt).toLocaleTimeString()}` : 'shortly'}.</p>}
     {queue?.status === 'idle' && <Button variant="primary" disabled={isLoading} onClick={() => void update('join')}>Join ranked queue</Button>}
     {queue?.status === 'waiting' && <div className="actions"><p role="status">Waiting for an eligible opponent…</p>
       <Button disabled={isLoading} onClick={() => void update('leave')}>Leave queue</Button>

@@ -12,6 +12,8 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
         if (match is not null) return new("match", MatchId: match);
         var entry = await db.RankedQueue.AsNoTracking().SingleOrDefaultAsync(item => item.PlayerId == player, ct)
             .ConfigureAwait(false);
+        if (entry?.CooldownUntil is { } cooldown)
+            return cooldown > time.GetUtcNow() ? new("cooldown", RetryAt: cooldown) : new("idle");
         return entry is null ? new("idle") : entry.OfferId is null ? new("waiting") :
             new("ready", OfferId: entry.OfferId, ReadyUntil: entry.ReadyUntil, Accepted: entry.Accepted);
     }
@@ -36,19 +38,21 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
                 .ConfigureAwait(false);
             var now = time.GetUtcNow();
             var queue = await db.RankedQueue.OrderBy(item => item.Position).ToListAsync(cancellation).ConfigureAwait(false);
-            var expiredEntries = queue.Where(item => item.ReadyUntil <= now).ToArray();
+            foreach (var expiredCooldown in queue.Where(item => item.CooldownUntil <= now).ToArray())
+                Remove(queue, expiredCooldown);
+            var expiredEntries = queue.Where(item => item.OfferId is not null && item.ReadyUntil <= now).ToArray();
             var expiredOffers = expiredEntries.Select(item => item.OfferId).Distinct().Count();
             foreach (var expired in expiredEntries)
             {
                 if (expired.Accepted) expired.Requeue();
-                else Remove(queue, expired);
+                else expired.Cooldown(now);
             }
 
             var outcome = command is null ? null :
                 await ApplyAsync(command, queue, now, cancellation).ConfigureAwait(false);
             var offered = new List<DateTimeOffset?>();
 
-            var waiting = queue.Where(item => item.OfferId is null).ToList();
+            var waiting = queue.Where(item => item.OfferId is null && item.CooldownUntil is null).ToList();
             if (waiting.Count >= 2)
             {
                 var day = RankedPeriod.Day(now.AddSeconds(3));
@@ -75,7 +79,7 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
             }
             await db.SaveChangesAsync(cancellation).ConfigureAwait(false);
             await transaction.CommitAsync(cancellation).ConfigureAwait(false);
-            RaceTelemetry.QueueUpdated(queue.Count(item => item.OfferId is null));
+            RaceTelemetry.QueueUpdated(queue.Count(item => item.OfferId is null && item.CooldownUntil is null));
             foreach (var joined in offered) RaceTelemetry.Offered(joined, now);
             for (var index = 0; index < offered.Count / 2; index++) RaceTelemetry.ReadyCheck("offered");
             for (var index = 0; index < expiredOffers; index++) RaceTelemetry.ReadyCheck("expired");
@@ -96,7 +100,7 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
             }
             return null;
         }
-        if (entry is null) return null;
+        if (entry is null || entry.CooldownUntil is not null) return null;
         if (command.Action == "leave" && entry.OfferId is null)
         {
             Remove(queue, entry);
@@ -107,7 +111,7 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
         if (command.Action == "decline")
         {
             opponent.Requeue();
-            Remove(queue, entry);
+            entry.Cooldown(now);
             return "declined";
         }
         if (command.Action != "accept") return null;

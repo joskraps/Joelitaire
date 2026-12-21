@@ -66,13 +66,53 @@ test('registers a player and opens the game', async () => {
   await screen.findByText('Game for player-1')
 })
 
+test('shows an account registration rate limit and permits retry', async () => {
+  let attempts = 0
+  server.use(http.post('*/api/account/register', () =>
+    ++attempts === 1 ? new HttpResponse(null, { status: 429 }) : HttpResponse.json(account)))
+  const user = userEvent.setup()
+  view()
+  await user.click(await screen.findByRole('button', { name: 'Create account' }))
+  await fillCredentials(user)
+  await user.click(screen.getByRole('button', { name: 'Register' }))
+  await screen.findByText('Too many account attempts. Wait a moment and try again.')
+  await user.click(screen.getByRole('button', { name: 'Register' }))
+  await screen.findByText('Game for player-1')
+})
+
+test('shows a Google account registration rate limit', async () => {
+  window.location.hash = '#google/complete'
+  server.use(http.post('*/api/account/google/complete', async ({ request }) => {
+    const input = await request.json() as { username?: string }
+    return input.username ? new HttpResponse(null, { status: 429 }) : HttpResponse.json({ status: 'chooseUsername' })
+  }))
+  const user = userEvent.setup()
+  view()
+  await user.type(await screen.findByLabelText('Choose a Joelitaire username'), 'new-player')
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Too many account attempts. Wait a moment and try again.')
+})
+
 test('shows a generic invalid credentials message and allows retry', async () => {
   let attempts = 0
   server.use(http.post('*/api/account/login', () =>
     attempts++ === 0 ? new HttpResponse(null, { status: 401 }) : HttpResponse.json(account)))
   const user = userEvent.setup()
-  view()
+  const store = createAppStore()
+  render(<Provider store={store}><HashRouter><AccountGate>{id => <p>Game for {id}</p>}</AccountGate></HashRouter></Provider>)
   await fillCredentials(user)
+  let finishRefresh!: () => void
+  const refreshed = new Promise<void>(resolve => { finishRefresh = resolve })
+  server.use(http.get('*/api/account/session', async () => {
+    await refreshed
+    return new HttpResponse(null, { status: 401 })
+  }))
+  try {
+    act(() => { store.dispatch(api.util.invalidateTags(['Session'])) })
+    expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe(account.username)
+  } finally {
+    await act(async () => { finishRefresh() })
+  }
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
   await screen.findByText(/Username or password is incorrect/)
