@@ -11,15 +11,15 @@ When('the player opens Achievements from the account menu', async ({ page }) => 
 
 Then('all badges are locked and there are no leaderboard awards', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Achievements', level: 1 })).toBeVisible()
-  await expect(page.getByText('0 of 21 earned')).toBeVisible()
+  await expect(page.getByText('0 of 29 earned')).toBeVisible()
   await expect(page.getByRole('contentinfo').getByRole('link', { name: /^Earned achievements:/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Leaderboard awards' })).toBeVisible()
   await expect(page.getByText('Place in the top three', { exact: false })).toBeVisible()
   for (const name of ['First Win', 'Triple Draw', 'Beat the Clock', 'Ten Wins', 'Fifty Wins',
     'Daily Clear', 'Weekly Clear', 'Bot Race Win', 'Bot Race Clear', 'Player Race Win', 'Player Race Clear',
-    'Ranked Race Win', 'Ranked Race Clear', 'First Challenge', 'Foundation Builder', 'One Pass',
+    'Ranked Race Win', 'Ranked Race Clear', 'Better Together', 'In Sync', 'Dynamic Duo', 'Team Player', 'First Challenger', 'Foundation Finisher', 'Tactical Victory', 'Board Champion', 'First Challenge', 'Foundation Builder', 'One Pass',
     'Draw Three Clear', 'Tableau Explorer', 'Balanced Foundations', 'Challenge Regular', 'Challenge Veteran']) {
-    const badge = page.getByRole('article', { name })
+    const badge = page.getByRole('article', { name, exact: true })
     await expect(badge.getByText('Locked', { exact: false })).toBeVisible()
     await expect(badge.getByRole('progressbar')).toHaveAttribute('value', '0')
   }

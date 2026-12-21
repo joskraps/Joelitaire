@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Table } from '@/components/ui/table'
 import { RankedHistory } from '../../race/ranked/RankedHistory'
+import { CoopHistory } from '../../coop/CoopHistory'
 import { WeeklyHistory } from '../../solo/weekly/WeeklyHistory'
 import { useState } from 'react'
 import { useGetSoloHistoryQuery } from './soloHistoryApi'
@@ -73,6 +74,8 @@ export function GameHistory({ accountId }: { accountId: string }) {
               <option value="bot-history">Bot Exhibition history</option>
               <option value="ranked-history">Ranked Race history</option>
               <option value="player-history">Player Exhibition history</option>
+              <option value="coop-history">Private co-op history</option>
+              <option value="competition-history">Shared-board competition history</option>
             </optgroup>
             <optgroup label="Rankings">
               <option value="solo-scores">Single Player top scores</option>
@@ -86,6 +89,8 @@ export function GameHistory({ accountId }: { accountId: string }) {
       {view === 'solo-history' && <SoloHistoryTable accountId={accountId} />}
       {view === 'daily-history' && <WeeklyHistory daily accountId={accountId} />}
       {view === 'weekly-history' && <WeeklyHistory accountId={accountId} />}
+      {view === 'coop-history' && <CoopHistory accountId={accountId} />}
+      {view === 'competition-history' && <CoopHistory accountId={accountId} competitive />}
       {view === 'solo-scores' && <TopScores accountId={accountId} />}
       {(view === 'bot-history' || view === 'player-history') && (
         <ExhibitionResults key={view} accountId={accountId} human={view === 'player-history'} />

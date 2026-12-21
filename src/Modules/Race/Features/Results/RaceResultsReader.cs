@@ -8,6 +8,27 @@ public sealed class RaceResultsReader
 
     internal RaceResultsReader(RaceDb database) => this.database = database;
 
+    public async Task<CompetitionTotals> ReadCompetitionTotalsAsync(string owner, CancellationToken ct)
+    {
+        var totals = await database.CoopRooms.AsNoTracking().Where(room => room.Competitive && room.CompletedAt != null &&
+            room.Status != "cancelled" && (room.HostId == owner || room.GuestId == owner))
+            .GroupBy(room => room.Status == "abandoned" ? "abandoned" : room.Winner == "draw" ? "draw" :
+                room.Winner == (room.HostId == owner ? "host" : "guest") ? "win" : "loss")
+            .Select(group => new { Outcome = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Outcome, row => row.Count, ct);
+        return new(totals.GetValueOrDefault("win"), totals.GetValueOrDefault("loss"),
+            totals.GetValueOrDefault("draw"), totals.GetValueOrDefault("abandoned"));
+    }
+
+    public async Task<CoopTotals> ReadCoopTotalsAsync(string owner, CancellationToken ct)
+    {
+        var totals = await database.CoopRooms.AsNoTracking().Where(room => !room.Competitive && room.CompletedAt != null &&
+            (room.HostId == owner || room.GuestId == owner)).GroupBy(room => room.Status)
+            .Select(group => new { Outcome = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(row => row.Outcome, row => row.Count, ct);
+        return new(totals.GetValueOrDefault("won"), totals.GetValueOrDefault("lost"), totals.GetValueOrDefault("abandoned"));
+    }
+
     public async Task<RaceTotals> ReadBotTotalsAsync(string owner, CancellationToken cancellation)
     {
         var totals = await database.BotMatches.AsNoTracking()

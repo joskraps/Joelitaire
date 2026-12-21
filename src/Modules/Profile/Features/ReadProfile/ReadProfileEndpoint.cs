@@ -19,6 +19,8 @@ internal static class ReadProfileEndpoint
             new(soloTotals.Wins, soloTotals.Losses, 0),
             new(botTotals.Wins, botTotals.Losses, botTotals.Draws),
             new(playerTotals.Wins, playerTotals.Losses, playerTotals.Draws),
-            await solo.ReadRankedSummaryAsync(owner, clock.GetUtcNow(), cancellation));
+            await solo.ReadRankedSummaryAsync(owner, clock.GetUtcNow(), cancellation),
+            await race.ReadCoopTotalsAsync(owner, cancellation),
+            await race.ReadCompetitionTotalsAsync(owner, cancellation));
     }
 }

@@ -16,6 +16,8 @@ const server = setupServer(
   http.get('*/api/account/providers', () => HttpResponse.json({ google: false })),
   http.get('*/api/profile/achievements', () => HttpResponse.json([])),
   http.get('*/api/profile/placement-awards', () => HttpResponse.json([])),
+  http.get('*/api/social/', () => HttpResponse.json({ friends: [], invitations: [], availableModes: [] })),
+  http.post('*/api/social/presence', () => new HttpResponse(null, { status: 204 })),
 )
 
 beforeAll(() => {
@@ -89,6 +91,9 @@ test('restores an existing session and returns to sign-in after logout', async (
   const menu = await screen.findByRole('button', { name: 'Account menu' })
   await user.tab()
   expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Joelitaire home' }))
+  await screen.findByRole('link', { name: 'Friends notifications' })
+  await user.tab()
+  expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Friends notifications' }))
   await user.tab()
   expect(document.activeElement).toBe(menu)
   await user.keyboard('{Enter}')

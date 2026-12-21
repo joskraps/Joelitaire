@@ -1,0 +1,121 @@
+import { Button } from '@/components/ui/button'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useDispatch } from 'react-redux'
+import { api } from '@/app/api'
+import { Board } from '../gameplay/Board'
+import { GameplayHelp } from '../gameplay/GameplayHelp'
+import { useCoopActionMutation, useCoopPresenceMutation, useLazyReadCoopQuery } from './coopApi'
+import type { CoopAction, CoopCommand, CoopRoom } from './coopApi'
+
+export function CoopPlay({ id, competitive = false }: { id: string; competitive?: boolean }) {
+  const dispatch = useDispatch()
+  const [room, setRoom] = useState<CoopRoom>()
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState<CoopCommand>()
+  const [leaving, setLeaving] = useState(false)
+  const sending = useRef(false)
+  const [read] = useLazyReadCoopQuery()
+  const [presence] = useCoopPresenceMutation()
+  const [act, { isLoading }] = useCoopActionMutation()
+
+  const receive = useCallback((snapshot: CoopRoom) => {
+    setRoom(previous => previous && previous.version > snapshot.version ? previous : snapshot)
+  }, [])
+
+  const refresh = useCallback(() => {
+    void read({ id, competitive }).unwrap().then(receive, () => setError('Could not open the room.'))
+  }, [id, competitive, read, receive])
+
+  useEffect(() => {
+    refresh()
+    const contact = () => void presence({ id, competitive }).unwrap().then(receive, () => {})
+    const events = new EventSource('/api/realtime/events')
+    events.addEventListener('connected', contact)
+    events.addEventListener('coop.changed', refresh)
+    const interval = window.setInterval(contact, 5000)
+    return () => { events.close(); window.clearInterval(interval) }
+  }, [id, competitive, presence, receive, refresh])
+
+  useEffect(() => {
+    if (room && room.status !== 'playing' && room.status !== 'lobby') dispatch(api.util.invalidateTags(['Profile']))
+  }, [dispatch, room?.status])
+
+  async function send(command: CoopCommand) {
+    if (sending.current) return
+    sending.current = true
+    setError('')
+    setPending(command)
+    try {
+      receive(await act({ id, command, competitive }).unwrap())
+      setPending(undefined)
+      setLeaving(false)
+    } catch (failure) {
+      const status = typeof failure === 'object' && failure !== null && 'status' in failure ? failure.status : undefined
+      if (status === 409 || status === 400 || status === 404) {
+        setPending(undefined)
+        setError('The action is no longer available. Check the updated room.')
+        refresh()
+      } else setError('Could not acknowledge the action. Retry the same action.')
+    } finally {
+      sending.current = false
+    }
+  }
+
+  function play(action: CoopAction) {
+    if (!room || pending) return
+    void send({ ...action, commandId: crypto.randomUUID(), expectedVersion: room.version })
+  }
+
+  const busy = !!pending || isLoading
+  const partner = competitive ? 'Opponent' : 'Partner'
+  return <main className="page-shell game-page">
+    <div className="table-header">
+      <div className="game-heading">
+        <h1>{competitive ? 'Shared-board competition' : 'Private co-op'}</h1>
+        {room?.status === 'playing' && <p className="game-score" role="status">
+          {room.yourTurn ? 'Your turn' : partner + '’s turn'} · {partner} {room.partnerConnected ? 'connected' : 'reconnecting'}
+        </p>}
+        {competitive && room?.game && <p className="game-score">You <strong>{room.yourScore}</strong> · Opponent <strong>{room.opponentScore}</strong></p>}
+      </div>
+      <Button asChild><a href={competitive ? '#competition' : '#coop'}>Rooms</a></Button>
+    </div>
+    {!room && <p role="status">Loading room…</p>}
+    {room?.status === 'lobby' && <section className="welcome">
+      <h2>Private room</h2>
+      <label>Share invite code <input readOnly className="w-full rounded border bg-card p-2" value={room.id} onFocus={event => event.currentTarget.select()} /></label>
+      <p>{room.guestJoined ? 'Both players connected' : 'Waiting for a second player.'}</p>
+      <p>Host {room.hostReady ? 'ready' : 'not ready'} · Guest {room.guestReady ? 'ready' : 'not ready'}</p>
+      <div className="actions">
+        <Button disabled={busy} onClick={() => play({ action: (room.isHost ? room.hostReady : room.guestReady) ? 'unready' : 'ready' })}>
+          {(room.isHost ? room.hostReady : room.guestReady) ? 'Not ready' : 'Ready'}</Button>
+        {room.isHost && <Button variant="primary" disabled={busy || !room.hostReady || !room.guestReady} onClick={() => play({ action: 'start' })}>{competitive ? 'Start competition' : 'Start co-op'}</Button>}
+        <Button disabled={busy} onClick={() => setLeaving(true)}>Leave room</Button>
+      </div>
+    </section>}
+    {room?.status === 'playing' && <>
+      <div className="actions my-2">
+        <Button disabled={busy || !room.yourTurn} onClick={() => play({ action: 'pass' })}>Pass turn</Button>
+        {!competitive && <Button disabled={busy} onClick={() => play({ action: room.youConcede ? 'withdraw' : 'concede' })}>
+          {room.youConcede ? 'Withdraw concession' : room.partnerConcedes ? 'Agree to concede' : 'Request concession'}
+        </Button>}
+        <Button disabled={busy} onClick={() => setLeaving(true)}>{competitive ? 'Concede' : 'Leave game'}</Button>
+        <GameplayHelp coop competitive={competitive} />
+      </div>
+      {room.partnerConcedes && <p role="status">Your partner requested concession.</p>}
+      {room.youConcede && <p role="status">Waiting for your partner to agree.</p>}
+    </>}
+    {leaving && <section className="notice" aria-label="Confirm leaving">
+      <p>{room?.status === 'playing' ? (competitive ? 'Concede and forfeit this game?' : 'Leave and abandon the game for both players?') : 'Leave the private room?'}</p>
+      <div className="actions"><Button disabled={busy} onClick={() => play({ action: 'leave' })}>Confirm leave</Button>
+        <Button disabled={busy} onClick={() => setLeaving(false)}>Stay</Button></div>
+    </section>}
+    {room && room.status !== 'playing' && room.status !== 'lobby' && <p role="status" className="notice">
+      {room.status === 'won' ? (competitive ? 'You won!' : 'You completed the board together!') : room.status === 'lost' ? (competitive ? 'You lost.' : 'Both players conceded.') : room.status === 'draw' ? 'Draw.' :
+        room.status === 'abandoned' ? 'Game abandoned.' : 'Room closed.'}
+    </p>}
+    {room?.game && <Board game={room.game} version={room.version} manualFlip disabled={room.status !== 'playing' || !room.yourTurn || busy || leaving} onAction={play} />}
+    {error && <p role="alert">{error}</p>}
+    {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry action</Button>}
+    {!room && error && <Button onClick={() => { setError(''); refresh() }}>Retry room</Button>}
+  </main>
+}

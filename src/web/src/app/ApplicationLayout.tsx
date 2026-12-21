@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 import { AccountMenu } from '../features/accounts/session/AccountMenu'
 import type { Account } from '../features/accounts/session/sessionApi'
 import { EarnedAchievements } from '../features/profile/achievements/EarnedAchievements'
 import { ServerLatency } from '../features/server-status/ServerLatency'
+const SocialNotifications = lazy(() => import('../features/social/SocialNotifications')
+  .then(module => ({ default: module.SocialNotifications })))
 
 export function ApplicationLayout({ account, children }: { account?: Account | null; children: ReactNode }) {
   return (
     <div className="app-layout">
       <header className="app-header">
         <a className="app-wordmark" href="#home" aria-label="Joelitaire home">Joelitaire</a>
-        {account && <AccountMenu account={account} />}
+        {account && <div className="flex items-center gap-2">
+          {(!account.confirmationRequired || account.emailConfirmed) && <Suspense fallback={null}>
+            <SocialNotifications key={account.id} accountId={account.id} />
+          </Suspense>}
+          <AccountMenu account={account} />
+        </div>}
       </header>
       <div className="app-content">{children}</div>
       <footer className="flex items-center justify-end border-t border-border bg-card px-[clamp(1rem,3vw,2.5rem)] py-1.5 text-xs text-muted-foreground">

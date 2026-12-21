@@ -1,13 +1,10 @@
 # Later multiplayer modes
 
-Single Player is implemented. Player Exhibition, Bot Exhibition, and Ranked Race are playable previews. Private co-op and shared-board competition remain planned. All modes share server-side Klondike rules and server-authoritative game state. Scored runs follow the [shared completion scoring rule](scoring.spec.md#completion-precedence).
+Single Player is implemented. Player Exhibition, Bot Exhibition, and Ranked Race are playable previews. Private co-op is a [playable preview](private-coop.spec.md). Shared-board competition is a [playable preview](shared-board-competition.spec.md). All modes share server-side Klondike rules and server-authoritative game state. Scored runs follow the [shared completion scoring rule](scoring.spec.md#completion-precedence).
 
 ## Shared-board competition
 
-- Players take strict turns on one shared board. Each legal action or pass ends the turn.
-- Players earn individual scores. The highest score wins when the match ends.
-- Define point values and match end conditions before implementing the mode, including what happens when the board stalls. Playtest how scoring rewards moves that reveal cards or otherwise set up later turns.
-- The proposed result rules are to record tied scores as draws and deliberate departures after the start as forfeits. Confirm these rules and set the reconnect window during mode planning.
+See the [shared-board competition specification](shared-board-competition.spec.md) for scoring, turns and outcomes.
 
 ## Same-Deal Race
 

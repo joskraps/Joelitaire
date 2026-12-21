@@ -110,6 +110,173 @@ namespace Joelitaire.Modules.Race.Migrations
                     b.ToTable("BotMatches", (string)null);
                 });
 
+            modelBuilder.Entity("Joelitaire.Modules.Race.CoopRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BoardState")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Competitive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ConsecutivePasses")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DecidedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("FoundationAwards")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("GuestConcedes")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("GuestContact")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("GuestId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("GuestReady")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("GuestScore")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("HostConcedes")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("HostContact")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("HostId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("HostReady")
+                        .HasColumnType("bit");
+
+                    b.Property<long>("HostScore")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("HostTurn")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("IdleRecycles")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("NextCheckAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTimeOffset?>("TurnStartedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<long>("WasteAwards")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Winner")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextCheckAt");
+
+                    b.HasIndex("GuestId", "CompletedAt");
+
+                    b.HasIndex("HostId", "CompletedAt");
+
+                    b.ToTable("CoopRooms", (string)null);
+                });
+
+            modelBuilder.Entity("Joelitaire.Modules.Race.Friendship", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("Accepted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.HasIndex("SenderId");
+
+                    b.ToTable("Friendships", (string)null);
+                });
+
+            modelBuilder.Entity("Joelitaire.Modules.Race.GameInvite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("SenderSeen")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId", "ExpiresAt");
+
+                    b.HasIndex("SenderId", "ExpiresAt");
+
+                    b.ToTable("GameInvites", (string)null);
+                });
+
             modelBuilder.Entity("Joelitaire.Modules.Race.RaceCommandReceipt", b =>
                 {
                     b.Property<Guid>("MatchId")
@@ -242,6 +409,20 @@ namespace Joelitaire.Modules.Race.Migrations
                         .IsUnique();
 
                     b.ToTable("RankedRaceQueue", (string)null);
+                });
+
+            modelBuilder.Entity("Joelitaire.Modules.Race.SocialPresence", b =>
+                {
+                    b.Property<string>("PlayerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("LastSeen")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("PlayerId");
+
+                    b.ToTable("SocialPresence", (string)null);
                 });
 #pragma warning restore 612, 618
         }

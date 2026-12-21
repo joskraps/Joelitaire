@@ -15,6 +15,6 @@ internal static class ReadAchievementsEndpoint
         var soloBadges = await solo.ReadAsync(owner, cancellation);
         var raceBadges = await race.ReadAsync(owner, cancellation);
         return [.. soloBadges, .. raceBadges.Select(badge => new SoloBadgeView(
-            badge.Id, badge.Name, badge.Rule, 1, badge.EarnedGameId.HasValue ? 1 : 0, badge.EarnedGameId, badge.EarnedAt))];
+            badge.Id, badge.Name, badge.Rule, badge.Goal, badge.Progress ?? (badge.EarnedGameId.HasValue ? 1 : 0), badge.EarnedGameId, badge.EarnedAt))];
     }
 }

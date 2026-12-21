@@ -73,6 +73,15 @@ public sealed class KlondikeBoard
         return true;
     }
 
+    public bool Flip(PileAddress? address)
+    {
+        if (address is not { Pile: "tableau", Index: >= 0 and < 7 }) return false;
+        var pile = Tableau[address.Index!.Value];
+        if (pile.Count == 0 || pile[^1].FaceUp) return false;
+        pile[^1] = pile[^1] with { FaceUp = true };
+        return true;
+    }
+
     public bool CanMove(PileAddress? from, PileAddress? to, int count)
     {
         var source = FindPile(from?.Pile, from?.Index);

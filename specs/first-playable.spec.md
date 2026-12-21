@@ -1,6 +1,6 @@
 # First playable milestone
 
-Single Player implements server-side Klondike. Private two-player co-op is deferred and will reuse those rules. Player Exhibition is a separate preview with independent boards.
+Single Player implements server-side Klondike. Private two-player co-op reuses those rules in its [playable preview](private-coop.spec.md). Player Exhibition is a separate preview with independent boards.
 
 ## Single Player
 
@@ -10,7 +10,7 @@ Single Player implements server-side Klondike. Private two-player co-op is defer
 
 ## Signed-in home
 
-Players can open solo play, see planned multiplayer modes, and view game history from [Home](player-home.spec.md). Co-op implementation is on hold while these solo features are being added.
+Players can open solo play, see planned multiplayer modes, and view game history from [Home](player-home.spec.md). Private co-op can be previewed when enabled.
 
 ## Solo API implementation
 
@@ -45,4 +45,4 @@ Drag a face-up card or stack to a tableau column or foundation. A shadowed previ
 
 ## Playtest acceptance
 
-A player can sign in, play solo, and undo a move. Google sign-in is available when configured. When private co-op is implemented, verify that two signed-in players can join a private room by code, start a match, alternate legal actions on the same board, reconnect to their seats, and see the recorded outcome in their profiles.
+A player can sign in, play solo, and undo a move. Google sign-in is available when configured. For private co-op, verify that two signed-in players can join a private room by code, start a match, alternate legal actions on the same board, reconnect to their seats, and see the recorded outcome in their profiles.

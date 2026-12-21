@@ -11,6 +11,7 @@
 - Compute the raw score from the mode's card points, stock penalties, and any applicable time bonus. Keep the raw score and undo snapshots for game calculations. Apply the score bounds to the reported base score so reaching a bound does not change the effect of a later move or Undo.
 - Bound the base score to −999 through +999 inclusive. Add 2,000 points once for a completed board. An unfinished run has a final score from −999 through +999. A completed run has a final score from 1,001 through 2,999.
 - Verify both boundaries, an unfinished run at +999, a completed run with a base score of −999, and a retry of the final move. Confirm that the weakest possible completed run outscores the strongest possible unfinished run.
+- In shared-board competition, both players receive the completion bonus because they share the same board. Apply the score bounds per player and compare their final scores when play settles. See the [competition scoring rules](shared-board-competition.spec.md).
 
 ## Scoring cutover
 

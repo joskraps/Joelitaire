@@ -15,6 +15,14 @@ const flag = <path d="M16 30V11l15 2 3 6-18-2m0-6 8 1v6m7-5v5" />
 const ranked = <path d="m13 27 5-8 6 3 6-3 5 8Zm3-14 3-3m10 0 3 3" />
 
 const designs: Record<string, ReactNode> = {
+  'competition-first-win': emblem('#95482e', <path d="m12 31 10-12 8 5 7-12m-8 0h8v8" />),
+  'competition-finish': emblem('#265f63', <><path d="M13 17h22v17H13Zm0-5h22M20 17v17m8-17v17" /><path d="m17 27 5 5 9-10" /></>),
+  'competition-tactical': emblem('#7a5527', <path d="M12 34h24M16 30V18l8-7 8 7v12M24 18v8m-6-4h12" />),
+  'competition-five-wins': emblem('#684f91', <><path d="m11 15 4 6 6-7 3 5 4-5 5 7 4-6-3 16H14Z" /><text x="24" y="30" fontSize="11" textAnchor="middle" fill="#fff8e8" stroke="none">5</text></>),
+  'coop-first-win': emblem('#23645c', <><circle cx="19" cy="23" r="9" /><circle cx="29" cy="23" r="9" /></>),
+  'coop-five-wins': emblem('#7c4f88', <><path d="M10 15h28M10 33h28" /><text x="24" y="30" fontSize="19" textAnchor="middle" fill="#fff8e8" stroke="none">5</text></>),
+  'coop-repeat-partner': emblem('#9a512e', <path d="M12 20h24l-6-6m6 6-6 6M36 29H12l6 6m-6-6 6-6" />),
+  'coop-three-partners': emblem('#315d89', <><circle cx="24" cy="14" r="4" /><circle cx="14" cy="29" r="4" /><circle cx="34" cy="29" r="4" /><path d="m22 18-6 7m10-7 6 7M18 29h12" /></>),
   'first-challenge': emblem('#3d6a53', <path d="m24 9 3 9 10 1-8 6 3 10-8-6-8 6 3-10-8-6 10-1Z" />),
   'foundation-builder': emblem('#8b4628', <><rect x="14" y="16" width="20" height="18" rx="2" /><path d="M17 12h14m-13 10h12m-12 5h12" /></>),
   'one-pass': emblem('#345990', <path d="M12 24h23m-9-9 9 9-9 9m-11-17v16" />),

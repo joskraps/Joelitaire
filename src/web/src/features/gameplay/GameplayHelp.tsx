@@ -1,8 +1,8 @@
 import { useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 
-export function GameplayHelp({ race = false, challenge }: {
-  race?: boolean; challenge?: { rule: string; allowRecycle: boolean } | null
+export function GameplayHelp({ race = false, challenge, coop = false, competitive = false }: {
+  race?: boolean; challenge?: { rule: string; allowRecycle: boolean } | null; coop?: boolean; competitive?: boolean
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -34,8 +34,11 @@ export function GameplayHelp({ race = false, challenge }: {
             <ul className="grid list-disc gap-1 ps-5">
               <li>Build tableau columns in descending rank and alternate red and black. Only a king or a stack led by a king can fill an empty column.</li>
               <li>Build each foundation from ace to king in the same suit. Only the top waste card can be played.</li>
-              <li>{challenge?.rule ?? (race ? 'The first player to complete the foundations wins. If neither completes, final scores decide.' : 'Complete all four foundations to win.')}</li>
-              {!challenge && <li>{race ? 'The first legal card move or stock action starts the shared clock.' : 'If you enabled a timer, the first legal card move or stock action starts it.'} The clock keeps running while Help is open.</li>}
+              <li>{competitive ? 'Alternate moves, draws, flips, recycles or passes. The higher score wins when the board is completed or play stalls.' :
+                coop ? 'Take turns on one board. Move, draw, recycle, flip an exposed face-down card, or pass. Complete all four foundations together.' :
+                challenge?.rule ?? (race ? 'The first player to complete the foundations wins. If neither completes, final scores decide.' : 'Complete all four foundations to win.')}</li>
+              {!challenge && !coop && <li>{race ? 'The first legal card move or stock action starts the shared clock.' : 'If you enabled a timer, the first legal card move or stock action starts it.'} The clock keeps running while Help is open.</li>}
+              {competitive && <li>First foundation placement +10, reveal +5, first waste-to-tableau placement +5. Foundation retreat −10 and recycle −20. Two consecutive passes or two recycles without scoring end the game.</li>}
             </ul>
           </section>
         </div>

@@ -31,6 +31,8 @@ internal static class AppHostConfiguration
             : builder.AddProject<Projects.Joelitaire_Api>("api");
         api
             .WithEnvironment("GameModes__RankedRace", browserTests ? "true" : builder.Configuration["GameModes:RankedRace"] ?? "false")
+            .WithEnvironment("GameModes__PrivateCoop", browserTests ? "true" : builder.Configuration["GameModes:PrivateCoop"] ?? "false")
+            .WithEnvironment("GameModes__SharedBoardCompetition", browserTests ? "true" : builder.Configuration["GameModes:SharedBoardCompetition"] ?? "false")
             .WithEnvironment("GameModes__DailySolo", browserTests ? "true" : builder.Configuration["GameModes:DailySolo"] ?? "false")
             .WithEnvironment("GameModes__WeeklySolo", browserTests ? "true" : builder.Configuration["GameModes:WeeklySolo"] ?? "false")
             .WithEnvironment("GameModes__SameDealRace", browserTests ? "true" : builder.Configuration["GameModes:SameDealRace"] ?? "false")

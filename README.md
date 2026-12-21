@@ -1,6 +1,6 @@
 # Joelitaire
 
-Joelitaire is a Klondike Solitaire game with Single Player, configurable scoring and timers, saved deals, game history, and rotating [Solo Challenges](specs/solo-challenges.spec.md). Optional previews add Bot and Player Exhibition, Daily and Weekly Solo ladders, and Ranked Race. Open **Your stats** from the account dropdown to see your results and ranked solo scores and ranks. The account dropdown also opens **Achievements**, where players can see private [badges and placement awards](specs/achievements.spec.md) for Solo and race modes. A compact preview of earned badges and medals appears on the left of the bottom status bar. The server owns each board, validates moves, and records results. The [game specs](specs/) describe the rules and release status.
+Joelitaire is a Klondike Solitaire game with Single Player, configurable scoring and timers, saved deals, game history, and rotating [Solo Challenges](specs/solo-challenges.spec.md). Optional previews add [private co-op](specs/private-coop.spec.md), [shared-board competition](specs/shared-board-competition.spec.md), Bot and Player Exhibition, Daily and Weekly Solo ladders, and Ranked Race. Open **Your stats** from the account dropdown to see your results and ranked solo scores and ranks. The account dropdown opens [Friends](specs/friends.spec.md) for friend requests, online status and direct multiplayer invitations. It also opens **Achievements**, where players can see private [badges and placement awards](specs/achievements.spec.md) for Solo and race modes. A compact preview of earned badges and medals appears on the left of the bottom status bar. The server owns each board, validates moves, and records results. The [game specs](specs/) describe the rules and release status.
 
 Gameplay clocks start on the first legal card move or stock action. In [two-player races](specs/multiplayer-modes.spec.md#player-exhibition-rules), either player can start the shared clock.
 
@@ -64,7 +64,7 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 
 | Setting | Where to set it | Purpose |
 |---|---|---|
-| `GameModes:DailySolo`, `GameModes:WeeklySolo`, `GameModes:RankedRace`, `GameModes:SameDealRace` | AppHost for local Aspire, API for a standalone deployment | These previews default to off. Same-Deal Race enables both Exhibition modes locally. A standalone API also needs `RaceLobbyPreview=true` to release the Exhibition routes. |
+| `GameModes:PrivateCoop`, `GameModes:SharedBoardCompetition`, `GameModes:DailySolo`, `GameModes:WeeklySolo`, `GameModes:RankedRace`, `GameModes:SameDealRace` | AppHost for local Aspire, API for a standalone deployment | These previews default to off. Same-Deal Race enables both Exhibition modes locally. A standalone API also needs `RaceLobbyPreview=true` to release the Exhibition routes. |
 | `GameModes:Solo` | API | Regular Single Player is enabled by default. The API checks availability on game routes. |
 | `Storage:SqlVolume` | AppHost | Select the Docker volume for SQL Server. |
 | `ConnectionStrings:joelitaire`, `ConnectionStrings:cache` | API | SQL Server and Redis connections. Aspire supplies both locally. |

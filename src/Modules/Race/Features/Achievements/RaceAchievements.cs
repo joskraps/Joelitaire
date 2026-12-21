@@ -44,10 +44,11 @@ public sealed class RaceAchievements(RaceDb db)
             SELECT [BadgeId], [Id], [CompletedAt] FROM [Qualified] WHERE [Position] = 1
             """).ToDictionaryAsync(row => row.BadgeId, ct);
 
-        return Catalog.Select(badge =>
+        var raceBadges = Catalog.Select(badge =>
         {
             var award = earned.GetValueOrDefault(badge.Id);
             return new RaceBadgeView(badge.Id, badge.Name, badge.Rule, award?.Id, award?.CompletedAt);
         }).ToArray();
+        return [.. raceBadges, .. await CoopAchievements.ReadAsync(db, owner, ct), .. await CompetitionAchievements.ReadAsync(db, owner, ct)];
     }
 }

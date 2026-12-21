@@ -105,15 +105,21 @@ export function PlayerHome({ accountId, modes, retryModes }: {
               )}
               <GameCard title="Private co-op">
                 <p>Take turns on a shared board.{modes && ' ' + status(modes.privateCoop) + '.'}</p>
-                <Button disabled>Create private room</Button>
+                {modes?.privateCoop.playable
+                  ? <Button asChild><a href="#coop">Private co-op rooms</a></Button>
+                  : <Button disabled>Create private room</Button>}
               </GameCard>
-              <div className="grid gap-1 text-sm text-muted-foreground">
+              {modes?.sharedBoardCompetition.playable && <GameCard title="Shared-board competition">
+                <p>Take turns on one board and compete for points.</p>
+                <Button asChild><a href="#competition">Competition rooms</a></Button>
+              </GameCard>}
+              {(!modes?.sharedBoardCompetition.playable || !modes?.sameDealRace.playable) && <div className="grid gap-1 text-sm text-muted-foreground">
                 <h5 className="font-semibold">Future modes</h5>
                 <ul>
-                  <li>Shared-board competition{modes && ' · ' + status(modes.sharedBoardCompetition)}</li>
+                  {!modes?.sharedBoardCompetition.playable && <li>Shared-board competition{modes && ' · ' + status(modes.sharedBoardCompetition)}</li>}
                   {!modes?.sameDealRace.playable && <li>Same-deal race{modes && ' · ' + status(modes.sameDealRace)}</li>}
                 </ul>
-              </div>
+              </div>}
             </GameGroup>
             <GameGroup id="multiplayer-ranked" title="Ranked">
               {modes?.rankedRace?.playable ? (

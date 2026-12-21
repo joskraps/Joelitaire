@@ -52,6 +52,33 @@ export function PlayerStats({ accountId }: { accountId: string }) {
               </Card>
             )
           })}
+          {currentData.privateCoop && <Card asChild>
+            <article aria-label="Private co-op">
+              <h2 className="font-semibold">Private co-op</h2>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
+                {[
+                  ['Finished', currentData.privateCoop.finished], ['Wins', currentData.privateCoop.wins],
+                  ['Losses', currentData.privateCoop.losses], ['Abandoned', currentData.privateCoop.abandoned],
+                  ['Win rate', currentData.privateCoop.winRate === null ? '—' : percentage.format(currentData.privateCoop.winRate)],
+                ].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="text-lg font-semibold">{value}</dd></div>)}
+              </dl>
+            </article>
+          </Card>}
+          {currentData.sharedBoardCompetition && <Card asChild>
+            <article aria-label="Shared-board competition">
+              <h2 className="font-semibold">Shared-board competition</h2>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
+                {[
+                  ['Finished', currentData.sharedBoardCompetition.finished], ['Wins', currentData.sharedBoardCompetition.wins],
+                  ['Losses', currentData.sharedBoardCompetition.losses], ['Draws', currentData.sharedBoardCompetition.draws],
+                  ['Abandoned', currentData.sharedBoardCompetition.abandoned],
+                  ['Win rate', currentData.sharedBoardCompetition.winRate === null ? '—' : percentage.format(currentData.sharedBoardCompetition.winRate)],
+                ].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="text-lg font-semibold">{value}</dd></div>)}
+              </dl>
+            </article>
+          </Card>}
           {currentData.rankedSolo && <>
             <RankedSoloStats name="Daily Solo" period="Today’s" summary={currentData.rankedSolo.daily} />
             <RankedSoloStats name="Weekly Solo" period="This week’s" summary={currentData.rankedSolo.weekly} />

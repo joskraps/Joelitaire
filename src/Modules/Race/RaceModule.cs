@@ -13,6 +13,9 @@ public sealed class RaceModule : IWebModule
         builder.Services.AddScoped(services => new RaceResultsReader(services.GetRequiredService<RaceDb>()));
         builder.Services.AddScoped<RaceAchievements>();
         builder.Services.AddScoped<RacePlacementAwards>();
+        builder.Services.AddScoped<CoopStore>();
+        builder.Services.AddScoped<SocialStore>();
+        builder.Services.AddHostedService<CoopWorker>();
         builder.Services.AddMemoryCache();
         builder.Services.AddScoped<RankedMatchmaking>();
         builder.Services.AddHostedService<RankedQueueWorker>();
@@ -30,6 +33,8 @@ public sealed class RaceModule : IWebModule
         app.MapBotMatches();
         app.MapBotResults();
         app.MapPlayerResults();
+        app.MapPrivateCoop();
+        app.MapSocial();
     }
 
     public static void AddPersistence(IServiceCollection services, IConfiguration configuration) =>

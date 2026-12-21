@@ -18,6 +18,6 @@ public sealed class GameModeAvailability(IOptionsMonitor<GameModeOptions> option
             GameMode.SameDealRace => flags.SameDealRace,
             _ => false
         };
-        return new GameModeView(enabled, mode is GameMode.Solo or GameMode.WeeklySolo or GameMode.DailySolo or GameMode.RankedRace || (mode == GameMode.SameDealRace && configuration.GetValue<bool>("RaceLobbyPreview")));
+        return new GameModeView(enabled, mode is GameMode.Solo or GameMode.PrivateCoop or GameMode.SharedBoardCompetition or GameMode.WeeklySolo or GameMode.DailySolo or GameMode.RankedRace || (mode == GameMode.SameDealRace && configuration.GetValue<bool>("RaceLobbyPreview")));
     }
 }

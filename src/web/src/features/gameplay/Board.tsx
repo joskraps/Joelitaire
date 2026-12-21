@@ -50,8 +50,8 @@ function cardName(card: Card) {
   return `${ranks[card.rank]} of ${card.suit}`
 }
 
-export function Board({ game, version, disabled, onAction, allowRecycle = true }: {
-  game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void; allowRecycle?: boolean
+export function Board({ game, version, disabled, onAction, allowRecycle = true, manualFlip = false }: {
+  game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void; allowRecycle?: boolean; manualFlip?: boolean
 }) {
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
@@ -179,7 +179,10 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true }
                   <div className={top ? 'last' : card ? 'overlap' : 'overlap covered'} key={card ? cardName(card) : `hidden-${index}`}>
                     {card
                       ? cardButton({ pile: 'tableau', index: column }, card, cards.length - index, `${cardName(card)}, column ${column + 1}`)
-                      : <div className="card back" aria-label="Face-down card" role="img" />}
+                      : manualFlip && top
+                        ? <button className="card back" disabled={disabled} aria-label={`Flip card in column ${column + 1}`}
+                          onClick={event => submit({ action: 'flip', from: { pile: 'tableau', index: column } }, event.detail === 0)}>Flip</button>
+                        : <div className="card back" aria-label="Face-down card" role="img" />}
                   </div>
                 )
               })}

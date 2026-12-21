@@ -14,4 +14,5 @@ export type BoardState = {
 
 export type Action =
   | { action: 'draw' | 'recycle' | 'undo' | 'concede' }
+  | { action: 'flip'; from: { pile: 'tableau'; index: number } }
   | { action: 'move'; from: Pile; to: Pile; count: number }

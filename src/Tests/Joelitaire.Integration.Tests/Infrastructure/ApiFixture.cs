@@ -47,6 +47,8 @@ public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifet
             ["GameModes:SameDealRace"] = "true",
             ["RaceLobbyPreview"] = "true",
             ["GameModes:RankedRace"] = "true",
+            ["GameModes:PrivateCoop"] = "true",
+            ["GameModes:SharedBoardCompetition"] = "true",
             ["GameModes:DailySolo"] = "true",
             ["GameModes:WeeklySolo"] = "true",
             ["Web:AllowedOrigins:0"] = "https://joelitaire.test",

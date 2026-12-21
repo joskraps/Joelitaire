@@ -48,10 +48,12 @@ export const test = base.extend<{ savedBoard: { afterDraw?: BoardSnapshot }; rac
 export async function registerPlayer(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Create account' }).click()
-  await page.getByLabel('Username').fill('e2e-' + randomUUID())
+  const username = 'e2e-' + randomUUID()
+  await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill('E2e!' + randomUUID())
   await page.getByRole('button', { name: 'Register', exact: true }).click()
   await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  return username
 }
 
 export async function goHome(page: Page) {

@@ -39,8 +39,14 @@ Use the first qualifying result per account and badge. Historical results count.
 
 See [Rotating Solo challenges](solo-challenges.spec.md#challenge-badges) for first clears, goal badges, and distinct challenge milestones.
 
+## Private co-op badges
+
+See [Private co-op](private-coop.spec.md) for cooperative wins, repeat partners, and distinct-partner milestones.
+
 ## Final leaderboard placements
 
 Award gold for official rank 1, silver for rank 2, and bronze for rank 3 on each Daily Solo, Weekly Solo, and Ranked Race leaderboard. Use the published rank, including ties and skipped ranks. A period qualifies after its UTC reset once every run or match assigned to it has settled or been voided. An active run with no started countdown remains eligible to finish and keeps its period provisional. Exhibition races have no placement medals.
 
 Show placement awards in a separate section near the top of Achievements, newest period first, and label dates in UTC. Derive each award from settled server standings. Each account can see at most one award per ladder and period. A provisional ranking never appears as an award. Opening Achievements refreshes the standings-based awards, and race settlement refreshes the preview. Verify historical medals, rank ties and skipped ranks, Daily time and Ranked Race win tiebreakers, a period pending settlement after reset, and account isolation.
+
+See [Shared-board competition](shared-board-competition.spec.md) for its four competitive badges.
