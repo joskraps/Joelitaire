@@ -51,6 +51,7 @@ export function SignIn() {
           }}>{registering ? 'Back to sign in' : 'Create account'}</Button>
         </div>
       </form>
+      {!registering && <Button asChild><a href="#forgot-password">Forgot password?</a></Button>}
       <GoogleSignInButton />
       {message && <p role="alert">{message}</p>}
     </section>

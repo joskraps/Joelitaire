@@ -31,6 +31,19 @@ public sealed class AppHostConfigurationTests
     }
 
     [Fact]
+    public void Password_recovery_browser_profile_exposes_an_isolated_mail_inbox()
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration["BrowserTests:Enabled"] = "true";
+        builder.Configuration["BrowserTests:PasswordRecovery"] = "true";
+        AppHostConfiguration.Configure(builder, files.DirectoryPath);
+
+        var mail = builder.Resources.Single(resource => resource.Name == "mail");
+        Assert.Contains(mail.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Name == "inbox" && endpoint.Port == 18026);
+    }
+
+    [Fact]
     public void Local_start_requires_a_certificate_and_key()
     {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

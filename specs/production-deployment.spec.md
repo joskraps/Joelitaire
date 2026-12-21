@@ -1,6 +1,6 @@
 # Production deployment
 
-Use three Linux container images (web, API, DbMigrator) built from the repository root. Publish immutable release tags or digests to a configurable registry. Aspire remains the local development entry point.
+Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the three Linux container image builds (web, API, DbMigrator) in `deploy/docker/` from the repository root. Publish immutable release tags or digests to a configurable registry. Aspire remains the local development entry point. Build, test, publish and deploy releases manually until CI/CD is resumed.
 
 Deploy with the Helm chart under deploy/helm/joelitaire. An existing Kubernetes cluster supplies an ingress controller, TLS secret, SQL Server, Redis, runtime and migration Secrets, and a persistent volume claim for the API's Data Protection keys. No cloud-specific resource or storage class is required.
 
@@ -12,7 +12,7 @@ Deploy with the Helm chart under deploy/helm/joelitaire. An existing Kubernetes 
 
 ## Verification
 
-Build all three images. Lint and template the chart with example values. Check separate credentials, required TLS and secret references, single API replica, ingress paths and hook ordering. Deploy to a disposable Kubernetes namespace with real dependencies, verify application sign-in and a saved game, restart the API and resume the game, and verify a deliberate migration failure blocks the release. Verify email confirmation through a pod restart and live multiplayer events through the selected ingress before public rollout. Rehearse a backup restore and an application rollback against a compatible database.
+Build all three images. Lint and template the chart with example values. Check separate credentials, required TLS and secret references, single API replica, ingress paths and hook ordering. Deploy to a disposable Kubernetes namespace with real dependencies, verify application sign-in and a saved game, restart the API and resume the game, and verify a deliberate migration failure blocks the release. Verify email confirmation and password reset links through a pod restart and live multiplayer events through the selected ingress before public rollout. Rehearse a backup restore and an application rollback against a compatible database.
 
 ## Initial implementation verification
 

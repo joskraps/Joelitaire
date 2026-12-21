@@ -73,6 +73,7 @@ internal static class GoogleLoginEndpoints
             if (existing is null && !await GoogleAccountLink.AddAsync(users, user, subject))
                 return Results.Conflict("Could not link Google. Your profile may already have a Google account linked.");
 
+            session.Refresh(context, user.Id, user.SecurityStamp!);
             await context.SignOutAsync(GoogleLoginSettings.TemporaryScheme);
             return Results.Ok(new { status = "linked" });
         }
@@ -119,7 +120,7 @@ internal static class GoogleLoginEndpoints
             return Results.BadRequest("Could not sign in to this account.");
 
         await context.SignOutAsync(GoogleLoginSettings.TemporaryScheme);
-        session.Start(context, existing.Id);
+        session.Start(context, existing.Id, existing.SecurityStamp!);
         return Results.Ok(new { status = "signedIn" });
     }
 
@@ -152,7 +153,7 @@ internal static class GoogleLoginEndpoints
             return Results.Conflict("Could not link Google. One of these accounts may already be linked.");
 
         await context.SignOutAsync(GoogleLoginSettings.TemporaryScheme);
-        session.Start(context, user.Id);
+        session.Start(context, user.Id, user.SecurityStamp!);
         return Results.Ok(new { status = "signedIn" });
     }
 

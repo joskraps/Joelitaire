@@ -9,6 +9,7 @@ public static class AccountEndpoints
         var routes = app.MapGroup("/api/account").WithTags("Account");
         routes.MapGoogleLogin();
         routes.MapAccountEmail();
+        routes.MapPasswordRecovery();
         routes.MapPost("/register", RegisterEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
         routes.MapPost("/login", LoginEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
         routes.MapPost("/logout", LogoutEndpoint.Handle);

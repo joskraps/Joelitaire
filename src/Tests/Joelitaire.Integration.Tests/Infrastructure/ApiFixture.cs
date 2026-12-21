@@ -7,6 +7,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Xunit;
 
 namespace Joelitaire.Integration.Tests;
@@ -39,6 +40,7 @@ public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifet
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.ConfigureServices(services => services.AddTransient<IStartupFilter, TestClientAddressFilter>());
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:joelitaire"] = connection.ConnectionString,
@@ -55,6 +57,22 @@ public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifet
         }));
     }
 
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        // The minimal host reads the database configuration before test overrides are applied.
+        const string key = "ConnectionStrings__joelitaire";
+        var previous = Environment.GetEnvironmentVariable(key);
+        try
+        {
+            Environment.SetEnvironmentVariable(key, connection.ConnectionString);
+            return base.CreateHost(builder);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(key, previous);
+        }
+    }
+
     public HttpClient CreatePlayerClient()
     {
         var client = CreateClient(new WebApplicationFactoryClientOptions
@@ -63,6 +81,7 @@ public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifet
             AllowAutoRedirect = false,
         });
         client.DefaultRequestHeaders.Add("X-Joelitaire-Request", "1");
+        TestClientAddressFilter.Assign(client);
         return client;
     }
 

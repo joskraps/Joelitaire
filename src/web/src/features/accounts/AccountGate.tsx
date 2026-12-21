@@ -8,6 +8,7 @@ import { AccountProfile } from './settings/AccountProfile'
 import { ConfirmEmail } from './settings/ConfirmEmail'
 import { GoogleSignInResult } from './google/GoogleSignIn'
 import { SignIn } from './sign-in/SignIn'
+import { PasswordRecovery } from './password-recovery/PasswordRecovery'
 
 export function AccountGate({ children }: { children: (accountId: string, account: Account) => ReactNode }) {
   const { pathname, search } = useLocation()
@@ -15,6 +16,8 @@ export function AccountGate({ children }: { children: (accountId: string, accoun
   const { data: account, isFetching, isError, refetch } = useGetSessionQuery()
   function renderScreen() {
     if (pathname.startsWith('/google/')) return <GoogleSignInResult key={route} route={route} />
+    if (pathname === '/forgot-password' || pathname === '/reset-password')
+      return <PasswordRecovery key={route} resetting={pathname === '/reset-password'} search={search} />
     if (pathname === '/confirm-email') return <ConfirmEmail key={route} route={route} />
     if (account?.confirmationRequired && !account.emailConfirmed)
       return <AccountProfile account={account} restricted />

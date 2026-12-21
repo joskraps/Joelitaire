@@ -55,6 +55,27 @@ public sealed class AccountProviderTests(ApiFixture fixture)
     }
 
     [SqlServerFact]
+    public async Task A_confirmed_google_only_account_cannot_request_a_password_reset()
+    {
+        var subject = Guid.NewGuid().ToString("N");
+        var email = $"{subject}@example.test";
+        var username = "google_reset_" + subject;
+        using var providers = new AccountTestProviders(fixture, email, requireEmail: true);
+        using var player = providers.CreateClient();
+        await GoogleCallbackAsync(player, subject);
+        await player.PostAsJsonAsync("/api/account/google/complete", new { username }).StatusAsync(HttpStatusCode.OK);
+        var confirmation = providers.Mail.Confirmation(email);
+        await player.PostAsJsonAsync("/api/account/email/confirm", new
+        {
+            user = confirmation["user"].ToString(),
+            token = confirmation["token"].ToString(),
+        }).StatusAsync(HttpStatusCode.NoContent);
+        using var anonymous = providers.CreateClient();
+        await anonymous.PostAsJsonAsync("/api/account/password-recovery/request", new { username }).StatusAsync(HttpStatusCode.NoContent);
+        Assert.False(providers.Mail.HasReset(email));
+    }
+
+    [SqlServerFact]
     public async Task Google_creates_a_new_account_and_recognizes_it_on_the_next_sign_in()
     {
         var subject = Guid.NewGuid().ToString("N");

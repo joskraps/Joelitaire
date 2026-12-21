@@ -21,7 +21,7 @@ internal static class RegisterEndpoint
         if (!result.Succeeded)
             return Results.BadRequest("That username is unavailable or contains unsupported characters.");
 
-        session.Start(context, user.Id);
+        session.Start(context, user.Id, user.SecurityStamp!);
         await sender.SendAsync(user, context.RequestAborted);
         return Results.Ok(await AccountView.ReadAsync(user, users, settings));
     }

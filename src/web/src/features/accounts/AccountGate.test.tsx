@@ -506,3 +506,78 @@ test('reports a failed server latency measurement', async () => {
   await footer.findByText('Unavailable')
   expect(footer.queryByRole('img')).toBeNull()
 })
+
+test('requests password recovery with the normal account header and a generic response', async () => {
+  let requests = 0
+  server.use(http.post('*/api/account/password-recovery/request', async ({ request }) => {
+    expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+    expect(await request.json()).toEqual({ username: account.username })
+    requests++
+    return new HttpResponse(null, { status: requests === 1 ? 429 : 204 })
+  }))
+  view()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('link', { name: 'Forgot password?' }))
+  await screen.findByRole('heading', { name: 'Forgot password' })
+  await user.type(screen.getByLabelText('Username'), account.username)
+  await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+  await screen.findByText(/Too many attempts/)
+  await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+  await screen.findByText(/If your account has a confirmed email/)
+  await user.click(screen.getByRole('link', { name: 'Back to sign in' }))
+  await screen.findByRole('heading', { name: 'Sign in' })
+})
+
+test('rejects a missing reset link and offers a new request', async () => {
+  window.location.hash = '#reset-password?user=player-1'
+  view()
+  await screen.findByRole('alert')
+  expect(screen.queryByLabelText('New password')).toBeNull()
+  await userEvent.setup().click(screen.getByRole('link', { name: 'Request a new link' }))
+  await screen.findByRole('heading', { name: 'Forgot password' })
+})
+
+test('resets using the link token only after matching passwords and returns to sign in', async () => {
+  window.location.hash = '#reset-password?user=player-1&token=example%2Btoken'
+  let requests = 0
+  server.use(http.post('*/api/account/password-recovery/reset', async ({ request }) => {
+    expect(await request.json()).toEqual({ user: 'player-1', token: 'example+token', newPassword: 'new-password-123' })
+    return new HttpResponse(null, { status: ++requests === 1 ? 400 : 204 })
+  }))
+  const user = userEvent.setup()
+  view()
+  await user.type(await screen.findByLabelText('New password', { exact: true }), 'new-password-123')
+  const confirmation = screen.getByLabelText('Confirm new password')
+  await user.type(confirmation, 'other-password-123')
+  await user.click(screen.getByRole('button', { name: 'Reset password' }))
+  await screen.findByText('The new passwords do not match.')
+  expect(requests).toBe(0)
+  await user.clear(confirmation)
+  await user.type(confirmation, 'new-password-123')
+  await user.click(screen.getByRole('button', { name: 'Reset password' }))
+  await screen.findByText(/This link is invalid or expired/)
+  await user.click(screen.getByRole('button', { name: 'Reset password' }))
+  await screen.findByText('Password reset. Sign in with your new password.')
+  await user.click(screen.getByRole('link', { name: 'Back to sign in' }))
+  await screen.findByRole('heading', { name: 'Sign in' })
+})
+
+test.each([404, 503])('shows recovery request failure %s', async status => {
+  server.use(http.post('*/api/account/password-recovery/request', () => new HttpResponse(null, { status })))
+  window.location.hash = '#forgot-password'
+  view()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Username'), account.username)
+  await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+  await screen.findByText(status === 404 ? 'Password recovery is currently unavailable.' : 'Could not complete password recovery. Try again.')
+})
+
+test('allows retry when the password recovery network request fails', async () => {
+  server.use(http.post('*/api/account/password-recovery/request', () => HttpResponse.error()))
+  window.location.hash = '#forgot-password'
+  view()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Username'), account.username)
+  await user.click(screen.getByRole('button', { name: 'Send reset link' }))
+  await screen.findByText('Could not complete password recovery. Try again.')
+})

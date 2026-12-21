@@ -31,7 +31,9 @@ type Race = {
   }
 }
 
-export const test = base.extend<{ savedBoard: { afterDraw?: BoardSnapshot }; race: Race }>({
+type Recovery = { username: string; email: string; oldPassword: string; newPassword: string }
+
+export const test = base.extend<{ savedBoard: { afterDraw?: BoardSnapshot }; race: Race; recovery: Recovery }>({
   savedBoard: async ({}, use) => {
     await use({})
   },
@@ -42,6 +44,15 @@ export const test = base.extend<{ savedBoard: { afterDraw?: BoardSnapshot }; rac
     } finally {
       await guestContext.close()
     }
+  },
+  recovery: async ({}, use) => {
+    const unique = randomUUID()
+    await use({
+      username: 'recovery-' + unique,
+      email: unique + '@example.test',
+      oldPassword: 'Old-password-' + unique,
+      newPassword: 'New-password-' + unique,
+    })
   },
 })
 

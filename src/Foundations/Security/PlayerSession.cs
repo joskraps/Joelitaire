@@ -10,12 +10,23 @@ public sealed class PlayerSession(SymmetricSecurityKey key, IWebHostEnvironment 
     internal const string CookieName = "joelitaire.session";
     internal const string Issuer = "Joelitaire";
 
-    public void Start(HttpContext context, string userId)
+    public const string StampClaim = "joelitaire_stamp";
+
+    public void Start(HttpContext context, string userId, string stamp) =>
+        Write(context, userId, stamp, DateTimeOffset.UtcNow);
+
+    public void Refresh(HttpContext context, string userId, string stamp)
     {
-        var now = DateTimeOffset.UtcNow;
+        var issued = long.Parse(context.User.FindFirstValue(JwtRegisteredClaimNames.Iat)!,
+            System.Globalization.CultureInfo.InvariantCulture);
+        Write(context, userId, stamp, DateTimeOffset.FromUnixTimeSeconds(issued));
+    }
+
+    private void Write(HttpContext context, string userId, string stamp, DateTimeOffset now)
+    {
         var expires = now.UtcDateTime.AddHours(1);
         var token = new JwtSecurityToken(Issuer, Issuer,
-            [new Claim(PlayerClaims.Subject, userId), new Claim(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64)],
+            [new Claim(PlayerClaims.Subject, userId), new Claim(StampClaim, stamp), new Claim(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64)],
             expires: expires, signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
         var options = CookieOptions(context);
         options.Expires = expires;

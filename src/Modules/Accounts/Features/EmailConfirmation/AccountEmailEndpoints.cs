@@ -18,7 +18,7 @@ internal static class AccountEmailEndpoints
 
     private static async Task<IResult> UpdateAsync(EmailInput input, ClaimsPrincipal principal,
         UserManager<IdentityUser> users, EmailConfirmationSettings settings, EmailConfirmationSender sender,
-        CancellationToken ct)
+        CancellationToken ct, PlayerSession session, HttpContext context, AccountSessionConnections connections)
     {
         if (!EmailAddress.TryRead(input.Email, out var address))
             return Results.BadRequest("Enter a valid email address.");
@@ -31,6 +31,11 @@ internal static class AccountEmailEndpoints
         if (changed && !(await users.SetEmailAsync(user, address)).Succeeded)
             return Results.Conflict("Could not save that email address.");
 
+        if (changed)
+        {
+            session.Refresh(context, user.Id, user.SecurityStamp!);
+            connections.Disconnect(user.Id);
+        }
         var sent = changed && await sender.SendAsync(user, ct);
         return Results.Ok(new { account = await AccountView.ReadAsync(user, users, settings), sent });
     }

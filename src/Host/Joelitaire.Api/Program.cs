@@ -17,7 +17,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddMediator(options =>
 {
     options.ServiceLifetime = ServiceLifetime.Scoped;
-    options.Assemblies = [typeof(StatusModule), typeof(ProfileModule), typeof(SoloModule), typeof(RaceModule)];
+    options.Assemblies = [typeof(AccountsModule), typeof(StatusModule), typeof(ProfileModule), typeof(SoloModule), typeof(RaceModule)];
 });
 builder.AddJoelitaireWeb();
 builder.Services.AddJoelitairePersistence(builder.Configuration);

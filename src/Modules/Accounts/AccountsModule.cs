@@ -11,6 +11,8 @@ public sealed class AccountsModule : IWebModule
         AddPersistence(builder.Services, builder.Configuration);
         builder.AddGoogleLogin();
         builder.Services.AddDataProtection();
+        builder.Services.AddAccountSessionValidation();
+        builder.Services.AddSingleton<AccountSessionConnections>();
         builder.Services.AddSingleton(EmailConfirmationSettings.Read(builder.Configuration));
         builder.Services.AddScoped<EmailConfirmationSender>();
         builder.Services.AddIdentityCore<IdentityUser>(options =>
@@ -32,6 +34,7 @@ public sealed class AccountsModule : IWebModule
                 app.Logger.LogWarning("{Provider} sign-in was enabled in configuration but its integration is unavailable.", provider);
         }
 
+        app.UseMiddleware<AccountSessionConnectionsMiddleware>();
         app.UseMiddleware<ConfirmedEmailMiddleware>();
         app.MapAccounts();
     }

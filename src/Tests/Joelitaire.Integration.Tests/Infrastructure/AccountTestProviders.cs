@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using Joelitaire.Foundations.Mailing;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,7 @@ internal sealed class AccountTestProviders : IDisposable
     private readonly Dictionary<string, string?> startup;
     private readonly WebApplicationFactory<Joelitaire.Api.ApiAssembly> factory;
 
-    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false, bool enableGoogle = true, bool enablePendingProviders = false)
+    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false, bool enableGoogle = true, bool enablePendingProviders = false, TimeSpan? tokenLifespan = null)
     {
         backchannel = new HttpClient(new GoogleBackchannel(email));
         startup = new Dictionary<string, string?>
@@ -35,6 +36,8 @@ internal sealed class AccountTestProviders : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IMailService>(Mail);
+                if (tokenLifespan is { } lifespan)
+                    services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = lifespan);
                 services.PostConfigure<GoogleOptions>("Google", options => options.Backchannel = backchannel);
             });
         });
@@ -57,6 +60,7 @@ internal sealed class AccountTestProviders : IDisposable
                 AllowAutoRedirect = false,
             });
             client.DefaultRequestHeaders.Add("X-Joelitaire-Request", "1");
+            TestClientAddressFilter.Assign(client);
             return client;
         }
         finally
@@ -85,10 +89,19 @@ internal sealed class AccountTestProviders : IDisposable
             return Task.CompletedTask;
         }
 
-        internal IReadOnlyDictionary<string, Microsoft.Extensions.Primitives.StringValues> Confirmation(string email)
+        internal bool HasReset(string email) =>
+            delivered.TryGetValue(email, out var message) && message.Subject == "Reset your Joelitaire password";
+
+        internal IReadOnlyDictionary<string, Microsoft.Extensions.Primitives.StringValues> Confirmation(string email) =>
+            ReadLink(email, "#confirm-email");
+
+        internal IReadOnlyDictionary<string, Microsoft.Extensions.Primitives.StringValues> Reset(string email) =>
+            ReadLink(email, "#reset-password");
+
+        private IReadOnlyDictionary<string, Microsoft.Extensions.Primitives.StringValues> ReadLink(string email, string route)
         {
             var content = WebUtility.HtmlDecode(delivered[email].Html);
-            var marker = content.IndexOf("#confirm-email?", StringComparison.Ordinal) + "#confirm-email".Length;
+            var marker = content.IndexOf(route + "?", StringComparison.Ordinal) + route.Length;
             var end = content.IndexOf('"', marker);
             return QueryHelpers.ParseQuery(content[marker..end]);
         }

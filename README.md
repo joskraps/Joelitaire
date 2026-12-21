@@ -74,7 +74,7 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `Auth:SigningKey` | API secret | Base64-encoded key of at least 32 bytes. Production requires a stable key. Set one locally to keep existing sign-ins valid through API restarts. |
 | `Authentication:Google:Enabled`, `Origin`, `ClientId`, `ClientSecret` | API | Google sign-in and account linking. The flag defaults to `true` and Google requires credentials and the exact HTTPS frontend origin. |
 | `Authentication:Apple:Enabled`, `Authentication:Amazon:Enabled` | API | Reserved rollout flags, both `false` by default. Apple and Amazon become available once their integrations ship. |
-| `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation using the public HTTPS frontend origin. |
+| `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation and password recovery using the public HTTPS frontend origin. |
 | `Mail` | API | SMTP host, port, sender, username, password, and STARTTLS. Aspire supplies its Mailpit host and port and disables STARTTLS locally. |
 | `Web:AllowedOrigins`, `Web:TrustedProxies`, `Web:Cultures` | API | Allowed frontend origins, trusted reverse proxies, and supported cultures. The default culture is `en-US`. |
 | `Serilog`, `OpenTelemetryOptions` | API | Log levels and sinks, telemetry enablement, metrics and tracing, meter names, and OTLP exporters. |
@@ -127,7 +127,7 @@ $env:Accounts__EmailConfirmation__Origin = 'https://joelitaire.localhost'
 dotnet run --project src/Host/Joelitaire.AppHost
 ```
 
-Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or change it in Profile. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
+Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or change it in Profile. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
 
 ### Local metrics and logs
 
@@ -200,6 +200,25 @@ npm.cmd --prefix src/Tests/Joelitaire.E2E test
 
 The two race recovery scenarios wait for the real 15-second disconnect detection and 60-second reconnect grace period. The test runner uses the system trust store for HTTPS requests, including the local certificate installed by the setup script. Use `run test:list` to generate and list scenarios without starting a browser. Find results and failure traces under `src/Tests/Joelitaire.E2E/playwright-report`. Stop the E2E AppHost with `Ctrl+C` when finished.
 
+### Password recovery browser test
+
+The standard E2E profile disables email confirmation for gameplay scenarios. To exercise actual confirmation and password reset mail, start the isolated E2E profile with the recovery option in its own terminal.
+
+```powershell
+$env:BrowserTests__PasswordRecovery = 'true'
+dotnet run --project src/Host/Joelitaire.AppHost --launch-profile e2e
+```
+
+This enables email confirmation on `https://localhost:5175` and assigns the disposable Mailpit inbox port `18026`. After the web app is ready, run the recovery-only browser scenario from a second terminal.
+
+```powershell
+$env:JOELITAIRE_E2E_PASSWORD_RECOVERY = 'true'
+npm.cmd --prefix src/Tests/Joelitaire.E2E test
+Remove-Item Env:JOELITAIRE_E2E_PASSWORD_RECOVERY
+```
+
+Stop the isolated AppHost and remove `BrowserTests__PasswordRecovery` from the launch shell before running regular gameplay E2E tests again.
+
 ### Backend coverage
 
 Run `pwsh -File scripts/test-backend-coverage.ps1` with `JOELITAIRE_SQL_TEST_CONNECTION` set to a SQL Server login that can create and drop disposable test databases. The script merges unit and integration reports and enforces **95% line coverage** across handwritten backend modules, foundations, and hosts. Migration files, generated code, and test code are outside that calculation. Add `-ReportOnly` to inspect a coverage run without enforcing the threshold. Open the merged HTML report from the path printed by the script.
@@ -223,13 +242,13 @@ dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
 2. For Google sign-in, register the production origin’s exact `/api/account/google/callback` URL with Google and configure the matching origin, client ID, secret, and `Authentication__Google__Enabled` setting on the API. [Provider setup](#external-sign-in-providers)
 3. For email confirmation, configure `Mail__Host`, `Mail__Port`, and `Mail__From` for your provider. Add `Mail__Username` and `Mail__Password` through secrets if required. `Mail__UseTls=true` uses explicit STARTTLS. Verify delivery and configure any sender-domain DNS records your provider requires.
 4. Persist the ASP.NET Core Data Protection key ring so confirmation links survive deployments. For multiple API replicas, configure shared key storage and a common application name. [ASP.NET Core Data Protection configuration](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
-5. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Changing their email requires confirmation again.
+5. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Verify password recovery and session invalidation on the same HTTPS origin. Changing their email requires confirmation again.
 
 Keep Ranked Race on a single API instance until the deployment has one ordering authority per match. Realtime connections are process-local. [Ranked Race release spec](specs/ranked-race.spec.md#preview-and-release)
 
 ### Docker images and Helm
 
-The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
+The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. Docker builds and Helm manifests are in the repository-root `deploy/` directory. Run the release build, test and deployment commands manually while CI/CD is deferred. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
 
 Build from the repository root with a Linux Docker engine. Replace the registry and tag with the release's immutable registry tag; use the same release for all three images.
 

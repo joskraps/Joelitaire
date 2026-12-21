@@ -10,6 +10,8 @@ internal static class AppHostConfiguration
             throw new InvalidOperationException("Run scripts/setup-local-https.ps1 before starting the app locally.");
 
         var browserTests = bool.TryParse(builder.Configuration["BrowserTests:Enabled"], out var enabled) && enabled;
+        var passwordRecoveryTests = browserTests &&
+            bool.TryParse(builder.Configuration["BrowserTests:PasswordRecovery"], out var recovery) && recovery;
         var volume = builder.Configuration["Storage:SqlVolume"] ?? "joelitaire-sql-data";
         var sql = builder.AddSqlServer("sql");
         if (!browserTests)
@@ -19,7 +21,7 @@ internal static class AppHostConfiguration
 
         var mail = builder.AddContainer("mail", "axllent/mailpit", "v1.27.8")
             .WithEndpoint(name: "smtp", targetPort: 1025)
-            .WithHttpEndpoint(name: "inbox", targetPort: 8025);
+            .WithHttpEndpoint(name: "inbox", targetPort: 8025, port: passwordRecoveryTests ? 18026 : null);
 
         var migrator = builder.AddProject<Projects.Joelitaire_DbMigrator>("db-migrator")
             .WithReference(database)
@@ -58,7 +60,7 @@ internal static class AppHostConfiguration
         {
             api.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
                 .WithEnvironment("GameModes__Solo", "true")
-                .WithEnvironment("Accounts__EmailConfirmation__Origin", "");
+                .WithEnvironment("Accounts__EmailConfirmation__Origin", passwordRecoveryTests ? "https://localhost:5175" : "");
         }
 
         if (builder.ExecutionContext.IsRunMode &&

@@ -19,7 +19,7 @@ internal static class LoginEndpoint
             return Results.Unauthorized();
         }
 
-        session.Start(context, user.Id);
+        session.Start(context, user.Id, user.SecurityStamp!);
         return Results.Ok(await AccountView.ReadAsync(user, users, settings));
     }
 }
