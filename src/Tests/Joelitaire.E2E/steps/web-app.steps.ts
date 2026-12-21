@@ -34,3 +34,12 @@ Then('the app advertises a standalone launch with valid home-screen icons', asyn
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([size, size])
   }
 })
+
+Then('public support and privacy information is available before sign-in', async ({ page }) => {
+  await page.getByRole('link', { name: 'Support', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Support', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Forgot password' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Account information' }).getByRole('link', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Keeping and deleting information' })).toBeVisible()
+})

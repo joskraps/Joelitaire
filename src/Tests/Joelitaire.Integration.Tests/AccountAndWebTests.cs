@@ -1,12 +1,41 @@
 using System.Net;
 using System.Net.Http.Json;
 using Xunit;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 
 namespace Joelitaire.Integration.Tests;
 
 [Collection(ApiCollection.Name)]
 public sealed class AccountAndWebTests(ApiFixture fixture)
 {
+    [SqlServerFact]
+    public async Task Support_is_public_without_configuration()
+    {
+        using var client = fixture.CreatePlayerClient();
+        var contact = await (await client.GetAsync("/api/account/support")).JsonAsync();
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, contact.GetProperty("email").ValueKind);
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, contact.GetProperty("operatorName").ValueKind);
+    }
+
+    [SqlServerFact]
+    public async Task Support_returns_only_configured_public_details()
+    {
+        using var host = fixture.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Support:Email"] = "support@example.test",
+                ["Support:OperatorName"] = "Example Operator",
+                ["Support:PrivateKey"] = "private",
+            })));
+        using var client = host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://joelitaire.test"), AllowAutoRedirect = false });
+        var contact = await (await client.GetAsync("/api/account/support")).JsonAsync();
+        Assert.Equal("support@example.test", contact.GetProperty("email").GetString());
+        Assert.Equal("Example Operator", contact.GetProperty("operatorName").GetString());
+        Assert.Equal(2, contact.EnumerateObject().Count());
+    }
+
     [SqlServerFact]
     public async Task Player_can_register_change_profile_and_password_and_sign_back_in()
     {

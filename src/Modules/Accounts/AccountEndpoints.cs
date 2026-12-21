@@ -7,6 +7,7 @@ public static class AccountEndpoints
     public static void MapAccounts(this WebApplication app)
     {
         var routes = app.MapGroup("/api/account").WithTags("Account");
+        routes.MapGet("/support", ReadSupportEndpoint.Handle).AllowAnonymous();
         routes.MapGoogleLogin();
         routes.MapAccountEmail();
         routes.MapPasswordRecovery();

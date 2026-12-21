@@ -10,11 +10,14 @@ import { GoogleSignInResult } from './google/GoogleSignIn'
 import { SignIn } from './sign-in/SignIn'
 import { PasswordRecovery } from './password-recovery/PasswordRecovery'
 
+import { AccountInformation } from './support/AccountInformation'
+
 export function AccountGate({ children }: { children: (accountId: string, account: Account) => ReactNode }) {
   const { pathname, search } = useLocation()
   const route = '#' + pathname.slice(1) + search
   const { data: account, isFetching, isError, refetch } = useGetSessionQuery()
   function renderScreen() {
+    if (pathname === '/support' || pathname === '/privacy') return <AccountInformation privacy={pathname === '/privacy'} />
     if (pathname.startsWith('/google/')) return <GoogleSignInResult key={route} route={route} />
     if (pathname === '/forgot-password' || pathname === '/reset-password')
       return <PasswordRecovery key={route} resetting={pathname === '/reset-password'} search={search} />
@@ -25,7 +28,7 @@ export function AccountGate({ children }: { children: (accountId: string, accoun
 
     return (
       <main className="page-shell">
-        {isFetching ? <p role="status">Checking your session…</p> : isError ? (
+        {isFetching && account === undefined ? <p role="status">Checking your session…</p> : isError ? (
           <section className="welcome">
             <p role="alert">Could not check your session.</p>
             <div className="actions"><Button onClick={() => void refetch()}>Retry session</Button></div>

@@ -64,3 +64,9 @@ The [account deletion browser scenario](../src/Tests/Joelitaire.E2E/features/acc
 ### Account deletion verification
 
 On December 21, 2026, the SQL Server HTTP suite verified private-data removal, anonymous shared history, ranked queue recovery and standings, Google-only recent sign-in, concurrent deletion, session revocation, and transactional rollback. The backend suite passed 117 tests without skips with 96.43% aggregate line coverage. The frontend suite passed 113 tests with 95.62% line coverage and the production frontend build succeeded. All 21 regular desktop and mobile browser scenarios passed, including account deletion and registration with the released username. The existing SQL Server schema supports deletion without a migration.
+
+## Account support and privacy
+
+See [account support, privacy and retention](account-support.spec.md) for public pages, contact configuration and the production retention policy.
+
+When a known signed-out session refreshes, preserve the sign-in form and entered credentials until authentication changes or the player navigates away.

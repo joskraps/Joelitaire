@@ -1,11 +1,12 @@
 import { emptyProfile } from '../profile/stats/profile.fixture'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { api } from '../../app/api'
 import { createAppStore } from '../../app/store'
 import { AccountGate } from './AccountGate'
 import { PlayerArea } from '../../app/PlayerArea'
@@ -655,4 +656,58 @@ test('keeps the account and saved game available when deletion is unacknowledged
   expect(sessionStorage.getItem('joelitaire.solo.game.player-1')).toBe('saved-game')
   expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy()
   sessionStorage.removeItem('joelitaire.solo.game.player-1')
+})
+
+test('public support and privacy are available without signing in', async () => {
+  server.use(http.get('*/api/account/support', () => HttpResponse.json({ email: 'support@example.test', operatorName: 'Example Operator' })))
+  view()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('link', { name: 'Support' }))
+  expect(await screen.findByRole('heading', { name: 'Support' })).toBeTruthy()
+  expect((await screen.findByRole('link', { name: 'support@example.test' })).getAttribute('href')).toBe('mailto:support@example.test')
+  await user.click(within(screen.getByRole('navigation', { name: 'Account information' })).getByRole('link', { name: 'Privacy' }))
+  expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy()
+  expect(await screen.findByText('Service operator: Example Operator')).toBeTruthy()
+})
+
+test('privacy remains readable when contact information fails', async () => {
+  window.location.hash = '#privacy'
+  server.use(http.get('*/api/account/support', () => new HttpResponse(null, { status: 500 })))
+  view()
+  expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy()
+  expect((await screen.findByRole('alert')).textContent).toContain('Could not load contact information.')
+})
+
+test('restricted accounts can open support from the account menu when contact is unconfigured', async () => {
+  server.use(
+    http.get('*/api/account/session', () => HttpResponse.json({ ...account, confirmationRequired: true, emailConfirmed: false })),
+    http.get('*/api/account/support', () => HttpResponse.json({ email: null, operatorName: null })),
+  )
+  view()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Support' }))
+  expect(await screen.findByRole('heading', { name: 'Support' })).toBeTruthy()
+  expect(await screen.findByText('Support contact has not been configured.')).toBeTruthy()
+})
+
+test('keeps entered sign-in credentials when a known anonymous session is refreshed', async () => {
+  const store = createAppStore()
+  const user = userEvent.setup()
+  render(<Provider store={store}><HashRouter><AccountGate>{id => <p>Game for {id}</p>}</AccountGate></HashRouter></Provider>)
+  const username = await screen.findByLabelText('Username') as HTMLInputElement
+  await user.type(username, account.username)
+  let finishRefresh!: () => void
+  const refreshed = new Promise<void>(resolve => { finishRefresh = resolve })
+  server.use(http.get('*/api/account/session', async () => {
+    await refreshed
+    return new HttpResponse(null, { status: 401 })
+  }))
+  try {
+    act(() => { store.dispatch(api.util.invalidateTags(['Session'])) })
+    expect(screen.getByLabelText('Username')).toBe(username)
+    expect(username.value).toBe(account.username)
+  } finally {
+    await act(async () => { finishRefresh() })
+  }
 })

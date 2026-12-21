@@ -45,6 +45,8 @@ export function AccountMenu({ account }: { account: Account }) {
           <DropdownMenuItem asChild><a href="#achievements">Achievements</a></DropdownMenuItem>
           {(!account.confirmationRequired || account.emailConfirmed) && <DropdownMenuItem asChild><a href="#friends">Friends</a></DropdownMenuItem>}
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild><a href="#support">Support</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="#privacy">Privacy</a></DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void logout()}>Sign out</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

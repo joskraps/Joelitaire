@@ -15,15 +15,16 @@ CI/CD automation is deferred by decision. Keep deployment artifacts in the repos
 
 ## Before opening registration
 
-- [ ] **Public policies and account protection.** Publish privacy and support information and review registration, invitation and matchmaking abuse controls.
+- [x] **Account support and privacy surfaces.** Publish public support and privacy pages, configurable contact, and the retention policy. [Account support and retention](account-support.spec.md)
+- [ ] **Public policy approval and account protection.** Configure and verify the operator and mailbox, approve the notice, enforce provider retention and review registration, invitation and matchmaking abuse controls.
 - [ ] **Staging and manual deployment.** Publish the web app and API under one HTTPS origin. Run DbMigrator before admitting traffic, with separate migration and runtime credentials. Run the existing build, test, and coverage gates manually, perform a staging smoke test, and rehearse rollback and migration recovery. [Deployment instructions](../README.md#production-deployment) · [Database migrations](database-migrations.spec.md)
 - [x] **Password recovery.** Implement email-based password reset with expiring, single-use links and existing-session invalidation. Verify through browser-component tests, the SQL Server HTTP integration suite, and the Mailpit browser scenario. [Player accounts](accounts.spec.md#password-recovery)
 - [x] **Account deletion.** Permanent self-service deletion, identity and private-data cleanup, session invalidation, and anonymized shared results are implemented and verified with the SQL Server, browser-component, and live browser suites. [Player accounts](accounts.spec.md#account-deletion)
-- [ ] **Account support and staging verification.** Verify confirmation, resend, password reset, and configured Google sign-in on the staging origin using the selected email service. Publish a support contact and document the account data retention and backup recovery policy. [Player accounts](accounts.spec.md)
+- [ ] **Account support and staging verification.** Verify confirmation, resend, password reset, and configured Google sign-in on the staging origin using the selected email service. Verify the configured support mailbox and rehearse the independent deletion journal and backup recovery procedure. [Player accounts](accounts.spec.md)
 - [ ] **Backups, alerts, and recovery.** Restore a SQL Server backup into a fresh environment and verify accounts, saved boards, and history. Connect existing telemetry to production dashboards and alerts for API errors, database readiness, and failed background jobs. [API observability](observability.spec.md)
 - [ ] **Mobile and accessibility.** Verify home-screen installation in Safari on iOS and Chrome on Android as described in the [web app spec](web-app.spec.md). Play full games on iOS Safari and Android Chrome. Verify keyboard-only play, visible focus, screen-reader feedback for selections, invalid moves and results, and the existing select-card-then-destination interaction on touch. [Technical guidelines](technical.spec.md)
 
-Proceed with the remaining account and support work. Use staging to verify email delivery, database recovery, and the release process before opening registration.
+The account-facing features and policy are in place. Continue with registration and abuse controls, operational retention and staging verification before opening registration.
 
 ## Rollout after Single Player
 

@@ -18,6 +18,7 @@ export function ApplicationLayout({ account, children }: { account?: Account | n
           </Suspense>}
           <AccountMenu account={account} />
         </div>}
+        {!account && <nav aria-label="Account help" className="flex gap-3 text-sm"><a className="underline" href="#support">Support</a><a className="underline" href="#privacy">Privacy</a></nav>}
       </header>
       <div className="app-content">{children}</div>
       <footer className="flex items-center justify-end border-t border-border bg-card px-[clamp(1rem,3vw,2.5rem)] py-1.5 text-xs text-muted-foreground">

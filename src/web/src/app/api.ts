@@ -3,7 +3,7 @@ import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolk
 
 import { prepareRequestHeaders, requestTimeout } from './request'
 
-const publicEndpoints = new Set(['getSession', 'authenticate', 'getLoginProviders', 'completeGoogleLogin', 'measureServerLatency'])
+const publicEndpoints = new Set(['getSession', 'authenticate', 'getLoginProviders', 'completeGoogleLogin', 'measureServerLatency', 'getSupport'])
 
 const request = fetchBaseQuery({
   baseUrl: '/api/',

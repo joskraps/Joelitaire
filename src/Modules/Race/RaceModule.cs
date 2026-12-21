@@ -16,6 +16,7 @@ public sealed class RaceModule : IWebModule
         builder.Services.AddScoped<RacePlacementAwards>();
         builder.Services.AddScoped<CoopStore>();
         builder.Services.AddScoped<SocialStore>();
+        builder.Services.AddHostedService<SocialRetentionWorker>();
         builder.Services.AddHostedService<CoopWorker>();
         builder.Services.AddMemoryCache();
         builder.Services.AddScoped<RankedMatchmaking>();
