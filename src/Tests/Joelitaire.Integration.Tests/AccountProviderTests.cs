@@ -1,5 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Joelitaire.Foundations.Security;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.WebUtilities;
 using Xunit;
 
@@ -161,6 +166,40 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         }
         await GoogleCallbackAsync(other, subject, link: true);
         await other.PostAsJsonAsync("/api/account/google/complete", new { }).StatusAsync(HttpStatusCode.Conflict);
+    }
+
+    [SqlServerFact]
+    public async Task Google_only_account_can_be_deleted_after_recent_sign_in_and_recreated()
+    {
+        var subject = Guid.NewGuid().ToString("N");
+        var username = "delete_google_" + subject;
+        var signingKey = RandomNumberGenerator.GetBytes(32);
+        using var providers = new AccountTestProviders(fixture, subject + "@example.test", signingKey: Convert.ToBase64String(signingKey));
+        using var player = providers.CreateClient();
+        await GoogleCallbackAsync(player, subject);
+        using var completed = await player.PostAsJsonAsync("/api/account/google/complete", new { username });
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+        var cookie = Assert.Single(completed.Headers.GetValues("Set-Cookie"), value => value.StartsWith("joelitaire.session=", StringComparison.Ordinal));
+        var handler = new JwtSecurityTokenHandler();
+        var current = handler.ReadJwtToken(cookie.Split(';')[0]["joelitaire.session=".Length..]);
+        var oldIssued = DateTimeOffset.UtcNow.AddMinutes(-11).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var oldSession = handler.WriteToken(new JwtSecurityToken(current.Issuer, current.Audiences.Single(),
+            current.Claims.Where(claim => claim.Type is JwtRegisteredClaimNames.Sub or PlayerSession.StampClaim)
+                .Append(new Claim(JwtRegisteredClaimNames.Iat, oldIssued, ClaimValueTypes.Integer64)),
+            expires: DateTime.UtcNow.AddMinutes(40),
+            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(signingKey), SecurityAlgorithms.HmacSha256)));
+        using var stale = providers.CreateClient();
+        stale.DefaultRequestHeaders.Add("Cookie", "joelitaire.session=" + oldSession);
+        await stale.GetAsync("/api/account/session").StatusAsync(HttpStatusCode.OK);
+        await stale.PostAsJsonAsync("/api/account/delete", new { confirmation = "DELETE" }).StatusAsync(HttpStatusCode.Conflict);
+        var account = await (await player.GetAsync("/api/account/session")).JsonAsync();
+        Assert.False(account.GetProperty("hasPassword").GetBoolean());
+        await player.PostAsJsonAsync("/api/account/delete", new { confirmation = "DELETE" }).StatusAsync(HttpStatusCode.NoContent);
+        await player.GetAsync("/api/account/session").StatusAsync(HttpStatusCode.Unauthorized);
+        await GoogleCallbackAsync(player, subject);
+        await player.PostAsJsonAsync("/api/account/google/complete", new { username }).StatusAsync(HttpStatusCode.OK);
+        var replacement = await (await player.GetAsync("/api/account/session")).JsonAsync();
+        Assert.NotEqual(account.GetProperty("id").GetString(), replacement.GetProperty("id").GetString());
     }
 
     private static async Task GoogleCallbackAsync(HttpClient client, string subject, bool link = false)

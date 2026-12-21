@@ -10,6 +10,7 @@ public sealed class RaceModule : IWebModule
     {
         AddPersistence(builder.Services, builder.Configuration);
 
+        builder.Services.AddScoped<IAccountDataDeletion, RaceAccountDeletion>();
         builder.Services.AddScoped(services => new RaceResultsReader(services.GetRequiredService<RaceDb>()));
         builder.Services.AddScoped<RaceAchievements>();
         builder.Services.AddScoped<RacePlacementAwards>();

@@ -8,6 +8,8 @@ Invite an accepted friend to Private Co-op, Player Exhibition, or Shared-board C
 
 The signed-in header shows a compact notification count for new friend requests, incoming game invitations and accepted outgoing invitations until the host opens the room. Realtime updates refresh notifications, and polling recovers missed notifications. Friends can accept, decline, cancel or open an accepted invitation from that page, including on a phone. No messages, email addresses or public presence directory are exposed.
 
+[Account deletion](accounts.spec.md#account-deletion) removes all relationships, invitations and presence for the deleted account. Affected players refresh the updated list after their event streams reconnect.
+
 Verify duplicate or crossed requests, unauthorized changes, removal, invitation expiry and retry, cross-mode and disabled-mode rejection, account isolation, presence expiry, and direct entry into all three private room types.
 
 The [Friends browser scenario](../src/Tests/Joelitaire.E2E/features/friends.feature) verifies search, live notifications, acceptance, online status, a direct competition invitation and shared room links at narrow screen width.

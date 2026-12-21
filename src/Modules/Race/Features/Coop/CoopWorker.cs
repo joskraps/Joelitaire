@@ -1,10 +1,11 @@
+using Joelitaire.Foundations.Core;
 using Joelitaire.Foundations.Web;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class CoopWorker(IServiceScopeFactory scopes, ILogger<CoopWorker> logger) : BackgroundService
+internal sealed class CoopWorker(IServiceScopeFactory scopes, ILogger<CoopWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -13,6 +14,7 @@ internal sealed class CoopWorker(IServiceScopeFactory scopes, ILogger<CoopWorker
         {
             try
             {
+                using var operation = await barrier.EnterAsync(false, stoppingToken);
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<CoopStore>().AdvanceDueAsync(stoppingToken);
             }

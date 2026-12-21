@@ -581,3 +581,78 @@ test('allows retry when the password recovery network request fails', async () =
   await user.click(screen.getByRole('button', { name: 'Send reset link' }))
   await screen.findByText('Could not complete password recovery. Try again.')
 })
+
+test('requires deletion confirmation, handles a rejected password, and clears the deleted account and game', async () => {
+  let deleted = false
+  let requests = 0
+  sessionStorage.setItem('joelitaire.solo.game.player-1', 'saved-deal')
+  server.use(http.post('*/api/account/delete', async ({ request }) => {
+    expect(request.headers.get('X-Joelitaire-Request')).toBe('1')
+    const input = await request.json()
+    expect(input).toMatchObject({ confirmation: 'DELETE', password: 'test-password-123' })
+    requests++
+    if (requests === 1) return new HttpResponse(null, { status: 400 })
+    deleted = true
+    return new HttpResponse(null, { status: 204 })
+  }))
+  signedInHome(() => deleted ? new HttpResponse(null, { status: 401 }) : HttpResponse.json(account))
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  const deleteButton = await screen.findByRole('button', { name: 'Delete account' })
+  await user.click(deleteButton)
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Permanently delete account' }).disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(requests).toBe(0)
+  await user.click(screen.getByRole('button', { name: 'Delete account' }))
+  await user.type(screen.getByLabelText('Password to delete account'), 'test-password-123')
+  await user.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByText('Check your current password and confirmation.')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByRole('heading', { name: 'Sign in' })
+  expect(sessionStorage.getItem('joelitaire.solo.game.player-1')).toBeNull()
+  expect(requests).toBe(2)
+})
+
+test('requires a recent sign-in for Google-only account deletion without requesting a password', async () => {
+  server.use(http.post('*/api/account/delete', async ({ request }) => {
+    expect(await request.json()).toEqual({ confirmation: 'DELETE' })
+    return new HttpResponse(null, { status: 409 })
+  }))
+  signedInHome(() => HttpResponse.json({ ...account, hasPassword: false, googleLinked: true }))
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+  expect(screen.queryByLabelText('Password to delete account')).toBeNull()
+  await user.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByText('Sign out and sign back in before deleting your account.')
+})
+
+test('keeps the account and saved game available when deletion is unacknowledged or rate limited', async () => {
+  sessionStorage.setItem('joelitaire.solo.game.player-1', 'saved-game')
+  let attempt = 0
+  server.use(http.post('*/api/account/delete', () => {
+    attempt++
+    if (attempt === 1) return HttpResponse.error()
+    return new HttpResponse(null, { status: attempt === 2 ? 429 : 503 })
+  }))
+  signedInHome()
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+  await user.click(await screen.findByRole('button', { name: 'Delete account' }))
+  await user.type(screen.getByLabelText('Password to delete account'), 'test-password-123')
+  await user.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByText('Could not delete the account. Try again.')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByText('Too many attempts. Wait a moment and try again.')
+  await user.click(screen.getByRole('button', { name: 'Permanently delete account' }))
+  await screen.findByText('Could not delete the account. Try again.')
+  expect(sessionStorage.getItem('joelitaire.solo.game.player-1')).toBe('saved-game')
+  expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy()
+  sessionStorage.removeItem('joelitaire.solo.game.player-1')
+})

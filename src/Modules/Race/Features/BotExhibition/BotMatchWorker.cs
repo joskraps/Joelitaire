@@ -1,3 +1,4 @@
+using Joelitaire.Foundations.Core;
 using Joelitaire.Foundations.Web;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Joelitaire.Modules.Race;
 
 internal sealed class BotMatchWorker(BotMatchStore matches, RealtimePublisher realtime, GameModeAvailability modes,
-    ILogger<BotMatchWorker> logger) : BackgroundService
+    ILogger<BotMatchWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -16,6 +17,7 @@ internal sealed class BotMatchWorker(BotMatchStore matches, RealtimePublisher re
                 continue;
             try
             {
+                using var operation = await barrier.EnterAsync(false, stoppingToken);
                 foreach (var (owner, view) in await matches.AdvanceAsync(stoppingToken))
                     await realtime.PublishAsync(owner, new(Guid.NewGuid(), "race.bot", view), stoppingToken);
             }

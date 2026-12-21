@@ -1,3 +1,4 @@
+using Joelitaire.Foundations.Core;
 using Joelitaire.Foundations.Web;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Joelitaire.Modules.Race;
 
 internal sealed class RankedQueueWorker(IServiceScopeFactory scopes, GameModeAvailability modes,
-    ILogger<RankedQueueWorker> logger) : BackgroundService
+    ILogger<RankedQueueWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -15,6 +16,7 @@ internal sealed class RankedQueueWorker(IServiceScopeFactory scopes, GameModeAva
             if (!modes.Get(GameMode.RankedRace).Playable) continue;
             try
             {
+                using var operation = await barrier.EnterAsync(false, stoppingToken);
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<RankedMatchmaking>().TickAsync(stoppingToken);
             }

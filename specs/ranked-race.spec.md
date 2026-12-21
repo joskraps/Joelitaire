@@ -25,6 +25,7 @@ The [Ranked Race browser scenario](../src/Tests/Joelitaire.E2E/features/ranked-r
 - Sort by ladder points, then total wins. Players still tied share the same rank and the next rank skips the tied places.
 - Start a new ladder week every Monday at 00:00 UTC. A match contributes to the week in which it started, even when it finishes after reset. The prior week's standings become final once its remaining matches settle. Display the reset in the player's local time.
 - Signed-in players can browse the current ladder and completed weeks. Show rank, display name with username fallback, points, wins, draws, and losses. Show the signed-in player's own standing even when it falls outside the visible page. Game History shows each player's own Ranked matches. Keep account IDs and email addresses private.
+- [Account deletion](accounts.spec.md#account-deletion) removes the deleted player's queue entry, returns a ready-check opponent to their original position, and voids an active match. Completed shared results retain the remaining player's points and history. Exclude the anonymous deleted seat from standings, including settled weeks.
 
 ## Preview and release
 

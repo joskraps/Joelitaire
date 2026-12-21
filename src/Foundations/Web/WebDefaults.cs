@@ -1,9 +1,13 @@
+using Joelitaire.Foundations.Core;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
 namespace Joelitaire.Foundations.Web;
 
 public static class WebDefaults
 {
     public static void AddJoelitaireWeb(this WebApplicationBuilder builder)
     {
+        builder.Services.TryAddSingleton<AccountDeletionBarrier>();
         builder.AddWebObservability();
         builder.Services.AddTransient(typeof(global::Mediator.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         builder.Services.AddHttpContextAccessor();
@@ -37,6 +41,7 @@ public static class WebDefaults
         app.MapWebHealth();
         app.MapWebDocumentation();
         app.UseMiddleware<ApiRequestHeaderMiddleware>();
+        app.UseMiddleware<AccountOperationMiddleware>();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapGameModes();

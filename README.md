@@ -129,6 +129,10 @@ dotnet run --project src/Host/Joelitaire.AppHost
 
 Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or change it in Profile. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
 
+### Account deletion
+
+Open Profile from the account menu and choose Delete account. Confirm by typing DELETE and entering your current password. A Google-only account requires a recent Google sign-in. Successful deletion removes the account and private game data, signs out all existing sessions, and preserves completed shared results anonymously for other players. See the [account deletion spec](specs/accounts.spec.md#account-deletion).
+
 ### Local metrics and logs
 
 Use Aspire for resource console output, structured API logs, traces, and metrics. Prometheus receives API metrics directly over OTLP and Grafana provisions the Joelitaire API dashboard. The local Grafana instance starts with `admin` as both the username and password. Play a game or join a ranked queue to populate the gameplay panels. [API observability spec](specs/observability.spec.md)

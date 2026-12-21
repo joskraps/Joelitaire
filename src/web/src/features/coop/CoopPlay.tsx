@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { api } from '@/app/api'
+import { hasHttpStatus } from '@/app/request'
 import { Board } from '../gameplay/Board'
 import { GameplayHelp } from '../gameplay/GameplayHelp'
 import { useCoopActionMutation, useCoopPresenceMutation, useLazyReadCoopQuery } from './coopApi'
@@ -23,14 +24,21 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
   }, [])
 
   const refresh = useCallback(() => {
-    void read({ id, competitive }).unwrap().then(receive, () => setError('Could not open the room.'))
+    void read({ id, competitive }).unwrap().then(receive, failure => {
+      if (hasHttpStatus(failure, 404)) {
+        setRoom(undefined)
+        setPending(undefined)
+        setLeaving(false)
+      }
+      setError('Could not open the room.')
+    })
   }, [id, competitive, read, receive])
 
   useEffect(() => {
     refresh()
     const contact = () => void presence({ id, competitive }).unwrap().then(receive, () => {})
     const events = new EventSource('/api/realtime/events')
-    events.addEventListener('connected', contact)
+    events.addEventListener('connected', () => { contact(); refresh() })
     events.addEventListener('coop.changed', refresh)
     const interval = window.setInterval(contact, 5000)
     return () => { events.close(); window.clearInterval(interval) }

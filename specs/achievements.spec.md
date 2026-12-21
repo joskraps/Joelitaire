@@ -49,4 +49,6 @@ Award gold for official rank 1, silver for rank 2, and bronze for rank 3 on each
 
 Show placement awards in a separate section near the top of Achievements, newest period first, and label dates in UTC. Derive each award from settled server standings. Each account can see at most one award per ladder and period. A provisional ranking never appears as an award. Opening Achievements refreshes the standings-based awards, and race settlement refreshes the preview. Verify historical medals, rank ties and skipped ranks, Daily time and Ranked Race win tiebreakers, a period pending settlement after reset, and account isolation.
 
+[Account deletion](accounts.spec.md#account-deletion) removes the deleted player's private badges and leaderboard entries. Recalculate placement awards from the remaining standings. Retained anonymous shared results continue to count toward the remaining player's qualifying gameplay badges.
+
 See [Shared-board competition](shared-board-competition.spec.md) for its four competitive badges.

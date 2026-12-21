@@ -23,6 +23,7 @@ test('joins a Player Exhibition room, saves host settings, and receives lobby up
     guestReady: false, drawCount: 1, countdownMinutes: null as number | null, guaranteedSolvable: false,
   }
   let reads = 0
+  let removed = false
   const url = '*/api/race/rooms/' + id
   server.use(
     http.get('*/api/modes', () => HttpResponse.json({
@@ -31,7 +32,7 @@ test('joins a Player Exhibition room, saves host settings, and receives lobby up
     http.post(url + '/join', () => HttpResponse.json(room)),
     http.get(url, () => {
       reads++
-      return HttpResponse.json(room)
+      return removed ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(room)
     }),
     http.get(url + '/connection', () => new HttpResponse(null, { status: 204 })),
     http.post(url + '/connection', () => HttpResponse.json({ id, hostMilliseconds: 35, guestMilliseconds: null })),
@@ -83,6 +84,10 @@ test('joins a Player Exhibition room, saves host settings, and receives lobby up
     const beforeReconnect = reads
     act(() => stream!.dispatchEvent(new Event('connected')))
     await waitFor(() => expect(reads).toBe(beforeReconnect + 1))
+    removed = true
+    act(() => stream!.dispatchEvent(new Event('connected')))
+    await screen.findByText('Could not open this race room.')
+    expect(screen.queryByText('Host ready · Guest ready')).toBeNull()
   } finally {
     cleanup()
     vi.stubGlobal('EventSource', undefined)
@@ -276,6 +281,7 @@ test('enters a started player race and refreshes presence on reconnect and rende
     opponentStatus: 'playing', winner: null, decidedBy: null, game: null,
   }
   let presenceReports = 0
+  let removed = false
   server.use(
     http.get('*/api/modes', () => HttpResponse.json({
       ...modes, sameDealRace: { enabled: true, released: true, playable: true },
@@ -286,7 +292,7 @@ test('enters a started player race and refreshes presence on reconnect and rende
     })),
     http.get(`*/api/race/rooms/${id}/connection`, () => new HttpResponse(null, { status: 204 })),
     http.post(`*/api/race/rooms/${id}/connection`, () => HttpResponse.json({ id, hostMilliseconds: 30, guestMilliseconds: 180 })),
-    http.get(`*/api/race/rooms/${id}/match`, () => HttpResponse.json(match)),
+    http.get(`*/api/race/rooms/${id}/match`, () => removed ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(match)),
     http.post(`*/api/race/rooms/${id}/match/presence`, () => {
       presenceReports++
       return new HttpResponse(null, { status: 204 })
@@ -316,6 +322,10 @@ test('enters a started player race and refreshes presence on reconnect and rende
       deadline: new Date(Date.parse(now) + 65_000).toISOString(), countdownMinutes: 1,
     } }) })))
     expect(await screen.findByText('Time remaining 1:00')).toBeTruthy()
+    removed = true
+    act(() => stream!.dispatchEvent(new Event('connected')))
+    await screen.findByRole('button', { name: 'Retry race' })
+    expect(screen.queryByRole('button', { name: 'Draw from stock' })).toBeNull()
   } finally {
     cleanup()
     vi.stubGlobal('EventSource', undefined)

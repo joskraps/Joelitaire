@@ -29,6 +29,8 @@ The [Daily Solo browser scenario](../src/Tests/Joelitaire.E2E/features/daily-sol
 
 ## Preview and release
 
+Deleting an account removes its Daily and Weekly results and ladder entries from all periods. Recalculate ranks for the remaining players. See [account deletion](accounts.spec.md#account-deletion).
+
 - Give Daily and Weekly separate feature flags, both off by default. Enforce each flag on the server so either ladder can be previewed and released independently. Home uses server-reported availability. Account-scoped history remains readable when a ladder is unavailable.
 - Before releasing either ladder, verify attempt limits across tabs, the shared active-run limit, UTC reset attribution, resume and void handling, and ranking order. For Daily, verify that every eligible player gets the same board for the same UTC day. For Weekly, verify independent deal selection and that only the best score contributes.
 ## Weekly Solo implementation

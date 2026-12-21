@@ -12,6 +12,7 @@ import { AccountEmailForm } from './AccountEmailForm'
 
 import { GoogleSignInButton } from '../google/GoogleSignIn'
 import { changePassword } from './changePassword'
+import { DeleteAccount } from '../delete-account/DeleteAccount'
 
 function DisplayNameForm({ account }: { account: Account }) {
   const [save, { isLoading }] = useUpdateDisplayNameMutation()
@@ -123,6 +124,12 @@ export function AccountProfile({ account, restricted = false }: { account: Accou
           <section aria-labelledby="password-heading">
             <h2 id="password-heading">Password</h2>
             {account.hasPassword === false ? <p>You sign in with Google.</p> : <PasswordForm />}
+          </section>
+        </Card>
+        <Card asChild>
+          <section aria-labelledby="delete-account-heading">
+            <h2 id="delete-account-heading">Delete account</h2>
+            <DeleteAccount account={account} />
           </section>
         </Card>
       </div>

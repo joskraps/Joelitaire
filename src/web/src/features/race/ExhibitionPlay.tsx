@@ -1,4 +1,5 @@
 import { api } from '@/app/api'
+import { hasHttpStatus } from '@/app/request'
 import { useDispatch } from 'react-redux'
 import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -44,7 +45,13 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
     void read({ id, human, ranked }).unwrap().then((snapshot) => {
       setError('')
       receive(snapshot)
-    }, () => setError('Could not open this race.'))
+    }, failure => {
+      if (hasHttpStatus(failure, 404)) {
+        setSnapshot(undefined)
+        setPending(undefined)
+      }
+      setError('Could not open this race.')
+    })
   }, [id, human, ranked, read, receive])
 
   useEffect(() => {

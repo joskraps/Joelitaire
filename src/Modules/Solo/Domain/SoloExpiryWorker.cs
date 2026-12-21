@@ -1,8 +1,9 @@
+using Joelitaire.Foundations.Core;
 using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Solo;
 
-internal sealed class SoloExpiryWorker(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoloExpiryWorker> logger)
+internal sealed class SoloExpiryWorker(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoloExpiryWorker> logger, AccountDeletionBarrier barrier)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -12,6 +13,7 @@ internal sealed class SoloExpiryWorker(IServiceScopeFactory scopes, TimeProvider
         {
             try
             {
+                using var operation = await barrier.EnterAsync(false, stoppingToken);
                 await using var scope = scopes.CreateAsyncScope();
                 var database = scope.ServiceProvider.GetRequiredService<SoloDb>();
                 var now = time.GetUtcNow();

@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { hasHttpStatus } from '@/app/request'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -25,7 +26,10 @@ export function RaceLobby({ roomId }: { roomId?: string }) {
   }, [])
   const refresh = useCallback(() => {
     if (!roomId) return
-    void readRoom(roomId).unwrap().then(receive, () => setError('Could not open this race room.'))
+    void readRoom(roomId).unwrap().then(receive, failure => {
+      if (hasHttpStatus(failure, 404)) setRoom(undefined)
+      setError('Could not open this race room.')
+    })
   }, [roomId, readRoom, receive])
 
   useEffect(refresh, [refresh])

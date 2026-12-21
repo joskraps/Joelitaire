@@ -26,7 +26,7 @@ internal static class RankedStandings
                 SELECT [PlayerId], SUM(CASE WHEN [RankedWinner] = [Seat] THEN 1 ELSE 0 END) AS [Wins],
                     SUM(CASE WHEN [RankedWinner] = 'draw' THEN 1 ELSE 0 END) AS [Draws],
                     SUM(CASE WHEN [RankedWinner] <> [Seat] AND [RankedWinner] <> 'draw' THEN 1 ELSE 0 END) AS [Losses]
-                FROM [Contributions] GROUP BY [PlayerId]
+                FROM [Contributions] WHERE [PlayerId] NOT LIKE 'deleted:%' GROUP BY [PlayerId]
             ), [Rankings] AS (
                 SELECT *, [Wins] * 3 + [Draws] AS [Points],
                     RANK() OVER (ORDER BY [Wins] * 3 + [Draws] DESC, [Wins] DESC) AS [Rank],

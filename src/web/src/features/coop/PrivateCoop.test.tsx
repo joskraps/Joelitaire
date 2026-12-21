@@ -92,6 +92,31 @@ test('validates an invite and resumes rooms from the list', async () => {
   await screen.findByRole('button', { name: 'Retry room' })
 })
 
+test('clears an unavailable room when the realtime stream reconnects after account deletion', async () => {
+  enableCoop()
+  let stream: EventTarget
+  let removed = false
+  vi.stubGlobal('EventSource', class extends EventTarget {
+    constructor() { super(); stream = this }
+    close() {}
+  })
+  const room: CoopRoom = {
+    id, version: 1, status: 'lobby', isHost: false, guestJoined: true, hostReady: false, guestReady: false,
+    yourTurn: false, partnerConnected: false, youConcede: false, partnerConcedes: false, game: null,
+  }
+  server.use(
+    http.get(base + id, () => removed ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(room)),
+    http.post(base + id + '/presence', () => removed ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(room)),
+  )
+  window.history.replaceState(null, '', '#coop/' + id)
+  renderArea()
+  await screen.findByRole('button', { name: 'Ready' })
+  removed = true
+  act(() => stream!.dispatchEvent(new Event('connected')))
+  await screen.findByText('Could not open the room.')
+  expect(screen.queryByRole('button', { name: 'Ready' })).toBeNull()
+})
+
 test('shows separate co-op results and abandoned history', async () => {
   server.use(
     http.get('*/api/profile', () => HttpResponse.json({

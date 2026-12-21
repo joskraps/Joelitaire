@@ -1,3 +1,4 @@
+using Joelitaire.Foundations.Persistence;
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
 using Microsoft.AspNetCore.Identity;
@@ -41,11 +42,13 @@ internal static class PlayerResultsEndpoints
                 var match = room.RestoreMatch();
                 var player = match.Run(host);
                 var opponent = match.Run(!host);
+                var opponentId = host ? room.GuestId! : room.HostId;
                 var clockStart = match.ClockStart(room.StartsAt!.Value);
                 return new
                 {
                     room.Id, room.CompletedAt, room.DrawCount, room.CountdownMinutes, room.GuaranteedSolvable,
-                    opponent = names.GetValueOrDefault(host ? room.GuestId! : room.HostId) ?? "Player",
+                    opponent = opponentId.StartsWith(AccountDeletionSql.AnonymousPrefix, StringComparison.Ordinal)
+                        ? "Deleted player" : names.GetValueOrDefault(opponentId) ?? "Player",
                     winner = match.Winner == "draw" ? "draw" : match.Winner == (host ? "host" : "guest") ? "player" : "opponent",
                     match.DecidedBy,
                     playerScore = player.Score, opponentScore = opponent.Score,

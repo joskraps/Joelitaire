@@ -10,6 +10,7 @@ public sealed class SoloModule : IWebModule
     public void Add(WebApplicationBuilder builder)
     {
         AddPersistence(builder.Services, builder.Configuration);
+        builder.Services.AddScoped<IAccountDataDeletion, SoloAccountDeletion>();
         builder.Services.AddHostedService<SoloExpiryWorker>();
         builder.Services.AddEvent<SoloCompleted>("solo.completed.v1");
         builder.Services.AddScoped<IIntegrationEventHandler<SoloCompleted>, NotifySoloCompletion>();

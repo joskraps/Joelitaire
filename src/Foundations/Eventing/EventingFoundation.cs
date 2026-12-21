@@ -1,3 +1,5 @@
+using Joelitaire.Foundations.Core;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Joelitaire.Foundations.Eventing.Abstractions;
 using Joelitaire.Foundations.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +15,8 @@ public static class EventingFoundation
     public static void AddJoelitaireEventing(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddEventingPersistence(configuration);
+        services.TryAddSingleton<AccountDeletionBarrier>();
+        services.AddScoped<IAccountDataDeletion, EventingAccountDeletion>();
         services.AddSingleton<IEventSerializer, JsonEventSerializer>();
         services.AddScoped<IOutboxWriter, EfOutboxWriter>();
         services.AddScoped<IEventBus, LocalEventBus>();

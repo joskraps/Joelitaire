@@ -18,7 +18,7 @@ internal sealed class AccountTestProviders : IDisposable
     private readonly Dictionary<string, string?> startup;
     private readonly WebApplicationFactory<Joelitaire.Api.ApiAssembly> factory;
 
-    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false, bool enableGoogle = true, bool enablePendingProviders = false, TimeSpan? tokenLifespan = null)
+    internal AccountTestProviders(ApiFixture fixture, string email, bool requireEmail = false, bool enableGoogle = true, bool enablePendingProviders = false, TimeSpan? tokenLifespan = null, string? signingKey = null)
     {
         backchannel = new HttpClient(new GoogleBackchannel(email));
         startup = new Dictionary<string, string?>
@@ -30,6 +30,7 @@ internal sealed class AccountTestProviders : IDisposable
             ["Authentication__Google__ClientSecret"] = "joelitaire-test-oauth-secret",
             ["Authentication__Google__Origin"] = Origin,
             ["Accounts__EmailConfirmation__Origin"] = requireEmail ? Origin : null,
+            ["Auth__SigningKey"] = signingKey,
         };
         factory = fixture.WithWebHostBuilder(builder =>
         {

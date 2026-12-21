@@ -1,5 +1,9 @@
 export const requestTimeout = 10_000
 
+export function hasHttpStatus(error: unknown, status: number) {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === status
+}
+
 export function prepareRequestHeaders(headers: Headers) {
   headers.set('X-Joelitaire-Request', '1')
   return headers

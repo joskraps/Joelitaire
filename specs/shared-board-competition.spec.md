@@ -8,6 +8,8 @@ When all foundations are complete, each player receives the shared 2,000-point c
 
 Two consecutive voluntary passes or two stock recycles without a productive scoring move settle the unfinished board on points. A productive placement or reveal resets the recycle count. Automatic disconnect passes do not count toward voluntary passes. After 75 seconds of absence, a disconnected player forfeits if the opponent has not also exhausted the reconnect window; simultaneous expired seats abandon the game. A player may concede or leave after start to forfeit immediately. Lobby cancellation does not count.
 
+[Account deletion](accounts.spec.md#account-deletion) cancels a lobby or abandons an active competition without awarding a win. Retain the other player's completed results with an anonymous opponent identifier.
+
 Record separate wins, losses, draws, abandonment, final scores and settlement reason. Earn First Challenger for a points or completion victory, Foundation Finisher for a victory on a completed board, Tactical Victory for a points win on an unfinished board, and Board Champion for five victories decided by play. Equal scores and forfeits do not count toward these badges. Historical qualifying victories count and appear in the private Achievements gallery and status bar.
 
 Verify invite and mode isolation, strict turns, score ownership, scoring replay and repeated placements, tied scores, stalled boards, forfeits and reconnects, and history and badges for each player.

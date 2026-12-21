@@ -7,5 +7,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../Eventing.Abstractions/Joelitaire.Foundations.Eventing.Abstractions.csproj" />
     <ProjectReference Include="../Persistence/Joelitaire.Foundations.Persistence.csproj" />
+    <ProjectReference Include="../Core/Joelitaire.Foundations.Core.csproj" />
   </ItemGroup>
 </Project>

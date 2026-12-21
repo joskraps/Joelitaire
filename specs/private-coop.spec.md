@@ -6,6 +6,8 @@ Host acts first. Each accepted move, draw, recycle, explicit flip of an exposed 
 
 Either player may propose concession or withdraw their proposal concurrently with the other player's choice. Both must agree to record a loss. Leaving an active game abandons it for both without a loss. Leaving a lobby cancels it without a recorded result. Concession and leaving require explicit actions separate from turn play.
 
+[Account deletion](accounts.spec.md#account-deletion) cancels an open lobby or abandons an active game. Retain completed shared results with an anonymous partner identifier so the remaining player's history and partner milestones stay available.
+
 A presence heartbeat runs every five seconds. After 15 seconds without contact, automatically pass a disconnected player's turn once it has been available for 15 seconds. After 75 seconds without contact, abandon the game. An occupied seat remains assigned to its account until settlement; reconnecting reloads the shared board and turn. The worker advances these deadlines even if both players are offline. Use committed SQL state for ordering and publish room updates privately. A reconnect refreshes the latest snapshot.
 
 Your stats and Game History show private co-op wins, losses and abandoned games separately. Win rate is wins divided by wins plus losses. Lobby cancellations do not count. Keep normal Solo, challenge, exhibition and ranked results independent.
