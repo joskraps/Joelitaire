@@ -1,0 +1,13 @@
+images:
+  web: registry.example.com/joelitaire-web:release-1
+  api: registry.example.com/joelitaire-api:release-1
+  migrator: registry.example.com/joelitaire-migrator:release-1
+ingress:
+  className: nginx
+  host: solitaire.example.com
+  tlsSecret: joelitaire-tls
+api:
+  runtimeSecret: joelitaire-runtime
+  dataProtectionClaim: joelitaire-keys
+migration:
+  secret: joelitaire-migration

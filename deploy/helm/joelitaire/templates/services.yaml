@@ -1,0 +1,18 @@
+{{- range $component := list "api" "web" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "joelitaire.name" $ }}-{{ $component }}
+  labels:
+    {{- include "joelitaire.labels" $ | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "joelitaire.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+{{- end }}

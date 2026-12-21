@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "joelitaire.name" . }}-api
+  labels:
+    {{- include "joelitaire.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "joelitaire.labels" . | nindent 6 }}
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        {{- include "joelitaire.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: {{ required "images.api is required" .Values.images.api | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: {{ required "api.runtimeSecret is required" .Values.api.runtimeSecret | quote }}
+          env:
+            {{- range $key := list "ConnectionStrings__joelitaire" "ConnectionStrings__cache" "Auth__SigningKey" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.api.runtimeSecret | quote }}
+                  key: {{ $key }}
+            {{- end }}
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: HOME
+              value: /home/app
+            {{- range $key, $value := .Values.api.env }}
+            {{- if has $key (list "ConnectionStrings__joelitaire" "ConnectionStrings__cache" "Auth__SigningKey" "ASPNETCORE_ENVIRONMENT" "HOME") }}
+            {{- fail (printf "api.env must not override %s" $key) }}
+            {{- end }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /alive
+              port: http
+            periodSeconds: 10
+          startupProbe:
+            httpGet:
+              path: /alive
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          volumeMounts:
+            - name: keys
+              mountPath: /home/app/.aspnet/DataProtection-Keys
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        - name: keys
+          persistentVolumeClaim:
+            claimName: {{ required "api.dataProtectionClaim is required" .Values.api.dataProtectionClaim | quote }}

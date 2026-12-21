@@ -1,0 +1,50 @@
+images:
+  web: ""
+  api: ""
+  migrator: ""
+imagePullSecrets: []
+
+ingress:
+  className: ""
+  host: ""
+  tlsSecret: ""
+  annotations: {}
+
+api:
+  runtimeSecret: ""
+  dataProtectionClaim: ""
+  env:
+    GameModes__Solo: "true"
+    GameModes__PrivateCoop: "false"
+    GameModes__SharedBoardCompetition: "false"
+    GameModes__SameDealRace: "false"
+    GameModes__DailySolo: "false"
+    GameModes__WeeklySolo: "false"
+    GameModes__RankedRace: "false"
+    RaceLobbyPreview: "false"
+    Authentication__Google__Enabled: "false"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+web:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+migration:
+  secret: ""
+  timeoutSeconds: 600
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

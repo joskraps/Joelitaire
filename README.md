@@ -226,3 +226,44 @@ dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
 5. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Changing their email requires confirmation again.
 
 Keep Ranked Race on a single API instance until the deployment has one ordering authority per match. Realtime connections are process-local. [Ranked Race release spec](specs/ranked-race.spec.md#preview-and-release)
+
+### Docker images and Helm
+
+The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
+
+Build from the repository root with a Linux Docker engine. Replace the registry and tag with the release's immutable registry tag; use the same release for all three images.
+
+```powershell
+docker build -f deploy/docker/web.Dockerfile -t registry.example.com/joelitaire-web:release-1 .
+docker build -f deploy/docker/api.Dockerfile -t registry.example.com/joelitaire-api:release-1 .
+docker build -f deploy/docker/migrator.Dockerfile -t registry.example.com/joelitaire-migrator:release-1 .
+docker push registry.example.com/joelitaire-web:release-1
+docker push registry.example.com/joelitaire-api:release-1
+docker push registry.example.com/joelitaire-migrator:release-1
+```
+
+Create the target namespace and provision these resources in it before running Helm. Use your secret management tooling to populate the Secrets.
+
+| Resource | Required contents |
+|---|---|
+| Runtime Secret | `ConnectionStrings__joelitaire`, `ConnectionStrings__cache`, `Auth__SigningKey`, optional SMTP and OAuth credentials |
+| Migration Secret | `ConnectionStrings__joelitaire` with schema-change permissions for the same database |
+| Data Protection PVC | ReadWriteOnce persistent storage writable by UID/GID 1654, with appropriate encryption at rest and access controls |
+| TLS Secret | TLS certificate and private key for the public ingress hostname |
+| Registry pull Secret | Required only for private images. Reference it using `imagePullSecrets` in values. |
+
+Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. Explicit environment values override matching keys supplied by the runtime Secret. For staging, configure the public HTTPS origin for email confirmation and Google, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+
+From the repository root, using Helm and kubectl configured for the intended cluster:
+
+```powershell
+helm lint deploy/helm/joelitaire -f deploy/helm/joelitaire/example-values.yaml
+helm template joelitaire deploy/helm/joelitaire -f deploy/helm/joelitaire/example-values.yaml
+helm upgrade --install joelitaire deploy/helm/joelitaire --namespace joelitaire -f environment-values.yaml --wait --timeout 15m
+kubectl -n joelitaire rollout status deployment/joelitaire-api
+kubectl -n joelitaire rollout status deployment/joelitaire-web
+```
+
+A pre-install or pre-upgrade migration Job must succeed before Helm updates the application. On a new environment, create the database first. A failed Job is retained for inspection with `kubectl -n joelitaire logs job/joelitaire-migrate`. For incompatible migrations, including the shared scoring cutover, take a verified backup and scale the API to zero before upgrading. Helm rollback only restores workload configuration and images; confirm schema compatibility before rolling back or restore the database from a verified backup under the maintenance procedure.
+
+One API replica is enforced by the initial chart. Web replicas can scale independently. Keep the signing key and externally provisioned Data Protection claim across release upgrades and reinstalls. The chart leaves preview modes off unless explicitly enabled. The staging smoke and recovery tests in the deployment spec must pass before registration opens.

@@ -1,0 +1,43 @@
+{{- if eq .Values.migration.secret .Values.api.runtimeSecret }}
+{{- fail "migration.secret must differ from api.runtimeSecret" }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "joelitaire.name" . }}-migrate
+  labels:
+    {{- include "joelitaire.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ .Values.migration.timeoutSeconds }}
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: {{ required "images.migrator is required" .Values.images.migrator | quote }}
+          args: ["apply"]
+          env:
+            - name: ConnectionStrings__joelitaire
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "migration.secret is required" .Values.migration.secret | quote }}
+                  key: ConnectionStrings__joelitaire
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.migration.resources | nindent 12 }}
