@@ -1,5 +1,8 @@
 import { hasHttpStatus } from '@/app/request'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { PageHeading } from '@/components/ui/page-heading'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import type { ModeAvailability } from '../home/modesApi'
@@ -9,7 +12,7 @@ import { useCoopRoomsQuery, useCreateCoopMutation, useJoinCoopMutation } from '.
 export function PrivateCoop({ accountId, mode, competitive = false }: { accountId: string; mode?: ModeAvailability; competitive?: boolean }) {
   const { roomId } = useParams()
   const title = competitive ? 'Shared-board competition' : 'Private co-op'
-  if (!mode?.playable) return <main className="page-shell"><h1>{title}</h1><p role="status">
+  if (!mode?.playable) return <main className="page-shell"><PageHeading title={title} centered /><p role="status">
     {mode ? title + ' is currently unavailable.' : 'Checking game availability…'}</p></main>
   return roomId ? <CoopPlay key={roomId} id={roomId} competitive={competitive} /> : <Rooms accountId={accountId} competitive={competitive} />
 }
@@ -39,19 +42,26 @@ function Rooms({ accountId, competitive }: { accountId: string; competitive: boo
   }
 
   return <main className="page-shell">
-    <h1>{competitive ? 'Shared-board competition' : 'Private co-op'}</h1>
-    <p>{competitive ? 'Take turns on one board and compete for the highest score.' : 'Take turns on one board and build all four foundations together.'}</p>
-    <div className="actions my-3">
-      <Button variant="primary" disabled={creating || joining} onClick={() => void open(false)}>Create private room</Button>
+    <PageHeading title={competitive ? 'Shared-board competition' : 'Private co-op'} centered
+      description={competitive ? 'Take turns on one board and compete for the highest score.' : 'Take turns on one board and build all four foundations together.'} />
+    <div className="setup-shell">
+      <Card asChild className="setup-panel"><section>
+        <div className="setup-panel-heading"><h2>Create a room</h2><p>Share the invite code with another player.</p></div>
+        <div className="setup-actions"><Button variant="primary" disabled={creating || joining} onClick={() => void open(false)}>{creating ? 'Creating room…' : 'Create private room'}</Button></div>
+      </section></Card>
+      <Card asChild className="setup-panel"><form onSubmit={event => { event.preventDefault(); void open(true) }}>
+        <div className="setup-panel-heading"><h2>Join a room</h2></div>
+        <label className="setup-field">Invite code <Input value={code} disabled={creating || joining} onChange={event => setCode(event.target.value)} /></label>
+        <div className="setup-actions"><Button type="submit" disabled={creating || joining}>{joining ? 'Joining room…' : 'Join private room'}</Button></div>
+      </form></Card>
+      {error && <p role="alert" className="text-sm">{error}</p>}
+      <Card asChild className="setup-panel"><section>
+        <h2>Your active rooms</h2>
+        {isError ? <div className="setup-actions"><p role="alert">Could not load rooms.</p><Button onClick={() => void refetch()}>Retry rooms</Button></div>
+          : !rooms ? <p role="status" className="setup-status">Loading rooms…</p>
+          : rooms.length ? <ul className="grid gap-2">{rooms.map(id => <li key={id}><Button className="w-full" asChild><a href={`#${route}/${id}`}>Resume room · {id.slice(0, 8)}</a></Button></li>)}</ul>
+          : <p className="setup-status">No active rooms.</p>}
+      </section></Card>
     </div>
-    <form className="actions my-3" onSubmit={event => { event.preventDefault(); void open(true) }}>
-      <label>Invite code <input className="rounded border bg-card p-2" value={code} onChange={event => setCode(event.target.value)} /></label>
-      <Button type="submit" disabled={creating || joining}>Join private room</Button>
-    </form>
-    {error && <p role="alert">{error}</p>}
-    {isError && <Button onClick={() => void refetch()}>Retry rooms</Button>}
-    {!!rooms?.length && <section><h2>Your active rooms</h2>
-      <ul className="grid gap-2">{rooms.map(id => <li key={id}><a className="underline" href={`#${route}/${id}`}>Resume room · {id.slice(0, 8)}</a></li>)}</ul>
-    </section>}
   </main>
 }

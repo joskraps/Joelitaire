@@ -1,7 +1,7 @@
 import { createAppStore } from '../../app/store'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { Provider } from 'react-redux'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
@@ -296,4 +296,34 @@ test('retries the same command when the move committed and its acknowledgment wa
   await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
   expect(requests).toBe(2)
   expect(screen.queryByRole('button', { name: 'Retry move' })).toBeNull()
+})
+test('validates timer duration and keeps the selected settings after a failed deal request', async () => {
+  let attempts = 0
+  server.use(http.post(`${soloUrl}/`, async ({ request }) => {
+    expect(await request.json()).toEqual({ drawCount: 3, timerMinutes: 5 })
+    if (++attempts === 1) {
+      await delay(50)
+      return new HttpResponse(null, { status: 500 })
+    }
+    return HttpResponse.json(initialGame, { status: 201 })
+  }))
+  const user = userEvent.setup()
+  renderSolo()
+  await user.click(screen.getByRole('radio', { name: 'Draw three' }))
+  await user.click(screen.getByRole('checkbox', { name: 'Use a timer' }))
+  const minutes = screen.getByRole<HTMLInputElement>('spinbutton', { name: /Minutes/ })
+  await user.clear(minutes)
+  await user.type(minutes, '31')
+  expect(minutes.getAttribute('aria-invalid')).toBe('true')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Deal cards' }).disabled).toBe(true)
+  expect(attempts).toBe(0)
+  await user.clear(minutes)
+  await user.type(minutes, '5')
+  await user.click(screen.getByRole('button', { name: 'Deal cards' }))
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Dealing…' }).disabled).toBe(true)
+  await screen.findByText('Could not reach the game server. Try again.')
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Draw three' }).checked).toBe(true)
+  expect(minutes.value).toBe('5')
+  await user.click(screen.getByRole('button', { name: 'Deal cards' }))
+  await screen.findByRole('button', { name: 'Draw from stock' })
 })

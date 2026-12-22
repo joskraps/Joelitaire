@@ -2,6 +2,8 @@
 
 Single Player is implemented. Player Exhibition, Bot Exhibition, and Ranked Race are playable previews. Private co-op is a [playable preview](private-coop.spec.md). Shared-board competition is a [playable preview](shared-board-competition.spec.md). All modes share server-side Klondike rules and server-authoritative game state. Scored runs follow the [shared completion scoring rule](scoring.spec.md#completion-precedence).
 
+Configuration and lobby entry pages use centered page titles and concise descriptions, a Back to Home link, consistent setup cards and full-width primary actions. Bot settings, player-room creation and joining, host room settings, and private co-op/shared-board room entry use aligned form labels and controls with visible selection, pending, validation and error states. Keep invite codes readable and wrapping on narrow screens. Preserve all existing setup choices, authorization, and gameplay behavior. The ladder and challenge preparation screens use the same heading and action patterns. See [DESIGN.md](../DESIGN.md#page-hierarchy-and-navigation).
+
 ## Shared-board competition
 
 See the [shared-board competition specification](shared-board-competition.spec.md) for scoring, turns and outcomes.

@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router'
 import type { ReactNode } from 'react'
 import { lazy, Suspense } from 'react'
 import { AccountMenu } from '../features/accounts/session/AccountMenu'
@@ -8,10 +9,12 @@ const SocialNotifications = lazy(() => import('../features/social/SocialNotifica
   .then(module => ({ default: module.SocialNotifications })))
 
 export function ApplicationLayout({ account, children }: { account?: Account | null; children: ReactNode }) {
+  const { pathname } = useLocation()
+  const isHome = pathname === '/' || pathname === '/home'
   return (
     <div className="app-layout">
       <header className="app-header">
-        <a className="app-wordmark" href="#home" aria-label="Joelitaire home">Joelitaire</a>
+        <a className="app-wordmark" href="#home" aria-label="Joelitaire home" aria-current={isHome ? 'page' : undefined}>Joelitaire</a>
         {account && <div className="flex items-center gap-2">
           {(!account.confirmationRequired || account.emailConfirmed) && <Suspense fallback={null}>
             <SocialNotifications key={account.id} accountId={account.id} />

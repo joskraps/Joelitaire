@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PlacementAwards } from './PlacementAwards'
@@ -13,7 +14,7 @@ export function Achievements({ accountId }: { accountId: string }) {
 
   return (
     <main className="page-shell">
-      <h1>Achievements</h1>
+      <PageHeading title="Achievements" />
       <PlacementAwards accountId={accountId} />
       {isError && (
         <div className="actions mt-3">

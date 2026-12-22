@@ -2,6 +2,8 @@
 
 Two signed-in players share one Draw One Klondike board. Host creates a private room and shares its invite code. Guest joins by code; both ready, then host starts. Players can independently set or withdraw readiness at the same time while the lobby is open. Only room participants can read boards or submit actions. Resume with the room link or the active room list. Enable preview with GameModes:PrivateCoop.
 
+The private room lobby uses the shared centered configuration card with a readable, selectable invite code, connection and readiness status, and full-width Ready, Start, and Leave actions. The Rooms link returns to room entry. The same layout applies to shared-board competition. Keep the compact gameplay header once the board opens. [Design system](../DESIGN.md#page-hierarchy-and-navigation)
+
 Host acts first. Each accepted move, draw, recycle, explicit flip of an exposed face-down tableau card, or voluntary pass hands the turn to the partner. Cards do not flip automatically. Completing all foundations gives both players a win. Undo is unavailable, and there is no score or countdown. Invalid actions and stale versions leave the board and turn intact. Commands carry a unique ID and expected version. Replaying an accepted command returns the original result; different payloads with the same ID are rejected.
 
 Either player may propose concession or withdraw their proposal concurrently with the other player's choice. Both must agree to record a loss. Leaving an active game abandons it for both without a loss. Leaving a lobby cancels it without a recorded result. Concession and leaving require explicit actions separate from turn play.

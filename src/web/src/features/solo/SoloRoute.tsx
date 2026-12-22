@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import type { ModeAvailability } from '../home/modesApi'
@@ -18,7 +19,7 @@ export function SoloRoute({ accountId, route, mode, isError, retryModes }: {
   }
   return (
     <main className="page-shell">
-      <div className="table-header"><h1>Single Player</h1></div>
+      <PageHeading title="Single Player" centered />
       {isError ? (
         <div className="actions">
           <p role="alert">Could not check game availability.</p>

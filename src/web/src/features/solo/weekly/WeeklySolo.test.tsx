@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
@@ -72,6 +72,7 @@ test('shows attempts and a personal ranking, and can browse the previous UTC wee
   window.history.replaceState(null, '', '#weekly')
   renderArea()
   await screen.findByText('Your rank 1 · Best score 2010')
+  expect(screen.getByRole('row', { name: /1 You \(you\) 2010/ }).getAttribute('data-current-player')).toBe('true')
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(true)
   await userEvent.setup().click(screen.getByRole('button', { name: 'Previous week' }))
   await screen.findByText('Week of 2026-12-07 UTC')
@@ -95,6 +96,11 @@ test.each([
   window.history.replaceState(null, '', '#daily')
   renderArea()
   await screen.findByText('Day of 2026-12-15 UTC')
+  const standings = within(screen.getByRole('region', { name: 'Daily standings' }))
+  const period = within(standings.getByRole('navigation', { name: 'Standings period' }))
+  expect(period.getByRole<HTMLButtonElement>('button', { name: 'Next day' }).disabled).toBe(true)
+  expect(standings.getByText('No ranked results on this page.')).toBeTruthy()
+  expect(standings.queryByRole('navigation', { name: 'Standings pagination' })).toBeNull()
   expect(screen.getByText(new RegExp('^' + label + ' · Resets '))).toBeTruthy()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(attemptsRemaining === 0)
   await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }))

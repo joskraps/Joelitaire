@@ -51,6 +51,9 @@ test('creates a room, readies, starts, alternates turns and leaves with confirma
   await user.click(await screen.findByRole('link', { name: 'Private co-op rooms' }))
   await user.click(await screen.findByRole('button', { name: 'Create private room' }))
   await screen.findByText('Waiting for a second player.')
+  const lobby = within(screen.getByRole('region', { name: 'Private room' }))
+  expect(lobby.getByRole<HTMLInputElement>('textbox', { name: 'Share invite code' }).value).toBe(id)
+  expect(lobby.getByRole<HTMLButtonElement>('button', { name: 'Start co-op' }).disabled).toBe(true)
   await user.click(screen.getByRole('button', { name: 'Ready' }))
   await screen.findByText(/Host ready/)
   room = { ...room, version: 2, guestJoined: true, guestReady: true }

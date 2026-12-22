@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { expect, test } from 'vitest'
 import { modes, renderArea, setupPlayerAreaTest } from '@/test/playerAreaTest'
 import { initialGame } from '../solo/solo.fixture'
@@ -106,4 +106,41 @@ test('groups playable games under Solo Casual, Multiplayer Exhibition, and their
   expect(multiplayerExhibition.getByRole('link', { name: 'Player Exhibition lobby' }).getAttribute('href')).toBe('#race')
   expect(multiplayerExhibition.getByRole<HTMLButtonElement>('button', { name: 'Create private room' }).disabled).toBe(true)
   expect(multiplayerRanked.getByRole('link', { name: 'Ranked Race ladder' }).getAttribute('href')).toBe('#ranked')
+})
+test('uses a page, section, group and card heading hierarchy and returns from setup to Home', async () => {
+  renderArea()
+  expect(screen.getByRole('heading', { name: 'Choose a game', level: 1 })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Solo', level: 2 })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Multiplayer', level: 2 })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Casual', level: 3 })).toBeTruthy()
+  const card = screen.getByRole('heading', { name: 'Single Player', level: 4 }).closest('article')!
+  expect(within(card).getByText('Choose draw one or draw three, with scoring and an optional timer.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Joelitaire home' }).getAttribute('aria-current')).toBe('page')
+  const user = userEvent.setup()
+  await user.click(within(screen.getByRole('navigation', { name: 'Game sections' })).getByRole('button', { name: 'Multiplayer games' }))
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Multiplayer' }))
+  await user.click(screen.getByRole('button', { name: 'Solo games' }))
+  expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Solo' }))
+  await user.click(await screen.findByRole('link', { name: 'New game' }))
+  await screen.findByRole('heading', { name: 'Single Player', level: 1 })
+  expect(screen.getByRole('link', { name: 'Joelitaire home' }).getAttribute('aria-current')).toBeNull()
+  await user.click(screen.getByRole('link', { name: /Back to Home/ }))
+  await screen.findByRole('heading', { name: 'Choose a game', level: 1 })
+})
+
+test('shows the availability loading state and lets the player retry after a failure', async () => {
+  let attempts = 0
+  server.use(http.get('*/api/modes', async () => {
+    if (++attempts === 1) {
+      await delay(50)
+      return new HttpResponse(null, { status: 500 })
+    }
+    return HttpResponse.json(modes)
+  }))
+  renderArea()
+  expect(screen.getAllByText('Checking availability…')).toHaveLength(2)
+  await screen.findByText('Could not check game availability.')
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Retry modes' }))
+  await screen.findByRole('link', { name: 'New game' })
+  expect(screen.queryByText('Could not check game availability.')).toBeNull()
 })

@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -118,9 +119,7 @@ function LinkedProviders({ account, restricted }: { account: Account; restricted
 export function AccountProfile({ account, restricted = false }: { account: Account; restricted?: boolean }) {
   return (
     <main className="page-shell">
-      <div className="table-header">
-        <h1>Profile</h1>
-      </div>
+      <PageHeading title="Profile" back={!restricted} />
       {restricted && <p className="mt-4" role="status">Confirm your email before playing or linking a sign-in provider.</p>}
       <div className="mt-6 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <Card asChild>

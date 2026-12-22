@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import type { ModeAvailability } from '../home/modesApi'
 import { ExhibitionPlay } from './ExhibitionPlay'
 import { BotExhibitionSetup } from './BotExhibitionSetup'
@@ -12,7 +13,7 @@ export function RaceRoute({ accountId, route, mode, isError }: {
   if (isError || !mode?.playable) {
     return (
       <main className="page-shell">
-        <h1>Player Exhibition</h1>
+        <PageHeading title={route.startsWith('#race/bot') ? 'Bot Exhibition' : 'Player Exhibition'} centered />
         <p role="status">{mode || isError ? 'Race is currently unavailable.' : 'Checking game availability…'}</p>
       </main>
     )

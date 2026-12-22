@@ -1,6 +1,10 @@
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { PageHeading } from '@/components/ui/page-heading'
 import { Table } from '@/components/ui/table'
+import { PeriodNavigation, StandingsPagination } from '@/components/ui/standings-navigation'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useState } from 'react'
 import type { ModeAvailability } from '../../home/modesApi'
 import { Solo } from '../Solo'
@@ -9,7 +13,7 @@ import { useStartWeeklyMutation, useWeeklyOverviewQuery } from './weeklyApi'
 export function WeeklySolo({ accountId, route, mode, daily = false }: { accountId: string; route: string; mode?: ModeAvailability; daily?: boolean }) {
   const title = daily ? 'Daily Solo' : 'Weekly Solo'
   if (!mode?.playable) {
-    return <main className="page-shell"><h1>{title}</h1><p role="status">
+    return <main className="page-shell"><PageHeading title={title} centered /><p role="status">
       {mode ? `${title} is currently unavailable.` : 'Checking game availability…'}
     </p></main>
   }
@@ -52,38 +56,46 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
 
   return (
     <main className="page-shell">
-      <h1>{title}</h1>
-      <p className="help">Draw One · 10-minute countdown · Verified solvable deal</p>
-      {isError ? <div className="actions">
-        <p role="alert">Could not load {title}.</p>
-        <Button onClick={() => void refetch()}>Retry</Button>
-      </div> : !overview ? <p role="status">Loading {title}…</p> : <>
-        <p>{attemptsLabel} · Resets {new Date(overview.resetAt).toLocaleString()}</p>
-        <div className="actions my-3">
-          {overview.activeGameId ? <Button asChild><a href={`#${overview.activeIsDaily ? 'daily' : 'weekly'}/${overview.activeGameId}`}>Resume ranked run</a></Button>
-            : <Button variant="primary" disabled={!overview.attemptsRemaining || isLoading} onClick={() => void begin()}>Start ranked run</Button>}
-        </div>
-        {startError && <p role="alert">Could not start a ranked run. Check your remaining attempts and try again.</p>}
-        <section className="history-results" aria-label={daily ? 'Daily standings' : 'Weekly standings'}>
-          <h2>{daily ? 'Daily' : 'Weekly'} standings</h2>
-          <div className="actions my-3">
-            <Button onClick={() => changeWeek(-1)}>Previous {daily ? 'day' : 'week'}</Button>
-            <span>{daily ? 'Day of' : 'Week of'} {overview.week.slice(0, 10)} UTC</span>
-            <Button disabled={!week} onClick={() => changeWeek(1)}>Next {daily ? 'day' : 'week'}</Button>
-          </div>
-          {own && <p>Your rank {own.rank} · Best score {own.score}</p>}
-          {standings.length ? <Table>
-            <thead><tr><th>Rank</th><th>Player</th><th>Best score</th></tr></thead>
-            <tbody>{standings.map((row, index) => <tr key={index}>
-              <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.score}</td>
-            </tr>)}</tbody>
-          </Table> : <p>No ranked results on this page.</p>}
-          <div className="actions my-3">
-            <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
-            <Button disabled={standings.length < 20} onClick={() => setPage(page + 1)}>Next page</Button>
-          </div>
-        </section>
-      </>}
+      <PageHeading title={title} description="Draw One · 10-minute countdown · Verified solvable deal" centered />
+      <div className="setup-shell">
+        {isError ? <Card className="setup-panel setup-actions">
+          <p role="alert">Could not load {title}.</p>
+          <Button onClick={() => void refetch()}>Retry</Button>
+        </Card> : !overview ? <Card className="setup-panel mode-loading" role="status">
+          <p>Loading {title}…</p>
+          <Skeleton className="h-5 w-2/3 mx-auto" />
+          <Skeleton className="h-11 w-full" />
+        </Card> : <>
+          <Card asChild className="setup-panel">
+            <section aria-label="Ranked run setup">
+              <div className="setup-panel-heading">
+                <h2>Your ranked run</h2>
+                <p>{attemptsLabel} · Resets {new Date(overview.resetAt).toLocaleString()}</p>
+              </div>
+              <div className="setup-actions">
+                {overview.activeGameId ? <Button asChild><a href={`#${overview.activeIsDaily ? 'daily' : 'weekly'}/${overview.activeGameId}`}>Resume ranked run</a></Button>
+                  : <Button variant="primary" disabled={!overview.attemptsRemaining || isLoading} onClick={() => void begin()}>{isLoading ? 'Starting run…' : 'Start ranked run'}</Button>}
+                {startError && <p role="alert">Could not start a ranked run. Check your remaining attempts and try again.</p>}
+              </div>
+            </section>
+          </Card>
+          <Card asChild className="setup-panel standings-panel">
+            <section aria-label={daily ? 'Daily standings' : 'Weekly standings'}>
+              <h2>{daily ? 'Daily' : 'Weekly'} standings</h2>
+              <PeriodNavigation unit={daily ? 'day' : 'week'} label={`${daily ? 'Day of' : 'Week of'} ${overview.week.slice(0, 10)} UTC`}
+                current={!week} onChange={changeWeek} />
+              {own && <p className="standings-own">Your rank {own.rank} · Best score {own.score}</p>}
+              {standings.length ? <Table>
+                <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best score</th></tr></thead>
+                <tbody>{standings.map((row, index) => <tr key={index} data-current-player={row.isYou}>
+                  <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.score}</td>
+                </tr>)}</tbody>
+              </Table> : <p className="standings-empty">No ranked results on this page.</p>}
+              <StandingsPagination page={page} hasNext={standings.length >= 20} onChange={setPage} />
+            </section>
+          </Card>
+        </>}
+      </div>
     </main>
   )
 }

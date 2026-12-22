@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Table } from '@/components/ui/table'
@@ -62,9 +63,7 @@ export function GameHistory({ accountId }: { accountId: string }) {
 
   return (
     <main className="page-shell">
-      <div className="table-header">
-        <h1>Game history</h1>
-        <label className="flex flex-wrap items-center gap-2">
+      <PageHeading title="Game history" actions={<label className="flex flex-wrap items-center gap-2">
           View
           <NativeSelect value={view} onChange={(event) => setView(event.target.value)}>
             <optgroup label="History">
@@ -83,8 +82,7 @@ export function GameHistory({ accountId }: { accountId: string }) {
               <option value="player-fastest">Player Exhibition fastest times</option>
             </optgroup>
           </NativeSelect>
-        </label>
-      </div>
+        </label>} />
       {view === 'ranked-history' && <RankedHistory accountId={accountId} />}
       {view === 'solo-history' && <SoloHistoryTable accountId={accountId} />}
       {view === 'daily-history' && <WeeklyHistory daily accountId={accountId} />}

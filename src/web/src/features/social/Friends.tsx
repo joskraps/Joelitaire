@@ -1,8 +1,10 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { hasHttpStatus } from '@/app/request'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import {
   modeNames, useGetSocialQuery, useLazySearchFriendQuery, useChangeFriendMutation,
@@ -61,9 +63,9 @@ export function Friends({ accountId }: { accountId: string }) {
   const busy = changing || inviting || responding || opening
 
   return <main className="page-shell">
-    <h1>Friends</h1>
-    <form className="actions my-3" onSubmit={event => { event.preventDefault(); void find() }}>
-      <label className="grid gap-1">Username<input className="rounded border bg-card p-2" value={username} onChange={event => setUsername(event.target.value)} required /></label>
+    <PageHeading title="Friends" />
+    <form className="actions my-3 items-end" onSubmit={event => { event.preventDefault(); void find() }}>
+      <label className="setup-field">Username<Input value={username} onChange={event => setUsername(event.target.value)} required /></label>
       <Button type="submit" disabled={searching || !username.trim()}>Find player</Button>
     </form>
     {found && <div className="actions my-3">

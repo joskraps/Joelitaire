@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { PageHeading } from '@/components/ui/page-heading'
 import { useCallback, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { useCreateGameMutation, useGetGameQuery, usePlayActionMutation, soloApi } from './soloApi'
@@ -111,9 +113,11 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
   const heading = challengeGameId ? game?.challenge?.name ?? 'Solo Challenge'
     : weeklyGameId ? (rankedMode === 'daily' ? 'Daily Solo' : 'Weekly Solo') : 'Single Player'
 
+  const showSetup = !hostedMode && (configuring || (!game && !expired))
+
   return (
-    <main className="page-shell game-page">
-      <div className="table-header">
+    <main className={showSetup ? "page-shell" : "page-shell game-page"}>
+      {showSetup ? <PageHeading title="Single Player" description="Choose your draw setting and pace before dealing the cards." centered /> : <div className="table-header">
         <div className="game-heading">
           <h1>{heading}{game && !game.challenge && !configuring && (game.drawCount === 3 ? ' · Draw three' : ' · Draw one')}</h1>
           {game && !expired && !configuring && (game.challenge
@@ -134,23 +138,23 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
           />
         )}
         {!hostedMode && !active && !configuring && (game || expired) && <Button variant="primary" disabled={busy || !!pending} onClick={() => setConfiguring(true)}>New deal</Button>}
-      </div>
+      </div>}
 
       {hostedMode && <div className="actions my-3">
         <Button asChild><a href={`#${hostedMode}`}>{challengeGameId ? 'Solo Challenges' : 'Ranked standings'}</a></Button>
         {!game && isFetching && <p role="status">Loading your run…</p>}
         {!game && error && !expired && <Button onClick={() => void refetch()}>Retry {challengeGameId ? 'challenge' : 'ranked run'}</Button>}
       </div>}
-      {!hostedMode && (configuring || (!game && !expired)) && (
-        <section className="welcome">
-          <h2>Set up a deal</h2>
+      {showSetup && (
+        <div className="setup-shell"><Card asChild className="setup-panel"><section aria-labelledby="deal-setup-heading">
+          <div className="setup-panel-heading"><h2 id="deal-setup-heading">Set up a deal</h2><p>Play at your own pace or race against the clock.</p></div>
           {!configuring && id && isFetching ? <p role="status">Loading your deal…</p> : (
             <GameSetup disabled={busy} onStart={start} />
           )}
-          {!configuring && id && error && <div className="actions">
+          {!configuring && id && error && <div className="setup-actions">
             <Button disabled={busy} onClick={() => void refetch()}>Retry saved deal</Button>
           </div>}
-        </section>
+        </section></Card></div>
       )}
 
       {conceding && active && (
@@ -173,7 +177,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
       )}
 
       {pending && !busy && <Button onClick={() => send(pending)}>Retry move</Button>}
-      <p className="feedback" role={message?.blocking || expired ? 'alert' : 'status'}
+      <p className={showSetup ? "feedback setup-shell" : "feedback"} role={message?.blocking || expired ? 'alert' : 'status'}
         data-tone={message && !message.blocking ? 'warning' : undefined}>
         {busy && active ? 'Sending move…' : message?.text ?? (expired ? 'This saved deal is unavailable. Start a new deal to play again.' : '')}
       </p>

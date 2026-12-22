@@ -1,14 +1,18 @@
 import { hasHttpStatus } from '@/app/request'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { PageHeading } from '@/components/ui/page-heading'
 import { Table } from '@/components/ui/table'
+import { PeriodNavigation, StandingsPagination } from '@/components/ui/standings-navigation'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState } from 'react'
 import type { ModeAvailability } from '../../home/modesApi'
 import { ExhibitionPlay } from '../ExhibitionPlay'
 import { useChangeRankedQueueMutation, useRankedQueueQuery, useRankedStandingsQuery } from './rankedApi'
 
 export function RankedRace({ accountId, route, mode }: { accountId: string; route: string; mode?: ModeAvailability }) {
-  if (!mode?.playable) return <main className="page-shell"><h1>Ranked Race</h1><p>Ranked Race is currently unavailable.</p></main>
+  if (!mode?.playable) return <main className="page-shell"><PageHeading title="Ranked Race" centered /><p>Ranked Race is currently unavailable.</p></main>
   const id = /^#ranked\/([a-f0-9-]+)$/i.exec(route)?.[1]
   return id ? <ExhibitionPlay key={id} id={id} human ranked /> : <RankedLobby accountId={accountId} />
 }
@@ -34,20 +38,23 @@ function RankedLobby({ accountId }: { accountId: string }) {
   }
 
   return <main className="page-shell">
-    <h1>Ranked Race</h1>
-    <p className="help">Draw One · 10-minute countdown · Verified solvable deal</p>
-    {isError && <p role="alert">Could not load the queue.</p>}
+    <PageHeading title="Ranked Race" description="Draw One · 10-minute countdown · Verified solvable deal" centered />
+    <div className="setup-shell"><Card asChild className="setup-panel"><section aria-label="Ranked matchmaking">
+    <div className="setup-panel-heading"><h2>Matchmaking</h2><p>Join the queue to find an eligible opponent.</p></div>
+    {isError && <div className="setup-actions"><p role="alert">Could not load the queue.</p><Button onClick={() => void refetch()}>Retry queue</Button></div>}
+    {!queue && !isError && <p className="setup-status" role="status">Loading queue…</p>}
     {changeError && <p role="alert">{hasHttpStatus(changeError, 429) ? 'Too many queue requests. Wait a moment and try again.' : 'Could not update the queue. Try again.'}</p>}
     {queue?.status === 'cooldown' && <p role="status">Ready check cooldown. You can join again {queue.retryAt ? `at ${new Date(queue.retryAt).toLocaleTimeString()}` : 'shortly'}.</p>}
-    {queue?.status === 'idle' && <Button variant="primary" disabled={isLoading} onClick={() => void update('join')}>Join ranked queue</Button>}
-    {queue?.status === 'waiting' && <div className="actions"><p role="status">Waiting for an eligible opponent…</p>
+    {queue?.status === 'idle' && <div className="setup-actions"><Button variant="primary" disabled={isLoading} onClick={() => void update('join')}>{isLoading ? 'Joining queue…' : 'Join ranked queue'}</Button></div>}
+    {queue?.status === 'waiting' && <div className="setup-actions"><p role="status">Waiting for an eligible opponent…</p>
       <Button disabled={isLoading} onClick={() => void update('leave')}>Leave queue</Button>
     </div>}
-    {queue?.status === 'ready' && <div className="actions">
+    {queue?.status === 'ready' && <div className="setup-actions">
       <p role="status">{queue.accepted ? 'Waiting for opponent to accept.' : 'Match found. Accept within 30 seconds.'}</p>
       <Button variant="primary" disabled={isLoading || queue.accepted} onClick={() => void update('accept')}>Accept match</Button>
       <Button disabled={isLoading} onClick={() => void update('decline')}>Decline match</Button>
     </div>}
+    </section></Card></div>
     <RankedStandings accountId={accountId} />
   </main>
 }
@@ -66,27 +73,26 @@ function RankedStandings({ accountId }: { accountId: string }) {
     setWeek(selected === ladder.currentWeek.slice(0, 10) ? undefined : selected)
     setPage(1)
   }
-  return <section className="history-results mt-6" aria-label="Ranked Race standings">
-    <h2>Weekly standings</h2>
-    {isError ? <Button onClick={() => void refetch()}>Retry standings</Button> : !ladder ? <p role="status">Loading standings…</p> : <>
-      <p>Week of {ladder.week.slice(0, 10)} UTC · {ladder.isFinal ? 'Final' : 'In progress'}</p>
-      <p>Next reset {new Date(ladder.resetAt).toLocaleString()}</p>
-      <div className="actions my-3">
-        <Button onClick={() => moveWeek(-1)}>Previous week</Button>
-        <Button disabled={!week} onClick={() => moveWeek(1)}>Next week</Button>
-      </div>
-      {own && <p>Your rank {own.rank} · {own.points} points</p>}
-      {rows.length ? <Table>
-        <thead><tr><th>Rank</th><th>Player</th><th>Points</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={index}>
-          <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.points}</td>
-          <td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td>
-        </tr>)}</tbody>
-      </Table> : <p>No ranked results on this page.</p>}
-      <div className="actions my-3">
-        <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
-        <Button disabled={rows.length < 20} onClick={() => setPage(page + 1)}>Next page</Button>
-      </div>
-    </>}
-  </section>
+  return <div className="setup-shell mt-4">
+    <Card asChild className="setup-panel standings-panel">
+      <section aria-label="Ranked Race standings">
+        <h2>Weekly standings</h2>
+        {isError ? <div className="setup-actions"><p role="alert">Could not load standings.</p><Button onClick={() => void refetch()}>Retry standings</Button></div>
+          : !ladder ? <div role="status" className="mode-loading"><p>Loading standings…</p><Skeleton className="h-11 w-full" /></div> : <>
+            <PeriodNavigation unit="week" label={`Week of ${ladder.week.slice(0, 10)} UTC · ${ladder.isFinal ? 'Final' : 'In progress'}`}
+              current={!week} onChange={moveWeek} />
+            <p className="setup-status text-center">Next reset {new Date(ladder.resetAt).toLocaleString()}</p>
+            {own && <p className="standings-own">Your rank {own.rank} · {own.points} points</p>}
+            {rows.length ? <Table>
+              <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Points</th><th scope="col">Wins</th><th scope="col">Draws</th><th scope="col">Losses</th></tr></thead>
+              <tbody>{rows.map((row, index) => <tr key={index} data-current-player={row.isYou}>
+                <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.points}</td>
+                <td>{row.wins}</td><td>{row.draws}</td><td>{row.losses}</td>
+              </tr>)}</tbody>
+            </Table> : <p className="standings-empty">No ranked results on this page.</p>}
+            <StandingsPagination page={page} hasNext={rows.length >= 20} onChange={setPage} />
+          </>}
+      </section>
+    </Card>
+  </div>
 }

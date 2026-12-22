@@ -1,4 +1,7 @@
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { PageHeading } from '@/components/ui/page-heading'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDispatch } from 'react-redux'
 import { api } from '@/app/api'
@@ -76,8 +79,11 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
 
   const busy = !!pending || isLoading
   const partner = competitive ? 'Opponent' : 'Partner'
-  return <main className="page-shell game-page">
-    <div className="table-header">
+  const preparing = !room || room.status === 'lobby'
+  const title = competitive ? 'Shared-board competition' : 'Private co-op'
+  return <main className={preparing ? 'page-shell' : 'page-shell game-page'}>
+    {preparing ? <PageHeading title={title} description="Share the invite code and ready up to begin." centered
+      actions={<Button asChild><a href={competitive ? '#competition' : '#coop'}>Rooms</a></Button>} /> : <div className="table-header">
       <div className="game-heading">
         <h1>{competitive ? 'Shared-board competition' : 'Private co-op'}</h1>
         {room?.status === 'playing' && <p className="game-score" role="status">
@@ -86,20 +92,22 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
         {competitive && room?.game && <p className="game-score">You <strong>{room.yourScore}</strong> · Opponent <strong>{room.opponentScore}</strong></p>}
       </div>
       <Button asChild><a href={competitive ? '#competition' : '#coop'}>Rooms</a></Button>
-    </div>
+    </div>}
     {!room && <p role="status">Loading room…</p>}
-    {room?.status === 'lobby' && <section className="welcome">
-      <h2>Private room</h2>
-      <label>Share invite code <input readOnly className="w-full rounded border bg-card p-2" value={room.id} onFocus={event => event.currentTarget.select()} /></label>
-      <p>{room.guestJoined ? 'Both players connected' : 'Waiting for a second player.'}</p>
-      <p>Host {room.hostReady ? 'ready' : 'not ready'} · Guest {room.guestReady ? 'ready' : 'not ready'}</p>
-      <div className="actions">
-        <Button disabled={busy} onClick={() => play({ action: (room.isHost ? room.hostReady : room.guestReady) ? 'unready' : 'ready' })}>
+    {room?.status === 'lobby' && <div className="setup-shell"><Card asChild className="setup-panel"><section aria-label="Private room">
+      <div className="setup-panel-heading"><h2>Private room</h2></div>
+      <label className="setup-field">Share invite code <Input readOnly value={room.id} onFocus={event => event.currentTarget.select()} /></label>
+      <div className="setup-room-status">
+        <p role="status">{room.guestJoined ? 'Both players connected' : 'Waiting for a second player.'}</p>
+        <p>Host {room.hostReady ? 'ready' : 'not ready'} · Guest {room.guestReady ? 'ready' : 'not ready'}</p>
+      </div>
+      <div className="setup-actions">
+        <Button variant={room.hostReady && room.guestReady ? 'outline' : 'primary'} disabled={busy} onClick={() => play({ action: (room.isHost ? room.hostReady : room.guestReady) ? 'unready' : 'ready' })}>
           {(room.isHost ? room.hostReady : room.guestReady) ? 'Not ready' : 'Ready'}</Button>
         {room.isHost && <Button variant="primary" disabled={busy || !room.hostReady || !room.guestReady} onClick={() => play({ action: 'start' })}>{competitive ? 'Start competition' : 'Start co-op'}</Button>}
         <Button disabled={busy} onClick={() => setLeaving(true)}>Leave room</Button>
       </div>
-    </section>}
+    </section></Card></div>}
     {room?.status === 'playing' && <>
       <div className="actions my-2">
         <Button disabled={busy || !room.yourTurn} onClick={() => play({ action: 'pass' })}>Pass turn</Button>
@@ -112,7 +120,7 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
       {room.partnerConcedes && <p role="status">Your partner requested concession.</p>}
       {room.youConcede && <p role="status">Waiting for your partner to agree.</p>}
     </>}
-    {leaving && <section className="notice" aria-label="Confirm leaving">
+    {leaving && <section className={preparing ? 'notice setup-shell' : 'notice'} aria-label="Confirm leaving">
       <p>{room?.status === 'playing' ? (competitive ? 'Concede and forfeit this game?' : 'Leave and abandon the game for both players?') : 'Leave the private room?'}</p>
       <div className="actions"><Button disabled={busy} onClick={() => play({ action: 'leave' })}>Confirm leave</Button>
         <Button disabled={busy} onClick={() => setLeaving(false)}>Stay</Button></div>

@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/ui/page-heading'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { RankedSoloStats } from './RankedSoloStats'
@@ -16,7 +17,7 @@ export function PlayerStats({ accountId }: { accountId: string }) {
 
   return (
     <main className="page-shell">
-      <h1>Your stats</h1>
+      <PageHeading title="Your stats" />
       {isError && (
         <div className="actions mt-3">
           <p role="alert">Could not load current results.</p>

@@ -72,6 +72,7 @@ test('retries Ranked Race standings and browses pages and completed weeks', asyn
   await screen.findByRole('cell', { name: 'Racer 20' })
   await user.click(screen.getByRole('button', { name: 'Next page' }))
   await screen.findByText('No ranked results on this page.')
+  expect(screen.getByRole('navigation', { name: 'Standings pagination' }).textContent).toContain('Page 2')
   await user.click(screen.getByRole('button', { name: 'Previous page' }))
   await screen.findByRole('cell', { name: 'Racer 20' })
   await user.click(screen.getByRole('button', { name: 'Previous week' }))
