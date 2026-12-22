@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Joelitaire.Modules.Accounts;
 
-internal sealed class EmailConfirmationSender(EmailConfirmationSettings settings, IMailService mail,
+internal sealed class EmailConfirmationSender(EmailConfirmationSettings settings, IEmailDelivery mail,
     UserManager<IdentityUser> users, ILogger<EmailConfirmationSender> logger)
 {
     internal async Task<bool> SendAsync(IdentityUser user, CancellationToken cancellation)
@@ -17,7 +17,7 @@ internal sealed class EmailConfirmationSender(EmailConfirmationSettings settings
         var link = HtmlEncoder.Default.Encode(settings.Origin.GetLeftPart(UriPartial.Authority) + "/#confirm-email" + query);
         try
         {
-            await mail.SendAsync(new MailMessage(user.Email, "Confirm your Joelitaire email",
+            await mail.DeliverAsync(new MailMessage(user.Email, "Confirm your Joelitaire email",
                 $"<p>Confirm your email to use your Joelitaire account.</p><p><a href=\"{link}\">Confirm email</a></p>"),
                 cancellation);
             return true;

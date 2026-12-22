@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.302 AS build
 WORKDIR /source
 COPY global.json .
+COPY licenses/nuget-runtime-notices.txt licenses/
 COPY src/Directory.Build.props src/
 COPY src/Foundations src/Foundations
 COPY src/Modules src/Modules

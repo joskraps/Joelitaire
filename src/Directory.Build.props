@@ -4,4 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Joelitaire.Api' Or '$(MSBuildProjectName)' == 'Joelitaire.DbMigrator'">
+    <Content Include="$(MSBuildThisFileDirectory)../licenses/nuget-runtime-notices.txt"
+             Link="licenses/nuget-runtime-notices.txt"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

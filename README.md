@@ -21,6 +21,8 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 
 The repository uses spec-driven development and vertical slices. Backend features live under `src/Modules`, shared infrastructure under `src/Foundations`, and the API, Aspire, migrations, and DbMigrator projects under `src/Host`. Frontend features live under `src/web/src/features`. [Technical spec](specs/technical.spec.md)
 
+See [third-party notices and asset provenance](THIRD-PARTY-NOTICES.md) for package licenses, commercial redistribution considerations, and the bundled font, development skill branding and application icons.
+
 ## Run locally
 
 Use Windows, PowerShell 7, the .NET 10 SDK selected by [global.json](global.json), Node.js 24 with npm, and a running Docker engine with Linux containers. Run these commands from the repository root.

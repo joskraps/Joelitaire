@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Joelitaire.Modules.Accounts;
 
-public sealed class RequestPasswordRecoveryHandler(UserManager<IdentityUser> users, IMailService mail,
+public sealed class RequestPasswordRecoveryHandler(UserManager<IdentityUser> users, IEmailDelivery mail,
     ILogger<RequestPasswordRecoveryHandler> logger) : ICommandHandler<RequestPasswordRecovery, Unit>
 {
     public async ValueTask<Unit> Handle(RequestPasswordRecovery command, CancellationToken cancellation)
@@ -20,7 +20,7 @@ public sealed class RequestPasswordRecoveryHandler(UserManager<IdentityUser> use
         var link = HtmlEncoder.Default.Encode(command.Origin.GetLeftPart(UriPartial.Authority) + "/#reset-password" + query);
         try
         {
-            await mail.SendAsync(new MailMessage(user.Email, "Reset your Joelitaire password",
+            await mail.DeliverAsync(new MailMessage(user.Email, "Reset your Joelitaire password",
                 $"<p>Use this link within 24 hours to reset your Joelitaire password.</p><p><a href=\"{link}\">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>"),
                 cancellation).ConfigureAwait(false);
         }

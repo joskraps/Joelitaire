@@ -5,9 +5,9 @@ using MimeKit;
 
 namespace Joelitaire.Foundations.Mailing;
 
-internal sealed class SmtpMailService(IOptions<MailOptions> configuration) : IMailService
+internal sealed class SmtpMailService(IOptions<MailOptions> configuration) : IEmailDelivery
 {
-    public async Task SendAsync(MailMessage message, CancellationToken cancellation = default)
+    public async Task DeliverAsync(MailMessage message, CancellationToken cancellation)
     {
         var options = configuration.Value;
         var email = new MimeMessage { Subject = message.Subject, Body = new TextPart("html") { Text = message.Html } };

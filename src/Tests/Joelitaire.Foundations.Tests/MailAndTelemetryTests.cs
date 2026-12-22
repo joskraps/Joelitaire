@@ -108,7 +108,7 @@ public sealed class MailAndTelemetryTests
         services.AddJoelitaireMail(settings);
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IMailService>().SendAsync(
+        await scope.ServiceProvider.GetRequiredService<IEmailDelivery>().DeliverAsync(
             new("player@example.test", "Confirm your account", "<p>Confirm</p>"), cancellation);
     }
 }

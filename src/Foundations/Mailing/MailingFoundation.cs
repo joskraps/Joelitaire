@@ -9,7 +9,7 @@ public static class MailingFoundation
     public static void AddJoelitaireMail(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<MailOptions>().Bind(configuration.GetSection("Mail"));
-        services.AddScoped<IMailService, SmtpMailService>();
+        services.AddScoped<IEmailDelivery, SmtpMailService>();
     }
 
     public static string Layout(string title, string trustedHtml) =>

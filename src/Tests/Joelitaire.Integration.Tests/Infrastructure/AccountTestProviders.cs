@@ -56,7 +56,7 @@ internal sealed class AccountTestProviders : IDisposable
         {
             builder.ConfigureServices(services =>
             {
-                services.AddSingleton<IMailService>(Mail);
+                services.AddSingleton<IEmailDelivery>(Mail);
                 if (tokenLifespan is { } lifespan)
                     services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = lifespan);
                 services.PostConfigure<GoogleOptions>("Google", options => options.Backchannel = backchannel);
@@ -105,13 +105,13 @@ internal sealed class AccountTestProviders : IDisposable
         appleBackchannel.Dispose();
     }
 
-    internal sealed class TestMailbox : IMailService
+    internal sealed class TestMailbox : IEmailDelivery
     {
         private readonly ConcurrentDictionary<string, MailMessage> delivered = new(StringComparer.OrdinalIgnoreCase);
 
         internal bool FailDelivery { get; set; }
 
-        public Task SendAsync(MailMessage message, CancellationToken cancellation = default)
+        public Task DeliverAsync(MailMessage message, CancellationToken cancellation)
         {
             if (FailDelivery) throw new IOException("Simulated SMTP failure.");
             delivered[message.To] = message;

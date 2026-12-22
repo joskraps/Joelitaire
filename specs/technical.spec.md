@@ -1,6 +1,6 @@
 # Technical guidelines
 
-The stack and implementation reference below come from [rules.txt](../rules.txt). The first milestone and later mode specifications capture the product decisions made during planning.
+The stack below is documented in [rules.txt](../rules.txt). The first milestone and later mode specifications capture the product decisions made during planning.
 
 - Use .NET for the backend, with ASP.NET Core minimal APIs, source-generated Mediator for CQRS, and FluentValidation in the Mediator pipeline.
 - Use React, Redux, and Tailwind CSS for the frontend. React Router matches browser routes from the URL fragment so existing saved game links, Google callbacks, and email confirmation links continue to work. Keep feature routes under the signed-in player area and preserve the shared account layout. Load game and history screens on demand, with a loading status and a reload action for failed route downloads inside the shared layout. Restore focus to the stock control after a keyboard-initiated game action. Protected API requests that receive a session-expired response refresh the account state.
@@ -9,7 +9,7 @@ The stack and implementation reference below come from [rules.txt](../rules.txt)
 - Use SQL Server for persistence and Redis for caching.
 - Use Serilog for structured logging and OpenTelemetry for traces, metrics, and logs. Include health probes and security and exception auditing. See [API observability](observability.spec.md) for game metrics and local visualization.
 - Publish the API with OpenAPI and serve the Scalar API reference UI.
-- Use the project requirements and supported framework APIs to implement the stack.
+- Implement shared infrastructure from Joelitaire requirements and the supported framework and library APIs. Use independently authored application code and configuration. Preserve documented behavior and verify with the existing application tests.
 
 ## Vertical slices
 

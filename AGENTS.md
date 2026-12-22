@@ -74,4 +74,4 @@ For shadcn work, check [the existing primitives](src/web/src/components/ui/) and
 
 - The server owns game state and validates actions, turns, and results. Share the Klondike rules across modes and keep hidden card identities and unrevealed stock order off the client.
 - Keep profile results separate by mode and apply the outcome rules in the relevant spec.
-- Use the stack and implementation guidance in the technical spec. See the accounts spec for Google sign-in and account linking.
+- Use the stack and independent implementation guidance in the technical spec. See the accounts spec for Google sign-in and account linking.
