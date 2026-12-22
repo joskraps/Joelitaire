@@ -156,7 +156,7 @@ public sealed class PasswordRecoveryTests(ApiFixture fixture)
     }
 
     [SqlServerFact]
-    public async Task Changing_email_invalidates_an_issued_reset_token_and_preserves_the_current_session()
+    public async Task Rejected_email_replacement_preserves_the_session_and_reset_token_but_password_change_invalidates_tokens()
     {
         var suffix = Guid.NewGuid().ToString("N");
         var email = $"{suffix}@example.test";
@@ -170,15 +170,19 @@ public sealed class PasswordRecoveryTests(ApiFixture fixture)
         await anonymous.PostAsJsonAsync(RequestPath, new { username }).StatusAsync(HttpStatusCode.NoContent);
         var link = providers.Mail.Reset(email);
         var replacement = $"new-{email}";
-        await player.PostAsJsonAsync("/api/account/email", new { email = replacement }).StatusAsync(HttpStatusCode.OK);
-        await ConfirmAsync(player, providers, replacement);
+        await player.PostAsJsonAsync("/api/account/email", new { email = replacement }).StatusAsync(HttpStatusCode.Conflict);
+        var retained = await (await player.GetAsync("/api/account/session")).JsonAsync();
+        Assert.Equal(email, retained.GetProperty("email").GetString());
+        Assert.True(retained.GetProperty("emailConfirmed").GetBoolean());
         await player.GetAsync("/api/account/session").StatusAsync(HttpStatusCode.OK);
         await anonymous.PostAsJsonAsync(ResetPath, new { user = link["user"].ToString(), token = link["token"].ToString(), newPassword = NewPassword })
-            .StatusAsync(HttpStatusCode.BadRequest);
+            .StatusAsync(HttpStatusCode.NoContent);
+        await player.GetAsync("/api/account/session").StatusAsync(HttpStatusCode.Unauthorized);
+        await player.PostAsJsonAsync("/api/account/login", new { username, password = NewPassword }).StatusAsync(HttpStatusCode.OK);
 
         await anonymous.PostAsJsonAsync(RequestPath, new { username }).StatusAsync(HttpStatusCode.NoContent);
-        var secondLink = providers.Mail.Reset(replacement);
-        await player.PostAsJsonAsync("/api/account/password", new { currentPassword = ApiResponses.Password, newPassword = "changed-profile-password" })
+        var secondLink = providers.Mail.Reset(email);
+        await player.PostAsJsonAsync("/api/account/password", new { currentPassword = NewPassword, newPassword = "changed-profile-password" })
             .StatusAsync(HttpStatusCode.NoContent);
         await player.GetAsync("/api/account/session").StatusAsync(HttpStatusCode.OK);
         await anonymous.PostAsJsonAsync(ResetPath, new { user = secondLink["user"].ToString(), token = secondLink["token"].ToString(), newPassword = NewPassword })

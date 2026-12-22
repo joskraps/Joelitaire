@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useDispatch } from 'react-redux'
 import type { AppDispatch } from '../../../app/store'
-import { GoogleSignInButton } from '../google/GoogleSignIn'
+import { ExternalSignInButton } from '../external/ExternalSignIn'
 import { sessionApi } from '../session/sessionApi'
 import { useAuthenticateMutation } from './signInApi'
 
@@ -43,6 +43,7 @@ export function SignIn() {
         <label>Password<Input key={mode} name="password" type="password" minLength={12} maxLength={128}
           autoComplete={registering ? 'new-password' : 'current-password'} required /></label>
         {registering && <label>Email address<Input name="email" type="email" autoComplete="email" maxLength={256} /></label>}
+        {registering && <p className="text-muted-foreground">Your Joelitaire email cannot be changed once saved.</p>}
         {registering && <p>Use 12 or more characters for your password.</p>}
         <div className="actions">
           <Button variant="primary" disabled={signingIn} type="submit">{registering ? 'Register' : 'Sign in'}</Button>
@@ -53,7 +54,9 @@ export function SignIn() {
         </div>
       </form>
       {!registering && <Button asChild><a href="#forgot-password">Forgot password?</a></Button>}
-      <GoogleSignInButton />
+      <ExternalSignInButton provider="google" />
+      <ExternalSignInButton provider="amazon" />
+      <ExternalSignInButton provider="apple" />
       {message && <p role="alert">{message}</p>}
     </section>
   )

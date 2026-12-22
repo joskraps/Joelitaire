@@ -6,7 +6,7 @@
 
 Support and Privacy are public routes accessible before authentication, during email confirmation restrictions, and from the account menu. Support uses `Support:Email` (a public mailbox address) and Privacy identifies `Support:OperatorName`. The anonymous `GET /api/account/support` exposes only these public settings. Missing or invalid contact configuration is clearly indicated, and the pages remain readable if the request fails. Support links to password recovery and describes confirmation, account deletion, privacy requests, and game disputes. Never solicit passwords, reset links, or session tokens.
 
-Privacy describes account and provider identity, game and social data, session storage, operational data, purposes, recipients, deletion and contact. The production operator must approve the notice for applicable jurisdictions and actual providers before public registration.
+Privacy describes account and provider identity, game and social data, session storage, operational data, purposes, recipients, deletion and contact. It includes Google, Amazon and Apple account identifiers where linked, explains that the Joelitaire email is independent of provider emails and fixed after assignment, and identifies all three optional sign-in processors and the protected Apple refresh token retained for revocation on deletion. The production operator must approve the notice for applicable jurisdictions and actual providers before public registration.
 
 ## Retention policy
 

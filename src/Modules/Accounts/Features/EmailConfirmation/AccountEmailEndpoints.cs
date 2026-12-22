@@ -27,7 +27,9 @@ internal static class AccountEmailEndpoints
         if (user is null)
             return Results.Unauthorized();
 
-        var changed = !string.Equals(user.Email, address, StringComparison.OrdinalIgnoreCase);
+        var changed = user.Email is null;
+        if (!changed && !string.Equals(user.Email, address, StringComparison.OrdinalIgnoreCase))
+            return Results.Conflict("Your email address cannot be changed once assigned.");
         if (changed && !(await users.SetEmailAsync(user, address)).Succeeded)
             return Results.Conflict("Could not save that email address.");
 

@@ -56,9 +56,10 @@ export function DeleteAccount({ account }: { account: Account }) {
       {!confirming ? <Button onClick={() => setConfirming(true)}>Delete account</Button> : (
         <form className="account-form" onSubmit={event => void remove(event)}>
           <p>This cannot be undone.</p>
+          {account.appleLinked && <p>If Apple authorization cannot be revoked automatically, remove Joelitaire from your Apple Account settings after deletion.</p>}
           {account.hasPassword !== false &&
             <label>Password to delete account<Input name="deletePassword" type="password" autoComplete="current-password" maxLength={128} required /></label>}
-          {account.hasPassword === false && <p>Sign in with Google again if your session is more than ten minutes old.</p>}
+          {account.hasPassword === false && <p>Sign in with your linked provider again if your session is more than ten minutes old.</p>}
           <label>Type DELETE to confirm<Input name="confirmation" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" required /></label>
           <div className="actions">
             <Button type="submit" disabled={pending || confirmation !== 'DELETE'} variant="primary">{pending ? 'Deleting…' : 'Permanently delete account'}</Button>

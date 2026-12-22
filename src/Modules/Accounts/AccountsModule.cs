@@ -10,6 +10,8 @@ public sealed class AccountsModule : IWebModule
     {
         AddPersistence(builder.Services, builder.Configuration);
         builder.AddGoogleLogin();
+        builder.AddAmazonLogin();
+        builder.AddAppleLogin();
         builder.Services.AddDataProtection();
         builder.Services.AddAccountSessionValidation();
         builder.Services.AddSingleton<AccountSessionConnections>();
@@ -28,12 +30,6 @@ public sealed class AccountsModule : IWebModule
 
     public void Map(WebApplication app)
     {
-        foreach (var provider in new[] { "Apple", "Amazon" })
-        {
-            if (app.Configuration.GetValue<bool>($"Authentication:{provider}:Enabled"))
-                app.Logger.LogWarning("{Provider} sign-in was enabled in configuration but its integration is unavailable.", provider);
-        }
-
         app.UseMiddleware<AccountSessionConnectionsMiddleware>();
         app.UseMiddleware<ConfirmedEmailMiddleware>();
         app.MapAccounts();

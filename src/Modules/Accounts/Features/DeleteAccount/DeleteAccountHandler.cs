@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Joelitaire.Modules.Accounts;
 
 public sealed class DeleteAccountHandler(AccountDb db, UserManager<IdentityUser> users,
-    SignInManager<IdentityUser> signIn, IEnumerable<IAccountDataDeletion> data, TimeProvider time)
+    SignInManager<IdentityUser> signIn, IEnumerable<IAccountDataDeletion> data, TimeProvider time, AppleTokens appleTokens)
     : ICommandHandler<DeleteAccount, DeleteAccountResult>
 {
     public async ValueTask<DeleteAccountResult> Handle(DeleteAccount command, CancellationToken cancellation)
@@ -25,6 +25,7 @@ public sealed class DeleteAccountHandler(AccountDb db, UserManager<IdentityUser>
         else if (!command.RecentSignIn)
             return new(DeleteAccountStatus.RecentSignInRequired);
 
+        await appleTokens.RevokeAsync(users, user, cancellation).ConfigureAwait(false);
         var replacement = AccountDeletionSql.AnonymousPrefix + Guid.NewGuid().ToString("N");
         var now = time.GetUtcNow();
         var affected = new HashSet<string>(StringComparer.Ordinal);

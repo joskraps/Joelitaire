@@ -16,7 +16,7 @@ export function AccountEmailForm({ account }: { account: Account }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving || sending) return
+    if (account.email || saving || sending) return
     const address = String(new FormData(event.currentTarget).get('email')).trim()
     setFeedback(undefined)
     try {
@@ -46,10 +46,11 @@ export function AccountEmailForm({ account }: { account: Account }) {
   return (
     <form className="account-form" onSubmit={(event) => void submit(event)}>
       <label>Email address<Input key={account.email} name="email" type="email" autoComplete="email"
-        defaultValue={account.email ?? ''} maxLength={256} required /></label>
+        defaultValue={account.email ?? ''} maxLength={256} readOnly={Boolean(account.email)} required /></label>
+      <p className="text-muted-foreground">Your Joelitaire email address cannot be changed once saved.</p>
       {account.email && <p>{account.emailConfirmed ? 'Email confirmed' : 'Email unconfirmed'}</p>}
       <div className="actions">
-        <Button variant="primary" type="submit" disabled={saving || sending}>{saving ? 'Saving…' : 'Save email'}</Button>
+        {!account.email && <Button variant="primary" type="submit" disabled={saving || sending}>{saving ? 'Saving…' : 'Save email'}</Button>}
         {account.confirmationRequired && account.email && !account.emailConfirmed && (
           <Button type="button" disabled={saving || sending} onClick={() => void sendAgain()}>
             {sending ? 'Sending…' : 'Resend confirmation'}

@@ -10,7 +10,8 @@ import { useUpdateDisplayNameMutation } from './settingsApi'
 import type { Account } from '../session/sessionApi'
 import { AccountEmailForm } from './AccountEmailForm'
 
-import { GoogleSignInButton } from '../google/GoogleSignIn'
+import { ExternalSignInButton } from '../external/ExternalSignIn'
+import { useGetLoginProvidersQuery } from '../external/externalApi'
 import { changePassword } from './changePassword'
 import { DeleteAccount } from '../delete-account/DeleteAccount'
 
@@ -99,13 +100,28 @@ function PasswordForm() {
   )
 }
 
+function LinkedProviders({ account, restricted }: { account: Account; restricted: boolean }) {
+  const { data } = useGetLoginProvidersQuery()
+  const hasLinkedProvider = account.googleLinked || account.amazonLinked || account.appleLinked
+  const canLinkProvider = !restricted && (data?.google || data?.amazon || data?.apple)
+  if (!hasLinkedProvider && !canLinkProvider) return null
+
+  return <Card asChild>
+    <section aria-labelledby="sign-in-providers-heading">
+      <h2 id="sign-in-providers-heading">Sign-in providers</h2>
+      {account.googleLinked ? <p role="status">Google account linked.</p> : !restricted && <ExternalSignInButton provider="google" link />}
+      {account.amazonLinked ? <p role="status">Amazon account linked.</p> : !restricted && <ExternalSignInButton provider="amazon" link />}
+      {account.appleLinked ? <p role="status">Apple account linked.</p> : !restricted && <ExternalSignInButton provider="apple" link />}
+    </section>
+  </Card>
+}
 export function AccountProfile({ account, restricted = false }: { account: Account; restricted?: boolean }) {
   return (
     <main className="page-shell">
       <div className="table-header">
         <h1>Profile</h1>
       </div>
-      {restricted && <p className="mt-4" role="status">Confirm your email before playing or linking Google.</p>}
+      {restricted && <p className="mt-4" role="status">Confirm your email before playing or linking a sign-in provider.</p>}
       <div className="mt-6 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <Card asChild>
           <section aria-labelledby="account-email-heading">
@@ -117,15 +133,15 @@ export function AccountProfile({ account, restricted = false }: { account: Accou
           <section aria-labelledby="display-name-heading">
             <h2 id="display-name-heading">Display name</h2>
             <DisplayNameForm account={account} />
-            {account.googleLinked ? <p role="status">Google account linked.</p> : !restricted && <GoogleSignInButton link />}
           </section>
         </Card>
         <Card asChild>
           <section aria-labelledby="password-heading">
             <h2 id="password-heading">Password</h2>
-            {account.hasPassword === false ? <p>You sign in with Google.</p> : <PasswordForm />}
+            {account.hasPassword === false ? <p>You sign in with {[account.googleLinked && 'Google', account.amazonLinked && 'Amazon', account.appleLinked && 'Apple'].filter(Boolean).join(' or ') || 'your linked provider'}.</p> : <PasswordForm />}
           </section>
         </Card>
+        <LinkedProviders account={account} restricted={restricted} />
         <Card asChild>
           <section aria-labelledby="delete-account-heading">
             <h2 id="delete-account-heading">Delete account</h2>

@@ -7,34 +7,39 @@ import type { FormEvent } from 'react'
 import { useDispatch } from 'react-redux'
 import type { AppDispatch } from '../../../app/store'
 import { sessionApi } from '../session/sessionApi'
-import { useCompleteGoogleLoginMutation, useGetLoginProvidersQuery } from './googleApi'
+import { useCompleteExternalLoginMutation, useGetLoginProvidersQuery } from './externalApi'
+import type { LoginProvider } from './externalApi'
 
-export function GoogleSignInButton({ link = false }: { link?: boolean }) {
+const providerNames = { google: 'Google', amazon: 'Amazon', apple: 'Apple' }
+
+export function ExternalSignInButton({ provider, link = false }: { provider: LoginProvider; link?: boolean }) {
   const { data } = useGetLoginProvidersQuery()
   if (!data) return null
-  const href = data.google ? (link ? '/api/account/google/start?link=true' : '/api/account/google/start')
-    : link ? undefined : data.googleSignInUrl
+  const name = providerNames[provider]
+  const href = data[provider] ? `/api/account/${provider}/start${link ? '?link=true' : ''}`
+    : link ? undefined : data[`${provider}SignInUrl`]
   if (!href) return null
   return (
     <Button asChild>
       <a href={href}>
-        {link ? 'Link Google account' : 'Continue with Google'}
+        {link ? `Link ${name} account` : `Continue with ${name}`}
       </a>
     </Button>
   )
 }
 
-export function GoogleSignInResult({ route }: { route: string }) {
+export function ExternalSignInResult({ route, provider }: { route: string; provider: LoginProvider }) {
+  const name = providerNames[provider]
   const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
-  const [complete, { isLoading }] = useCompleteGoogleLoginMutation()
+  const [complete, { isLoading }] = useCompleteExternalLoginMutation()
   const started = useRef(false)
   const [step, setStep] = useState<'chooseUsername' | 'linkExisting'>()
   const [linking, setLinking] = useState(false)
   const busy = isLoading || linking
-  const [error, setError] = useState(route === '#google/error'
-    ? 'Google sign-in was canceled or could not be completed.'
-    : route === '#google/reauth' ? 'Sign out and sign back in before linking Google.' : '')
+  const [error, setError] = useState(route === `#${provider}/error`
+    ? `${name} sign-in was canceled or could not be completed.`
+    : route === `#${provider}/reauth` ? `Sign out and sign back in before linking ${name}.` : '')
 
   const openAccount = useCallback(async (destination: '#home' | '#profile') => {
     await dispatch(sessionApi.endpoints.getSession.initiate(undefined, { forceRefetch: true, subscribe: false }))
@@ -42,16 +47,16 @@ export function GoogleSignInResult({ route }: { route: string }) {
   }, [dispatch, navigate])
 
   useEffect(() => {
-    if (route !== '#google/complete' || started.current) return
+    if (route !== `#${provider}/complete` || started.current) return
     started.current = true
-    void complete(undefined).unwrap().then(async ({ status }) => {
+    void complete({ provider }).unwrap().then(async ({ status }) => {
       if (status === 'chooseUsername' || status === 'linkExisting') {
         setStep(status)
         return
       }
       await openAccount(status === 'linked' ? '#profile' : '#home')
-    }, (failure: unknown) => setError(errorText(failure)))
-  }, [route, complete, openAccount])
+    }, (failure: unknown) => setError(errorText(failure, name)))
+  }, [route, provider, name, complete, openAccount])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -64,11 +69,11 @@ export function GoogleSignInResult({ route }: { route: string }) {
       if (step === 'linkExisting') {
         await linkExisting(username, String(fields.get('password')))
       } else {
-        await complete(username).unwrap()
+        await complete({ provider, username }).unwrap()
       }
       await openAccount('#home')
     } catch (failure) {
-      setError(errorText(failure))
+      setError(errorText(failure, name))
     } finally {
       setLinking(false)
     }
@@ -76,10 +81,12 @@ export function GoogleSignInResult({ route }: { route: string }) {
 
   return (
     <main className="page-shell">
-      <div className="table-header"><h1>Google sign-in</h1></div>
+      <div className="table-header"><h1>{name} sign-in</h1></div>
       <section className="welcome">
         {step && (
           <form className="account-form" onSubmit={(event) => void submit(event)}>
+            {provider !== 'google' && step === 'chooseUsername' && <p>Already have an account? <a className="underline" href="#home">Sign in to link {name}</a> from Profile.</p>}
+            {provider === 'google' && step === 'chooseUsername' && <p>If Google supplies a verified email, it becomes your Joelitaire email and cannot be changed once assigned.</p>}
             {step === 'linkExisting' && (
               <p>We found a Joelitaire account with the same confirmed email. Sign in to that account to link Google and keep your game history.</p>
             )}
@@ -95,17 +102,17 @@ export function GoogleSignInResult({ route }: { route: string }) {
             </Button>
           </form>
         )}
-        {error ? <p role="alert">{error}</p> : !step && <p role="status">Finishing Google sign-in…</p>}
+        {error ? <p role="alert">{error}</p> : !step && <p role="status">Finishing {name} sign-in…</p>}
         <Button asChild><a href="#home">{step ? 'Cancel' : 'Return to Joelitaire'}</a></Button>
       </section>
     </main>
   )
 }
 
-function errorText(error: unknown) {
+function errorText(error: unknown, name: string) {
   if (hasHttpStatus(error, 429)) return 'Too many account attempts. Wait a moment and try again.'
   if (typeof error === 'object' && error && 'data' in error && typeof error.data === 'string') return error.data
-  return 'Could not complete Google sign-in. Try again.'
+  return `Could not complete ${name} sign-in. Try again.`
 }
 
 

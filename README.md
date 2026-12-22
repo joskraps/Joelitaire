@@ -12,7 +12,7 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 |---|---|
 | Web | React 19, React Router, TypeScript, Vite 8, Redux Toolkit and RTK Query, Tailwind CSS 4, shadcn-style components built with Radix UI |
 | API | .NET 10 and ASP.NET Core Minimal APIs, source-generated Mediator for CQRS, FluentValidation, OpenAPI and Scalar |
-| Accounts | ASP.NET Core Identity, JWT sessions, optional Google OAuth, SMTP email confirmation |
+| Accounts | ASP.NET Core Identity, JWT sessions, optional Google, Amazon and Apple sign-in, SMTP email confirmation |
 | Data and jobs | EF Core with SQL Server, Redis and HybridCache, a SQL-backed event outbox, and Hangfire |
 | Realtime | Server-sent events for live races, with an authenticated SignalR endpoint also available in the API |
 | Local development | .NET Aspire, Docker, a YARP HTTPS reverse proxy, and Mailpit |
@@ -74,7 +74,8 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `Auth:SigningKey` | API secret | Base64-encoded key of at least 32 bytes. Production requires a stable key. Set one locally to keep existing sign-ins valid through API restarts. |
 | `AbuseProtection:RegistrationPermitLimit` | API | New-account attempts per ten minutes per trusted client IPv4 address or IPv6 /64, defaults to `5`. The isolated e2e profile uses `100`. [Abuse protection](specs/abuse-protection.spec.md) |
 | `Authentication:Google:Enabled`, `Origin`, `ClientId`, `ClientSecret` | API | Google sign-in and account linking. The flag defaults to `true` and Google requires credentials and the exact HTTPS frontend origin. |
-| `Authentication:Apple:Enabled`, `Authentication:Amazon:Enabled` | API | Reserved rollout flags, both `false` by default. Apple and Amazon become available once their integrations ship. |
+| `Authentication:Amazon:Enabled`, `Origin`, `ClientId`, `ClientSecret` | API | Login with Amazon and explicit account linking. Defaults to `false`, requires credentials and the exact HTTPS frontend origin. |
+| `Authentication:Apple:Enabled`, `Origin`, `ClientId`, `TeamId`, `KeyId`, `PrivateKey` | API | Sign in with Apple and explicit account linking. Defaults to `false`. Uses the Services ID and server-side ES256 signing key. |
 | `Accounts:EmailConfirmation:Origin` | AppHost for local Aspire, API for a standalone deployment | Opt in to email confirmation and password recovery using the public HTTPS frontend origin. |
 | `Support:Email`, `Support:OperatorName` | API | Public support mailbox and production service operator. Configure and verify both before opening registration. [Support and retention policy](specs/account-support.spec.md) |
 | `Mail` | API | SMTP host, port, sender, username, password, and STARTTLS. Aspire supplies its Mailpit host and port and disables STARTTLS locally. |
@@ -113,12 +114,38 @@ dotnet user-secrets set 'Authentication:Google:Enabled' 'true' --project src/Hos
 
 Restart Aspire and open `https://localhost:5174`. Verify **Continue with Google** on Sign In and Registration. For an existing account, sign in at that same origin and link Google through Profile. To disable Google, set `Authentication:Google:Enabled` to `false` and restart. Existing deployments that omit the flag continue to use Google when configured. [Google setup in the local HTTPS spec](specs/local-https.spec.md#google-sign-in-locally)
 
-#### Apple and Amazon preparation
+#### Amazon
 
-Both integrations are pending. Leave their flags off until their sign-in flows ship. The API logs a warning if either flag is enabled early.
+1. Create a [Login with Amazon Security Profile](https://developer.amazon.com/docs/login-with-amazon/register-web.html) in the Amazon Developer Console with Joelitaire's privacy notice URL. Register the exact HTTPS callback `/api/account/amazon/callback` in its allowed return URLs. For local testing, register the HTTPS origin you will use if the provider allows it.
+2. Save the API-only client ID, client secret, and exact frontend origin. Enable the flag and restart the API.
 
-- **Apple.** Confirm eligibility for web sign-in with Apple Developer. Associate a Services ID with a primary App ID that has Sign in with Apple enabled, register the real HTTPS domain and callback when the integration defines it, and create a Sign in with Apple key. Retain the Services ID, Team ID, Key ID, and private key for server configuration. Register outbound email sources if Joelitaire will send mail to Apple relay addresses. [Apple web setup](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web) · [Apple environment requirements](https://developer.apple.com/documentation/signinwithapple/configuring-your-environment-for-sign-in-with-apple)
-- **Amazon.** Create a Login with Amazon Security Profile in the Amazon Developer Console and provide Joelitaire's privacy notice URL. Retain the client ID and secret for server configuration. In **Web Settings**, add the exact HTTPS callback to **Allowed Return URLs** when the integration defines its callback. [Amazon website registration](https://developer.amazon.com/docs/login-with-amazon/register-web.html)
+```powershell
+dotnet user-secrets set 'Authentication:Amazon:ClientId' '<client-id>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Amazon:ClientSecret' '<client-secret>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Amazon:Origin' 'https://localhost:5174' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Amazon:Enabled' 'true' --project src/Host/Joelitaire.Api
+```
+
+Choose **Continue with Amazon** to sign in or create an account. Existing players open Profile, sign in recently if necessary, and select **Link Amazon account**. Google, Amazon and Apple can all be linked to the same Joelitaire account, even when the providers have different email addresses. Link status appears in Profile. The Joelitaire email is independent of provider emails and cannot be changed once assigned. Amazon supplies only the provider account identifier. Set and confirm your email in Profile if required. For Docker and Helm, supply `Authentication__Amazon__Enabled`, `Authentication__Amazon__Origin`, `Authentication__Amazon__ClientId` and `Authentication__Amazon__ClientSecret` through the API environment and secret configuration. In Helm place the flag, origin and client ID in `api.env`, and put `Authentication__Amazon__ClientSecret` in the Secret referenced by `api.runtimeSecret`. Disable Amazon by setting its flag to `false`. Live credential and release verification remains deferred until the production provider is selected. See [Login with Amazon](specs/accounts.spec.md#login-with-amazon).
+
+#### Apple
+
+1. Confirm eligibility for web sign-in in [Apple Developer](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web). Enable Sign in with Apple on the primary App ID, create a Services ID associated with that App ID, and register the production domain and exact HTTPS return URL `https://<your-domain>/api/account/apple/callback`. Apple requires a registered domain; localhost and IP-address callbacks are unsupported.
+2. Create a Sign in with Apple key, download the `.p8` key securely, and record the Team ID, Key ID and Services ID. Keep the private key on the API server and outside source control. The API generates short-lived ES256 client secrets for token exchange and revocation, so no static client secret needs rotation.
+3. Configure the API using user secrets for a registered development HTTPS origin, or production environment variables from your chosen secret store. The following PowerShell example reads the downloaded key from a local file. Replace each placeholder with the values from Apple Developer.
+
+```powershell
+dotnet user-secrets set 'Authentication:Apple:ClientId' '<services-id>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Apple:TeamId' '<team-id>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Apple:KeyId' '<key-id>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Apple:PrivateKey' (Get-Content -Raw '<path-to-AuthKey.p8>') --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Apple:Origin' 'https://<your-registered-domain>' --project src/Host/Joelitaire.Api
+dotnet user-secrets set 'Authentication:Apple:Enabled' 'true' --project src/Host/Joelitaire.Api
+```
+
+For Docker and Helm, supply `Authentication__Apple__Enabled`, `Authentication__Apple__Origin`, `Authentication__Apple__ClientId`, `Authentication__Apple__TeamId`, `Authentication__Apple__KeyId` and `Authentication__Apple__PrivateKey` to the API using the existing environment and secret configuration. In Helm place the non-secret settings in `api.env` and `Authentication__Apple__PrivateKey` in the Secret referenced by `api.runtimeSecret`. Keep the key and persistent ASP.NET Data Protection key storage available for revocation of linked Apple authorizations. The API accepts PEM with literal newlines or escaped `\n` sequences. Keep the flag off until the registered origin and real credential flow have been verified.
+
+Choose **Continue with Apple** to sign in or register. Existing players can sign in, open Profile, and choose **Link Apple account** alongside Google and Amazon. Apple supplies a provider identity and a protected refresh token for revocation on deletion. Assign and confirm a separate Joelitaire email in Profile when required. If players choose to use an Apple private relay address for Joelitaire email, register your outbound email sources with Apple before release. See [Sign in with Apple](specs/accounts.spec.md#sign-in-with-apple).
 
 ### Email confirmation locally
 
@@ -129,11 +156,11 @@ $env:Accounts__EmailConfirmation__Origin = 'https://joelitaire.localhost'
 dotnet run --project src/Host/Joelitaire.AppHost
 ```
 
-Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or change it in Profile. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
+Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or assign the first email in Profile. The assigned email is read-only. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
 
 ### Account deletion
 
-Open Profile from the account menu and choose Delete account. Confirm by typing DELETE and entering your current password. A Google-only account requires a recent Google sign-in. Successful deletion removes the account and private game data, signs out all existing sessions, and preserves completed shared results anonymously for other players. See the [account deletion spec](specs/accounts.spec.md#account-deletion).
+Open Profile from the account menu and choose Delete account. Confirm by typing DELETE and entering your current password. An account without a local password requires a recent sign-in with a linked provider. Successful deletion removes the account and private game data, signs out all existing sessions, and preserves completed shared results anonymously for other players. See the [account deletion spec](specs/accounts.spec.md#account-deletion).
 
 ### Local metrics and logs
 
@@ -245,11 +272,11 @@ dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
 ## Production deployment
 
 1. Serve the frontend and `/api` over the same public HTTPS origin. Configure the SQL Server connection, Redis when used, and a stable JWT signing key through your deployment settings. Run DbMigrator as a pre-deploy step with separate schema-change credentials. Start the API with runtime credentials after DbMigrator succeeds. The shared scoring cutover clears historical terminal scores while preserving outcomes, timing, and in-flight games. Stop the API before applying that cutover to a database that still needs it. [Scoring cutover](specs/scoring.spec.md#scoring-cutover)
-2. For Google sign-in, register the production origin’s exact `/api/account/google/callback` URL with Google and configure the matching origin, client ID, secret, and `Authentication__Google__Enabled` setting on the API. [Provider setup](#external-sign-in-providers)
+2. For Google, Amazon and Apple sign-in, register the exact production `/api/account/google/callback`, `/api/account/amazon/callback` and `/api/account/apple/callback` URLs with their respective providers and configure matching origins, credentials, and enabled flags on the API. [Provider setup](#external-sign-in-providers)
 3. Set `Support__Email` and `Support__OperatorName` in the API environment, approve the public privacy notice for the selected providers and jurisdiction, and verify the support mailbox. Follow the [retention and restore policy](specs/account-support.spec.md) before enabling public registration.
 4. For email confirmation, configure `Mail__Host`, `Mail__Port`, and `Mail__From` for your provider. Add `Mail__Username` and `Mail__Password` through secrets if required. `Mail__UseTls=true` uses explicit STARTTLS. Verify delivery and configure any sender-domain DNS records your provider requires.
 5. Persist the ASP.NET Core Data Protection key ring so confirmation links survive deployments. For multiple API replicas, configure shared key storage and a common application name. [ASP.NET Core Data Protection configuration](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
-6. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Verify password recovery and session invalidation on the same HTTPS origin. Changing their email requires confirmation again.
+6. Test email confirmation in staging, then set `Accounts__EmailConfirmation__Origin` to the public HTTPS origin to enable it. Verify that existing users can sign in to Profile, confirm or resend their email, and play. Verify password recovery and session invalidation on the same HTTPS origin. Verify that the assigned email stays read-only.
 
 Keep Ranked Race on a single API instance until the deployment has one ordering authority per match. Realtime connections are process-local. [Ranked Race release spec](specs/ranked-race.spec.md#preview-and-release)
 
@@ -278,7 +305,22 @@ Create the target namespace and provision these resources in it before running H
 | TLS Secret | TLS certificate and private key for the public ingress hostname |
 | Registry pull Secret | Required only for private images. Reference it using `imagePullSecrets` in values. |
 
-Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. Explicit environment values override matching keys supplied by the runtime Secret. For staging, configure the public HTTPS origin for email confirmation and Google, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. Explicit environment values override matching keys supplied by the runtime Secret. For staging, configure the public HTTPS origin for email confirmation and each enabled sign-in provider, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+
+To enable Amazon and Apple for a registered production origin, extend the environment-specific Helm values with the provider identifiers. Supply `Authentication__Amazon__ClientSecret` and `Authentication__Apple__PrivateKey` in the existing runtime Secret through your secret management tooling.
+
+```yaml
+api:
+  env:
+    Authentication__Amazon__Enabled: "true"
+    Authentication__Amazon__Origin: "https://solitaire.example.com"
+    Authentication__Amazon__ClientId: "<amazon-client-id>"
+    Authentication__Apple__Enabled: "true"
+    Authentication__Apple__Origin: "https://solitaire.example.com"
+    Authentication__Apple__ClientId: "<apple-services-id>"
+    Authentication__Apple__TeamId: "<apple-team-id>"
+    Authentication__Apple__KeyId: "<apple-key-id>"
+```
 
 From the repository root, using Helm and kubectl configured for the intended cluster:
 

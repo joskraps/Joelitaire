@@ -270,6 +270,7 @@ test('asks a first-time Google player for a username and opens their new session
   view()
   const user = userEvent.setup()
   await user.type(await screen.findByLabelText('Choose a Joelitaire username'), 'player-one')
+  expect(screen.getByText(/If Google supplies a verified email/)).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Create account' }))
   expect(await screen.findByText('Game for player-1')).toBeTruthy()
 })
@@ -300,6 +301,154 @@ test('offers explicit linking in Profile and returns to the same account after l
   expect(await screen.findByText('Google account linked.')).toBeTruthy()
   expect(screen.getByText('Sign-in username: player-one')).toBeTruthy()
 })
+test('offers Amazon sign-in and registration only when configured', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: false, amazon: true })))
+  view()
+  const user = userEvent.setup()
+  expect((await screen.findByRole('link', { name: 'Continue with Amazon' })).getAttribute('href')).toBe('/api/account/amazon/start')
+  expect(screen.queryByRole('link', { name: 'Continue with Google' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(screen.getByRole('link', { name: 'Continue with Amazon' })).toBeTruthy()
+})
+
+test('uses the configured Amazon origin for sign-in', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: false, amazon: false, amazonSignInUrl: 'https://joelitaire.test/api/account/amazon/start' })))
+  view()
+  expect((await screen.findByRole('link', { name: 'Continue with Amazon' })).getAttribute('href')).toBe('https://joelitaire.test/api/account/amazon/start')
+})
+
+test('creates an Amazon-only account and opens its required email setup', async () => {
+  let created = false
+  server.use(
+    http.get('*/api/account/session', () => created ? HttpResponse.json({ ...account, hasPassword: false, amazonLinked: true, confirmationRequired: true }) : new HttpResponse(null, { status: 401 })),
+    http.post('*/api/account/amazon/complete', async ({ request }) => {
+      const input = await request.json() as { username?: string }
+      if (!input.username) return HttpResponse.json({ status: 'chooseUsername' })
+      expect(input.username).toBe('player-one')
+      created = true
+      return HttpResponse.json({ status: 'signedIn' })
+    }),
+  )
+  window.history.replaceState(null, '', '#amazon/complete')
+  view()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Choose a Joelitaire username'), 'player-one')
+  expect(screen.getByRole('link', { name: 'Sign in to link Amazon' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Confirm your email before playing or linking a sign-in provider.')
+  expect(screen.getByText('You sign in with Amazon.')).toBeTruthy()
+  expect(screen.getByText('Amazon account linked.')).toBeTruthy()
+  expect(screen.queryByText('Game for player-1')).toBeNull()
+})
+
+test('links Amazon in Profile while retaining the existing Google link and player', async () => {
+  let linked = false
+  window.history.replaceState(null, '', '#profile')
+  server.use(
+    http.get('*/api/account/providers', () => HttpResponse.json({ google: true, amazon: true })),
+    http.get('*/api/account/session', () => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: linked })),
+    http.post('*/api/account/amazon/complete', () => {
+      linked = true
+      return HttpResponse.json({ status: 'linked' })
+    }),
+  )
+  signedInHome(() => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: linked }))
+  const link = await screen.findByRole('link', { name: 'Link Amazon account' })
+  expect(link.getAttribute('href')).toBe('/api/account/amazon/start?link=true')
+  expect(screen.getByText('Google account linked.')).toBeTruthy()
+  window.location.hash = '#amazon/complete'
+  expect(await screen.findByText('Amazon account linked.')).toBeTruthy()
+  expect(screen.getByText('Google account linked.')).toBeTruthy()
+  expect(screen.getByText('Sign-in username: player-one')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Link Amazon account' })).toBeNull()
+})
+
+test.each([
+  ['error', 'Amazon sign-in was canceled or could not be completed.'],
+  ['reauth', 'Sign out and sign back in before linking Amazon.'],
+])('shows helpful Amazon %s feedback', async (route, message) => {
+  window.history.replaceState(null, '', `#amazon/${route}`)
+  view()
+  expect(await screen.findByText(message)).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole('link', { name: 'Return to Joelitaire' }))
+  await screen.findByRole('button', { name: 'Sign in' })
+})
+test('offers Apple sign-in and registration only when configured', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: false, apple: true })))
+  view()
+  const user = userEvent.setup()
+  expect((await screen.findByRole('link', { name: 'Continue with Apple' })).getAttribute('href')).toBe('/api/account/apple/start')
+  expect(screen.queryByRole('link', { name: 'Continue with Google' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(screen.getByRole('link', { name: 'Continue with Apple' })).toBeTruthy()
+})
+
+test('uses the configured Apple origin for sign-in', async () => {
+  server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: false, apple: false, appleSignInUrl: 'https://joelitaire.test/api/account/apple/start' })))
+  view()
+  expect((await screen.findByRole('link', { name: 'Continue with Apple' })).getAttribute('href')).toBe('https://joelitaire.test/api/account/apple/start')
+})
+
+test('creates an Apple-only account and opens its required email setup', async () => {
+  let created = false
+  server.use(
+    http.get('*/api/account/session', () => created ? HttpResponse.json({ ...account, hasPassword: false, appleLinked: true, confirmationRequired: true }) : new HttpResponse(null, { status: 401 })),
+    http.post('*/api/account/apple/complete', async ({ request }) => {
+      const input = await request.json() as { username?: string }
+      if (!input.username) return HttpResponse.json({ status: 'chooseUsername' })
+      expect(input.username).toBe('player-one')
+      created = true
+      return HttpResponse.json({ status: 'signedIn' })
+    }),
+  )
+  window.history.replaceState(null, '', '#apple/complete')
+  view()
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Choose a Joelitaire username'), 'player-one')
+  expect(screen.getByRole('link', { name: 'Sign in to link Apple' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await screen.findByText('Confirm your email before playing or linking a sign-in provider.')
+  expect(screen.getByText('You sign in with Apple.')).toBeTruthy()
+  expect(screen.getByText('Apple account linked.')).toBeTruthy()
+  expect(screen.queryByText('Game for player-1')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Delete account' }))
+  expect(screen.getByText(/remove Joelitaire from your Apple Account settings/)).toBeTruthy()
+})
+
+test('links Apple in Profile while retaining the existing Google link and player', async () => {
+  let linked = false
+  window.history.replaceState(null, '', '#profile')
+  server.use(
+    http.get('*/api/account/providers', () => HttpResponse.json({ google: true, amazon: true, apple: true })),
+    http.get('*/api/account/session', () => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: true, appleLinked: linked })),
+    http.post('*/api/account/apple/complete', () => {
+      linked = true
+      return HttpResponse.json({ status: 'linked' })
+    }),
+  )
+  signedInHome(() => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: true, appleLinked: linked }))
+  const link = await screen.findByRole('link', { name: 'Link Apple account' })
+  expect(link.getAttribute('href')).toBe('/api/account/apple/start?link=true')
+  expect(screen.getByText('Google account linked.')).toBeTruthy()
+  expect(screen.getByText('Amazon account linked.')).toBeTruthy()
+  window.location.hash = '#apple/complete'
+  expect(await screen.findByText('Apple account linked.')).toBeTruthy()
+  expect(screen.getByText('Google account linked.')).toBeTruthy()
+  expect(screen.getByText('Amazon account linked.')).toBeTruthy()
+  expect(screen.getByText('Sign-in username: player-one')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Link Apple account' })).toBeNull()
+})
+
+test.each([
+  ['error', 'Apple sign-in was canceled or could not be completed.'],
+  ['reauth', 'Sign out and sign back in before linking Apple.'],
+])('shows helpful Apple %s feedback', async (route, message) => {
+  window.history.replaceState(null, '', `#apple/${route}`)
+  view()
+  expect(await screen.findByText(message)).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole('link', { name: 'Return to Joelitaire' }))
+  await screen.findByRole('button', { name: 'Sign in' })
+})
 test('lets an unconfirmed player save an email but keeps gameplay inaccessible', async () => {
   server.use(
     http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/account/session', () => HttpResponse.json({ ...account, confirmationRequired: true })),
@@ -315,12 +464,14 @@ test('lets an unconfirmed player save an email but keeps gameplay inaccessible',
   window.history.replaceState(null, '', '#solo')
   view()
   const user = userEvent.setup()
-  await screen.findByText('Confirm your email before playing or linking Google.')
+  await screen.findByText('Confirm your email before playing or linking a sign-in provider.')
   expect(screen.queryByText('Game for player-1')).toBeNull()
   await user.type(await screen.findByLabelText('Email address'), 'player@example.test')
   await user.click(screen.getByRole('button', { name: 'Save email' }))
   await screen.findByText('Email saved. Check your inbox for a confirmation link.')
   expect(await screen.findByText('Email unconfirmed')).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Email address' }).readOnly).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Save email' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Resend confirmation' }))
   await screen.findByText('Confirmation email sent.')
 })
@@ -708,6 +859,7 @@ test('public support and privacy are available without signing in', async () => 
   await user.click(within(screen.getByRole('navigation', { name: 'Account information' })).getByRole('link', { name: 'Privacy' }))
   expect(await screen.findByRole('heading', { name: 'Privacy' })).toBeTruthy()
   expect(await screen.findByText('Service operator: Example Operator')).toBeTruthy()
+  expect(screen.getByText(/linked Google, Amazon or Apple account identifiers/)).toBeTruthy()
 })
 
 test('privacy remains readable when contact information fails', async () => {

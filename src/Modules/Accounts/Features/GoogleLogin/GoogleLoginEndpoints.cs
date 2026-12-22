@@ -12,14 +12,6 @@ internal static class GoogleLoginEndpoints
 {
     internal static void MapGoogleLogin(this RouteGroupBuilder account)
     {
-        account.MapGet("/providers", (HttpRequest request, GoogleLoginSettings settings) =>
-            Results.Ok(new
-            {
-                google = settings.IsAvailable(request),
-                googleSignInUrl = settings.Origin is { } origin
-                    ? new Uri(origin, "/api/account/google/start").AbsoluteUri
-                    : null
-            }));
         var google = account.MapGroup("/google");
         google.MapGet("/start", StartAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
         google.MapPost("/complete", CompleteAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
@@ -43,7 +35,7 @@ internal static class GoogleLoginEndpoints
         return Results.Challenge(properties, [GoogleLoginSettings.Provider]);
     }
 
-    private static async Task<IResult> CompleteAsync(GoogleAccountInput input, HttpContext context,
+    private static async Task<IResult> CompleteAsync(ExternalAccountInput input, HttpContext context,
         GoogleLoginSettings settings, UserManager<IdentityUser> users, AccountDb db, PlayerSession session,
         EmailConfirmationSettings emailSettings, EmailConfirmationSender sender, AbuseAdmission admission)
     {
@@ -65,12 +57,11 @@ internal static class GoogleLoginEndpoints
             var user = await users.FindByIdAsync(owner!);
             if (user is null || await users.IsLockedOutAsync(user))
                 return Results.BadRequest("Could not link Google to this account.");
-            if (existing is null && (emailSettings.Required || user.EmailConfirmed) &&
-                (!user.EmailConfirmed || verifiedEmail is null || !string.Equals(user.Email, verifiedEmail, StringComparison.OrdinalIgnoreCase)))
-                return Results.BadRequest("Confirm a profile email that matches your Google account before linking.");
+            if (emailSettings.Required && !user.EmailConfirmed)
+                return Results.BadRequest("Confirm your profile email before linking Google.");
             if (existing is not null && existing.Id != user.Id)
                 return Results.Conflict("This Google account is linked to another player.");
-            if (existing is null && !await GoogleAccountLink.AddAsync(users, user, subject))
+            if (existing is null && !await ExternalAccountLink.AddAsync(users, user, GoogleLoginSettings.Provider, subject))
                 return Results.Conflict("Could not link Google. Your profile may already have a Google account linked.");
 
             session.Refresh(context, user.Id, user.SecurityStamp!);
@@ -98,16 +89,7 @@ internal static class GoogleLoginEndpoints
                 return Results.BadRequest("Use a username of 3–64 characters.");
             try
             {
-                existing = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
-                {
-                    await using var transaction = await db.Database.BeginTransactionAsync(context.RequestAborted);
-                    var user = new IdentityUser(username) { Email = verifiedEmail };
-                    if (!(await users.CreateAsync(user)).Succeeded ||
-                        !(await users.AddLoginAsync(user, GoogleAccountLink.Describe(subject))).Succeeded)
-                        return null;
-                    await transaction.CommitAsync(context.RequestAborted);
-                    return user;
-                });
+                existing = await ExternalAccountLink.CreateAsync(users, db, GoogleLoginSettings.Provider, subject, username, verifiedEmail, context.RequestAborted);
             }
             catch (DbUpdateException)
             {
@@ -150,7 +132,7 @@ internal static class GoogleLoginEndpoints
             return Results.BadRequest("Could not verify the matching Joelitaire account. Check your username and password.");
 
         var linked = await users.FindByLoginAsync(GoogleLoginSettings.Provider, subject);
-        if (linked?.Id != user.Id && (linked is not null || !await GoogleAccountLink.AddAsync(users, user, subject)))
+        if (linked?.Id != user.Id && (linked is not null || !await ExternalAccountLink.AddAsync(users, user, GoogleLoginSettings.Provider, subject)))
             return Results.Conflict("Could not link Google. One of these accounts may already be linked.");
 
         await context.SignOutAsync(GoogleLoginSettings.TemporaryScheme);

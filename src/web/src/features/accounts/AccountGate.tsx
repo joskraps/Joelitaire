@@ -6,7 +6,7 @@ import { ApplicationLayout } from '../../app/ApplicationLayout'
 import { useLocation } from 'react-router'
 import { AccountProfile } from './settings/AccountProfile'
 import { ConfirmEmail } from './settings/ConfirmEmail'
-import { GoogleSignInResult } from './google/GoogleSignIn'
+import { ExternalSignInResult } from './external/ExternalSignIn'
 import { SignIn } from './sign-in/SignIn'
 import { PasswordRecovery } from './password-recovery/PasswordRecovery'
 
@@ -18,7 +18,9 @@ export function AccountGate({ children }: { children: (accountId: string, accoun
   const { data: account, isFetching, isError, refetch } = useGetSessionQuery()
   function renderScreen() {
     if (pathname === '/support' || pathname === '/privacy') return <AccountInformation privacy={pathname === '/privacy'} />
-    if (pathname.startsWith('/google/')) return <GoogleSignInResult key={route} route={route} />
+    if (pathname.startsWith('/google/')) return <ExternalSignInResult key={route} route={route} provider='google' />
+    if (pathname.startsWith('/amazon/')) return <ExternalSignInResult key={route} route={route} provider='amazon' />
+    if (pathname.startsWith('/apple/')) return <ExternalSignInResult key={route} route={route} provider='apple' />
     if (pathname === '/forgot-password' || pathname === '/reset-password')
       return <PasswordRecovery key={route} resetting={pathname === '/reset-password'} search={search} />
     if (pathname === '/confirm-email') return <ConfirmEmail key={route} route={route} />

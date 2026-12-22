@@ -1,6 +1,6 @@
 import { api } from '../../../app/api'
 
-export type Account = { id: string; username: string; displayName?: string | null; hasPassword?: boolean; googleLinked?: boolean; email?: string | null; emailConfirmed?: boolean; confirmationRequired?: boolean }
+export type Account = { id: string; username: string; displayName?: string | null; hasPassword?: boolean; googleLinked?: boolean; amazonLinked?: boolean; appleLinked?: boolean; email?: string | null; emailConfirmed?: boolean; confirmationRequired?: boolean }
 
 export const sessionApi = api.injectEndpoints({
   endpoints: (builder) => ({

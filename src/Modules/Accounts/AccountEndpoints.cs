@@ -9,6 +9,9 @@ public static class AccountEndpoints
         var routes = app.MapGroup("/api/account").WithTags("Account");
         routes.MapGet("/support", ReadSupportEndpoint.Handle).AllowAnonymous();
         routes.MapGoogleLogin();
+        routes.MapSubjectLogin<AmazonLoginSettings>("amazon");
+        routes.MapSubjectLogin<AppleLoginSettings>("apple");
+        routes.MapLoginProviders();
         routes.MapAccountEmail();
         routes.MapPasswordRecovery();
         routes.MapDeleteAccount();

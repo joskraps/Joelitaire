@@ -10,8 +10,8 @@ export function AccountInformation({ privacy }: { privacy: boolean }) {
           <p>Joelitaire uses your account information to provide and protect the game service.</p>
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">Information we use</h2>
-            <p>We store your username, display name, email, password hash and linked Google identity when applicable, to manage sign-in and recovery. Session cookies keep you signed in. Game boards, results, achievements, friendships, invitations and presence provide gameplay and social features. Operational logs and metrics help diagnose and protect the service.</p>
-            <p>Other players can see your public player identity and shared results. Hosting, database, email and optional Google sign-in services process information needed to provide their respective services.</p>
+            <p>We store your username, display name, email, password hash and linked Google, Amazon or Apple account identifiers when applicable, to manage sign-in and recovery. Amazon and Apple supply account identifiers. Apple authorization is protected and retained for revocation on deletion. Your Joelitaire email is independent of linked providers and remains fixed after assignment. Session cookies keep you signed in. Game boards, results, achievements, friendships, invitations and presence provide gameplay and social features. Operational logs and metrics help diagnose and protect the service.</p>
+            <p>Other players can see your public player identity and shared results. Hosting, database, email and optional Google, Amazon and Apple sign-in services process information needed to provide their respective services.</p>
           </section>
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">Keeping and deleting information</h2>
