@@ -12,6 +12,7 @@ export const buttonVariants = cva(
         primary: 'border-input bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed',
         outline: 'border-input bg-transparent text-foreground hover:bg-accent active:bg-accent-pressed',
         ghost: 'border-transparent hover:bg-accent active:bg-accent-pressed',
+        destructive: 'border-destructive bg-destructive text-background hover:brightness-95 active:brightness-90',
       },
     },
     defaultVariants: { variant: 'outline' },

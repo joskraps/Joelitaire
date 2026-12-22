@@ -466,6 +466,7 @@ test('lets an unconfirmed player save an email but keeps gameplay inaccessible',
   const user = userEvent.setup()
   await screen.findByText('Confirm your email before playing or linking a sign-in provider.')
   expect(screen.queryByText('Game for player-1')).toBeNull()
+  expect(screen.queryByRole('navigation', { name: 'Account pages' })).toBeNull()
   await user.type(await screen.findByLabelText('Email address'), 'player@example.test')
   await user.click(screen.getByRole('button', { name: 'Save email' }))
   await screen.findByText('Email saved. Check your inbox for a confirmation link.')
@@ -557,6 +558,11 @@ test('keeps the same app header and profile menu across Home, Bot Exhibition, an
   await user.click(headerUi.getByRole('button', { name: 'Account menu' }))
   await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
   await screen.findByRole('heading', { name: 'Profile' })
+  const accountNav = within(screen.getByRole('navigation', { name: 'Account pages' }))
+  expect(accountNav.getByRole('link', { name: 'Profile' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.getByRole('heading', { name: 'Account details', level: 2 })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Sign-in and security', level: 2 })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Delete account', level: 2 })).toBeTruthy()
   expect(screen.getByRole('banner')).toBe(header)
   await user.click(headerUi.getByRole('button', { name: 'Account menu' }))
   expect(screen.getByRole('menuitem', { name: 'Profile' }).getAttribute('aria-current')).toBe('page')
@@ -610,6 +616,8 @@ test('opens private achievements from the account menu and retries a failed load
 
   const first = within(await screen.findByRole('article', { name: 'First Win' }))
   expect(first.getByText('Earned from history')).toBeTruthy()
+  expect(screen.getByRole<HTMLProgressElement>('progressbar', { name: 'Achievements earned' }).value).toBe(1)
+  expect(screen.getByRole('heading', { name: 'Badge collection', level: 2 })).toBeTruthy()
   const milestone = within(screen.getByRole('article', { name: 'Ten Wins' }))
   expect(milestone.getByText('3 / 10 · Locked')).toBeTruthy()
   expect(milestone.getByRole<HTMLProgressElement>('progressbar', { name: 'Ten Wins progress' }).value).toBe(3)
@@ -828,6 +836,7 @@ test('requires a recent sign-in for Google-only account deletion without request
 
 test('keeps the account and saved game available when deletion is unacknowledged or rate limited', async () => {
   sessionStorage.setItem('joelitaire.solo.game.player-1', 'saved-game')
+  server.use(http.get('*/api/solo/saved-game', () => HttpResponse.json({ id: 'saved-game', outcome: 'inProgress' })))
   let attempt = 0
   server.use(http.post('*/api/account/delete', () => {
     attempt++
@@ -849,6 +858,7 @@ test('keeps the account and saved game available when deletion is unacknowledged
   await screen.findByText('Could not delete the account. Try again.')
   expect(sessionStorage.getItem('joelitaire.solo.game.player-1')).toBe('saved-game')
   expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy()
+  expect(screen.getByRole('navigation', { name: 'Account pages' })).toBeTruthy()
   sessionStorage.removeItem('joelitaire.solo.game.player-1')
 })
 

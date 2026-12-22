@@ -171,3 +171,24 @@ test('shows Player Exhibition opponents, results, and verified-deal rankings', a
   await user.click(group)
   expect(within(group.parentElement!).getByText(/^0:36.910/)).toBeTruthy()
 })
+test('keeps history navigation available when a later page is empty', async () => {
+  server.use(http.get('*/api/profile/solo-history', ({ request }) => {
+    const page = new URL(request.url).searchParams.get('page')
+    return HttpResponse.json(page === '1' ? {
+      games: [{ id: 'first', outcome: 'won', completedAt: '2026-12-01T12:00:00Z', drawCount: 1, score: 120, timedOut: false }], hasMore: true,
+    } : { games: [], hasMore: false })
+  }))
+  window.history.replaceState(null, '', '#history')
+  renderArea()
+  const user = userEvent.setup()
+  await screen.findByRole('cell', { name: 'Win' })
+  const navigation = within(screen.getByRole('navigation', { name: 'Account pages' }))
+  expect(navigation.getByRole('link', { name: 'Game history' }).getAttribute('aria-current')).toBe('page')
+  await user.click(screen.getByRole('button', { name: 'Next page' }))
+  await screen.findByText('No results on this page.')
+  const pagination = within(screen.getByRole('navigation', { name: 'History pagination' }))
+  expect(pagination.getByText('Page 2')).toBeTruthy()
+  expect(pagination.getByRole<HTMLButtonElement>('button', { name: 'Next page' }).disabled).toBe(true)
+  await user.click(pagination.getByRole('button', { name: 'Previous page' }))
+  await screen.findByRole('cell', { name: 'Win' })
+})

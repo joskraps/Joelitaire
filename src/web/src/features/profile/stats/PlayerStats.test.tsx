@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { Provider } from 'react-redux'
+import { HashRouter } from 'react-router'
 import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { createAppStore } from '../../../app/store'
 import { PlayerStats } from './PlayerStats'
@@ -32,7 +33,7 @@ afterAll(() => {
 })
 
 function renderResults() {
-  render(<Provider store={createAppStore()}><PlayerStats accountId="player-1" /></Provider>)
+  render(<Provider store={createAppStore()}><HashRouter><PlayerStats accountId="player-1" /></HashRouter></Provider>)
 }
 
 test('shows an undefined win rate before the first completed game', async () => {
@@ -70,6 +71,8 @@ test('shows separate current and all-time ranked solo scores, including zero and
   })))
   renderResults()
   const daily = within(await screen.findByRole('article', { name: 'Daily Solo' }))
+  expect(screen.getByRole('region', { name: 'Game results' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Ranked Solo' })).toBeTruthy()
   const weekly = within(screen.getByRole('article', { name: 'Weekly Solo' }))
   expect(daily.getByText('Today’s high score').nextElementSibling?.textContent).toBe('—')
   expect(daily.getByText('All-time high score').nextElementSibling?.textContent).toBe('2475')
@@ -104,8 +107,8 @@ test('refreshes solo totals after the server records a concession', async () => 
   const user = userEvent.setup()
   render(
     <Provider store={createAppStore()}>
-      <PlayerStats accountId="player-1" />
-      <Solo accountId="player-1" />
+      <HashRouter><PlayerStats accountId="player-1" />
+      <Solo accountId="player-1" /></HashRouter>
     </Provider>,
   )
   try {

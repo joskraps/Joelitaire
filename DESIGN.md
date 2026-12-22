@@ -33,6 +33,15 @@ Use an outlined treatment for secondary actions.
 
 Daily Solo setup shows remaining attempts out of three, the 100% / 85% / 70% completion scoring schedule, and a clear solved or exhausted state with an unranked practice action. Keep the solve attempt in the standings table and show attempt context on the game board and ranked history.
 
+## Account and results pages
+
+- Profile, Friends, Achievements, Your stats and Game history share the page heading and a compact account navigation with the active destination identified in text and by the existing amber accent. Navigation wraps without horizontal scrolling at narrow widths. Keep the Home link above it. The confirmation-restricted Profile omits account navigation so the confirmation workflow remains the primary task.
+- Group account settings by Account details, Sign-in and security, and Delete account. Each setting uses a raised card with a short heading, full-width aligned inputs, explanatory text and its own feedback and actions. Keep the irreversible deletion card distinct with a restrained destructive accent, a confirmation-specific destructive action and visible cancellation. Show linked providers and email verification with explicit status text.
+- Friends uses a search panel with an aligned field and primary action, followed by separate invitation and request panels and an equal-height friend card grid. Place incoming actions before secondary decline or removal actions. Show readable player names, textual presence and request status, and full-width game selection on narrow screens.
+- Achievement cards use a consistent artwork size, centered badge name and description, and a bottom-aligned earned date or labeled locked progress. Show the earned total and progress in a summary card. Keep leaderboard medals in their own compact cards and distinguish earned and locked states with both text and styling.
+- Your stats separates game results and ranked Solo. Use equal-height mode cards with muted metric labels, larger tabular values, and section headings. Keep no-result values explicit. Game history places the view selector in a dedicated panel above one selected results card, with compact tables, aligned numeric columns, textual outcome badges, and consistent page navigation. Keep all history fields visible through internal table scrolling with no page-level overflow. Use accessible native expansion of configuration rankings.
+- Account and result pages share consistent loading placeholders, retry panels, empty states and form help. Preserve a path back from an empty later results page. Keep action sizes stable, support keyboard focus, and distinguish success, pending and destructive states with readable text.
+
 ## Interaction states
 
 - **Keyboard focus:** Use an outer amber (`#F9CB72`) ring with a visible offset.

@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
 import { useFastestExhibitionResultsQuery } from './fastestExhibitionApi'
 import { configuration, elapsed } from '../exhibitionFormatting'
 
@@ -10,9 +10,9 @@ export function FastestExhibitionResults({ accountId, human }: { accountId: stri
   return (
     <section className="history-results" aria-label={human ? 'Player Exhibition fastest times' : 'Bot Exhibition fastest times'}>
       <h2>{human ? 'Player' : 'Bot'} Exhibition fastest times</h2>
-      {fastest.isError ? <Button onClick={() => void fastest.refetch()}>Retry fastest times</Button>
-        : !fastest.currentData ? <p role="status">Loading fastest times…</p>
-        : fastest.currentData.length === 0 ? <p>No completed runs yet.</p>
+      {fastest.isError ? <RetryState message="Could not load fastest times." action="Retry fastest times" onRetry={() => void fastest.refetch()} />
+        : !fastest.currentData ? <LoadingState message="Loading fastest times…" />
+        : fastest.currentData.length === 0 ? <EmptyState>No completed runs yet.</EmptyState>
         : fastest.currentData.map((group) => {
           const label = configuration(group.drawCount, group.countdownMinutes, group.guaranteedSolvable, group.difficulty)
           return <details className="score-configuration" key={label}>

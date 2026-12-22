@@ -1,4 +1,5 @@
-import { PageHeading } from '@/components/ui/page-heading'
+import { AccountPage } from '@/app/AccountPage'
+import { StatusLabel } from '@/components/ui/status-label'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -39,8 +40,8 @@ function DisplayNameForm({ account }: { account: Account }) {
 
   return (
     <form className="account-form" onSubmit={(event) => void submit(event)}>
-      <p>Sign-in username: {account.username}</p>
-      <label>Display name<Input name="displayName" defaultValue={account.displayName ?? ''} maxLength={64}
+      <p className="account-card-copy">Sign-in username: {account.username}</p>
+      <label>Display name<Input name="displayName" defaultValue={account.displayName ?? ''} maxLength={64} disabled={isLoading}
         aria-describedby="display-name-help" autoComplete="nickname" /></label>
       <p id="display-name-help" className="text-muted-foreground">Leave blank to use your sign-in username.</p>
       <Button variant="primary" type="submit" disabled={isLoading}>{isLoading ? 'Saving…' : 'Save display name'}</Button>
@@ -90,10 +91,10 @@ function PasswordForm() {
 
   return (
     <form className="account-form" onSubmit={(event) => void submit(event)}>
-      <label>Current password<Input name="currentPassword" type="password" autoComplete="current-password" maxLength={128} required /></label>
-      <label>New password<Input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128}
+      <label>Current password<Input name="currentPassword" type="password" autoComplete="current-password" maxLength={128} disabled={pending} required /></label>
+      <label>New password<Input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} disabled={pending}
         aria-describedby="new-password-help" required /></label>
-      <label>Confirm new password<Input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+      <label>Confirm new password<Input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} disabled={pending} required /></label>
       <p id="new-password-help" className="text-muted-foreground">Use 12 or more characters.</p>
       <Button variant="primary" type="submit" disabled={pending}>{pending ? 'Changing password…' : 'Change password'}</Button>
       {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
@@ -103,51 +104,68 @@ function PasswordForm() {
 
 function LinkedProviders({ account, restricted }: { account: Account; restricted: boolean }) {
   const { data } = useGetLoginProvidersQuery()
-  const hasLinkedProvider = account.googleLinked || account.amazonLinked || account.appleLinked
-  const canLinkProvider = !restricted && (data?.google || data?.amazon || data?.apple)
-  if (!hasLinkedProvider && !canLinkProvider) return null
+  const providers = [
+    { id: 'google', name: 'Google', linked: account.googleLinked },
+    { id: 'amazon', name: 'Amazon', linked: account.amazonLinked },
+    { id: 'apple', name: 'Apple', linked: account.appleLinked },
+  ] as const
+  const visible = providers.filter(provider => provider.linked || (!restricted && data?.[provider.id]))
+  if (!visible.length) return null
 
-  return <Card asChild>
+  return <Card asChild className="account-card">
     <section aria-labelledby="sign-in-providers-heading">
-      <h2 id="sign-in-providers-heading">Sign-in providers</h2>
-      {account.googleLinked ? <p role="status">Google account linked.</p> : !restricted && <ExternalSignInButton provider="google" link />}
-      {account.amazonLinked ? <p role="status">Amazon account linked.</p> : !restricted && <ExternalSignInButton provider="amazon" link />}
-      {account.appleLinked ? <p role="status">Apple account linked.</p> : !restricted && <ExternalSignInButton provider="apple" link />}
+      <h3 id="sign-in-providers-heading">Sign-in providers</h3>
+      <p className="account-card-copy">Link another sign-in provider to access the same account and game history.</p>
+      {visible.map(provider => <div className="provider-row" key={provider.id}>
+        {provider.linked ? <p role="status"><StatusLabel tone="positive">{provider.name} account linked.</StatusLabel></p>
+          : <ExternalSignInButton provider={provider.id} link />}
+      </div>)}
     </section>
   </Card>
 }
+
 export function AccountProfile({ account, restricted = false }: { account: Account; restricted?: boolean }) {
   return (
-    <main className="page-shell">
-      <PageHeading title="Profile" back={!restricted} />
-      {restricted && <p className="mt-4" role="status">Confirm your email before playing or linking a sign-in provider.</p>}
-      <div className="mt-6 grid grid-cols-1 items-start gap-4 md:grid-cols-2">
-        <Card asChild>
-          <section aria-labelledby="account-email-heading">
-            <h2 id="account-email-heading">Email</h2>
-            <AccountEmailForm account={account} />
-          </section>
+    <AccountPage title="Profile" description="Manage your account details and sign-in security." restricted={restricted}>
+      {restricted && <Card className="account-restriction" role="status">
+        <strong>Email confirmation required</strong>
+        <p className="account-card-copy">Confirm your email before playing or linking a sign-in provider.</p>
+      </Card>}
+      <section className="account-section" aria-labelledby="account-details-heading">
+        <h2 id="account-details-heading">Account details</h2>
+        <div className="account-two-columns">
+          <Card asChild className="account-card">
+            <section aria-labelledby="account-email-heading">
+              <h3 id="account-email-heading">Email</h3>
+              <AccountEmailForm account={account} />
+            </section>
+          </Card>
+          <Card asChild className="account-card">
+            <section aria-labelledby="display-name-heading">
+              <h3 id="display-name-heading">Display name</h3>
+              <DisplayNameForm account={account} />
+            </section>
+          </Card>
+        </div>
+      </section>
+      <section className="account-section" aria-labelledby="account-security-heading">
+        <h2 id="account-security-heading">Sign-in and security</h2>
+        <div className="account-two-columns">
+          <Card asChild className="account-card">
+            <section aria-labelledby="password-heading">
+              <h3 id="password-heading">Password</h3>
+              {account.hasPassword === false ? <p className="account-card-copy">You sign in with {[account.googleLinked && 'Google', account.amazonLinked && 'Amazon', account.appleLinked && 'Apple'].filter(Boolean).join(' or ') || 'your linked provider'}.</p> : <PasswordForm />}
+            </section>
+          </Card>
+          <LinkedProviders account={account} restricted={restricted} />
+        </div>
+      </section>
+      <section className="account-section" aria-labelledby="delete-account-heading">
+        <h2 id="delete-account-heading">Delete account</h2>
+        <Card asChild className="account-card danger-panel">
+          <div><DeleteAccount account={account} /></div>
         </Card>
-        <Card asChild>
-          <section aria-labelledby="display-name-heading">
-            <h2 id="display-name-heading">Display name</h2>
-            <DisplayNameForm account={account} />
-          </section>
-        </Card>
-        <Card asChild>
-          <section aria-labelledby="password-heading">
-            <h2 id="password-heading">Password</h2>
-            {account.hasPassword === false ? <p>You sign in with {[account.googleLinked && 'Google', account.amazonLinked && 'Amazon', account.appleLinked && 'Apple'].filter(Boolean).join(' or ') || 'your linked provider'}.</p> : <PasswordForm />}
-          </section>
-        </Card>
-        <LinkedProviders account={account} restricted={restricted} />
-        <Card asChild>
-          <section aria-labelledby="delete-account-heading">
-            <h2 id="delete-account-heading">Delete account</h2>
-            <DeleteAccount account={account} />
-          </section>
-        </Card>
-      </div>
-    </main>
+      </section>
+    </AccountPage>
   )
 }

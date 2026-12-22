@@ -1,8 +1,9 @@
-import { PageHeading } from '@/components/ui/page-heading'
-import { Button } from '@/components/ui/button'
+import { AccountPage } from '@/app/AccountPage'
 import { Card } from '@/components/ui/card'
+import { LoadingState, RetryState } from '@/components/ui/content-state'
 import { RankedSoloStats } from './RankedSoloStats'
 import { useGetProfileQuery } from './statsApi'
+import type { ModeResults } from './statsApi'
 
 const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
 
@@ -12,80 +13,51 @@ const modes = [
   { id: 'playerExhibition', name: 'Player Exhibition', hasDraws: true },
 ] as const
 
+function GameResults({ name, result, hasDraws }: {
+  name: string
+  result: Omit<ModeResults, 'draws'> & { draws?: number; abandoned?: number }
+  hasDraws: boolean
+}) {
+  const metrics = [
+    { label: 'Finished', value: result.finished },
+    { label: 'Wins', value: result.wins },
+    { label: 'Losses', value: result.losses },
+    ...(hasDraws ? [{ label: 'Draws', value: result.draws }] : []),
+    ...(result.abandoned !== undefined ? [{ label: 'Abandoned', value: result.abandoned }] : []),
+    { label: 'Win rate', value: result.winRate === null ? '—' : percentage.format(result.winRate) },
+  ]
+
+  return <Card asChild className="account-card"><article aria-label={name}>
+    <h3>{name}</h3>
+    <dl className="stat-values">
+      {metrics.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    {result.finished === 0 && <p className="account-card-copy mt-auto">No finished games yet.</p>}
+  </article></Card>
+}
+
 export function PlayerStats({ accountId }: { accountId: string }) {
   const { currentData, isError, refetch } = useGetProfileQuery(accountId, { refetchOnMountOrArgChange: true })
 
-  return (
-    <main className="page-shell">
-      <PageHeading title="Your stats" />
-      {isError && (
-        <div className="actions mt-3">
-          <p role="alert">Could not load current results.</p>
-          <Button onClick={() => void refetch()}>Retry results</Button>
+  return <AccountPage title="Your stats" description="Review your personal results and ranked Solo scores.">
+    {isError && <RetryState message="Could not load current results." action="Retry results" onRetry={() => void refetch()} />}
+    {!currentData && !isError && <LoadingState message="Loading results…" />}
+    {currentData && <>
+      <section className="account-section" aria-labelledby="game-results-heading">
+        <h2 id="game-results-heading">Game results</h2>
+        <div className="account-card-grid">
+          {modes.map(({ id, name, hasDraws }) => <GameResults key={id} name={name} result={currentData[id]} hasDraws={hasDraws} />)}
+          {currentData.privateCoop && <GameResults name="Private co-op" result={currentData.privateCoop} hasDraws={false} />}
+          {currentData.sharedBoardCompetition && <GameResults name="Shared-board competition" result={currentData.sharedBoardCompetition} hasDraws />}
         </div>
-      )}
-      {!currentData && !isError && <p className="mt-3" role="status">Loading results…</p>}
-      {currentData && (
-        <div className="mode-grid">
-          {modes.map(({ id, name, hasDraws }) => {
-            const result = currentData[id]
-            const stats = [
-              { label: 'Finished', value: result.finished },
-              { label: 'Wins', value: result.wins },
-              { label: 'Losses', value: result.losses },
-              ...(hasDraws ? [{ label: 'Draws', value: result.draws }] : []),
-              { label: 'Win rate', value: result.winRate === null ? '—' : percentage.format(result.winRate) },
-            ]
-            return (
-              <Card asChild key={id}>
-                <article aria-label={name}>
-                  <h2 className="font-semibold">{name}</h2>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
-                    {stats.map(({ label, value }) => (
-                      <div key={label}>
-                        <dt className="text-sm text-muted-foreground">{label}</dt>
-                        <dd className="text-lg font-semibold">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {result.finished === 0 && <p className="text-sm text-muted-foreground">No finished games yet.</p>}
-                </article>
-              </Card>
-            )
-          })}
-          {currentData.privateCoop && <Card asChild>
-            <article aria-label="Private co-op">
-              <h2 className="font-semibold">Private co-op</h2>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
-                {[
-                  ['Finished', currentData.privateCoop.finished], ['Wins', currentData.privateCoop.wins],
-                  ['Losses', currentData.privateCoop.losses], ['Abandoned', currentData.privateCoop.abandoned],
-                  ['Win rate', currentData.privateCoop.winRate === null ? '—' : percentage.format(currentData.privateCoop.winRate)],
-                ].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-lg font-semibold">{value}</dd></div>)}
-              </dl>
-            </article>
-          </Card>}
-          {currentData.sharedBoardCompetition && <Card asChild>
-            <article aria-label="Shared-board competition">
-              <h2 className="font-semibold">Shared-board competition</h2>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 tabular-nums">
-                {[
-                  ['Finished', currentData.sharedBoardCompetition.finished], ['Wins', currentData.sharedBoardCompetition.wins],
-                  ['Losses', currentData.sharedBoardCompetition.losses], ['Draws', currentData.sharedBoardCompetition.draws],
-                  ['Abandoned', currentData.sharedBoardCompetition.abandoned],
-                  ['Win rate', currentData.sharedBoardCompetition.winRate === null ? '—' : percentage.format(currentData.sharedBoardCompetition.winRate)],
-                ].map(([label, value]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-lg font-semibold">{value}</dd></div>)}
-              </dl>
-            </article>
-          </Card>}
-          {currentData.rankedSolo && <>
-            <RankedSoloStats name="Daily Solo" period="Today’s" summary={currentData.rankedSolo.daily} />
-            <RankedSoloStats name="Weekly Solo" period="This week’s" summary={currentData.rankedSolo.weekly} />
-          </>}
+      </section>
+      {currentData.rankedSolo && <section className="account-section" aria-labelledby="ranked-solo-heading">
+        <h2 id="ranked-solo-heading">Ranked Solo</h2>
+        <div className="account-card-grid">
+          <RankedSoloStats name="Daily Solo" period="Today’s" summary={currentData.rankedSolo.daily} />
+          <RankedSoloStats name="Weekly Solo" period="This week’s" summary={currentData.rankedSolo.weekly} />
         </div>
-      )}
-    </main>
-  )
+      </section>}
+    </>}
+  </AccountPage>
 }

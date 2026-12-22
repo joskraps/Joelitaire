@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
+import { HistoryPagination } from '@/components/ui/history-pagination'
+import { StatusLabel } from '@/components/ui/status-label'
 import { Table } from '@/components/ui/table'
 import { useCoopHistoryQuery } from './coopApi'
 
@@ -11,15 +13,16 @@ export function CoopHistory({ accountId, competitive = false }: { accountId: str
   const title = competitive ? 'Shared-board competition' : 'Private co-op'
   return <section className="history-results" aria-label={title + ' history'}>
     <h2>{title}</h2>
-    {isError ? <Button onClick={() => void refetch()}>Retry history</Button> :
-      !currentData ? <p role="status">Loading {competitive ? 'competition' : 'co-op'} history…</p> : currentData.games.length === 0 ? <p>No completed {competitive ? 'competition' : 'co-op'} games yet.</p> :
-        <>
-          <Table><thead><tr><th>Completed</th><th>Result</th>{competitive && <><th>You</th><th>Opponent</th><th>Decided by</th></>}</tr></thead>
+    {isError ? <RetryState message="Could not load history." action="Retry history" onRetry={() => void refetch()} />
+      : !currentData ? <LoadingState message={`Loading ${competitive ? 'competition' : 'co-op'} history…`} /> : <>
+        {currentData.games.length === 0 ? <EmptyState>{page > 1 ? 'No results on this page.' : `No completed ${competitive ? 'competition' : 'co-op'} games yet.`}</EmptyState> :
+          <Table aria-label={title + ' results'}><thead><tr><th scope="col">Completed</th><th scope="col">Result</th>{competitive && <>
+            <th scope="col" className="history-number">You</th><th scope="col" className="history-number">Opponent</th><th scope="col">Decided by</th></>}</tr></thead>
             <tbody>{currentData.games.map(game => <tr key={game.id}><td>{new Date(game.completedAt).toLocaleDateString()}</td>
-              <td>{labels[game.outcome]}</td>{competitive && <><td>{game.yourScore}</td><td>{game.opponentScore}</td><td>{game.decidedBy}</td></>}</tr>)}</tbody>
-          </Table>
-          <div className="actions"><Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
-            <span>Page {page}</span><Button disabled={!currentData.hasMore} onClick={() => setPage(page + 1)}>Next page</Button></div>
-        </>}
+              <td><StatusLabel tone={game.outcome === 'won' ? 'positive' : game.outcome === 'lost' ? 'destructive' : 'neutral'}>{labels[game.outcome]}</StatusLabel></td>
+              {competitive && <><td className="history-number">{game.yourScore}</td><td className="history-number">{game.opponentScore}</td><td>{game.decidedBy}</td></>}</tr>)}</tbody>
+          </Table>}
+        {(currentData.games.length > 0 || page > 1 || currentData.hasMore) && <HistoryPagination page={page} hasNext={currentData.hasMore} onChange={setPage} />}
+      </>}
   </section>
 }

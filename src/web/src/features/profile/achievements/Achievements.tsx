@@ -1,6 +1,7 @@
-import { PageHeading } from '@/components/ui/page-heading'
-import { Button } from '@/components/ui/button'
+import { AccountPage } from '@/app/AccountPage'
 import { Card } from '@/components/ui/card'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
+import { StatusLabel } from '@/components/ui/status-label'
 import { PlacementAwards } from './PlacementAwards'
 import { BadgeArt } from './BadgeArt'
 import { useGetAchievementsQuery } from './achievementsApi'
@@ -11,40 +12,41 @@ export function Achievements({ accountId }: { accountId: string }) {
   const { currentData: badges, isError, refetch } = useGetAchievementsQuery(accountId, {
     refetchOnMountOrArgChange: true,
   })
+  const earned = badges?.filter(badge => badge.earnedGameId).length ?? 0
 
   return (
-    <main className="page-shell">
-      <PageHeading title="Achievements" />
+    <AccountPage title="Achievements" description="Track your badge collection and leaderboard awards.">
       <PlacementAwards accountId={accountId} />
-      {isError && (
-        <div className="actions mt-3">
-          <p role="alert">Could not load achievements.</p>
-          <Button onClick={() => void refetch()}>Retry achievements</Button>
-        </div>
-      )}
-      {!badges && !isError && <p className="mt-3" role="status">Loading achievements…</p>}
-      {badges && (
-        <>
-          <p className="mt-2 text-muted-foreground">{badges.filter(badge => badge.earnedGameId).length} of {badges.length} earned</p>
-          <div className="mode-grid">
+      <section className="account-section" aria-labelledby="badge-collection-heading">
+        <h2 id="badge-collection-heading">Badge collection</h2>
+        {isError && <RetryState message="Could not load achievements." action="Retry achievements" onRetry={() => void refetch()} />}
+        {!badges && !isError && <LoadingState message="Loading achievements…" />}
+        {badges && <>
+          <Card className="collection-summary">
+            <strong>{earned} of {badges.length} earned</strong>
+            {badges.length > 0 && <progress aria-label="Achievements earned" max={badges.length} value={earned} />}
+          </Card>
+          {badges.length === 0 ? <EmptyState>No badges available.</EmptyState> : <div className="account-card-grid">
             {badges.map(badge => (
-              <Card key={badge.id} asChild>
-                <article aria-label={badge.name}>
-                  <BadgeArt id={badge.id} className={badge.earnedGameId ? 'size-12' : 'size-12 opacity-40 grayscale'} />
-                  <h2>{badge.name}</h2>
-                  <p className="text-sm text-muted-foreground">{badge.rule}</p>
-                  {badge.earnedGameId
-                    ? <p className="text-sm">{badge.earnedAt ? `Earned ${dateLabel.format(new Date(badge.earnedAt))}` : 'Earned from history'}</p>
-                    : <div className="grid gap-1 text-sm">
-                      <p>{badge.progress} / {badge.goal} · Locked</p>
-                      <progress className="w-full accent-ring" aria-label={`${badge.name} progress`} max={badge.goal} value={badge.progress} />
-                    </div>}
+              <Card key={badge.id} asChild className="account-card badge-card">
+                <article aria-label={badge.name} data-earned={Boolean(badge.earnedGameId)}>
+                  <BadgeArt id={badge.id} className={badge.earnedGameId ? 'size-16 shrink-0' : 'size-16 shrink-0 opacity-40 grayscale'} />
+                  <h3>{badge.name}</h3>
+                  <p className="badge-rule">{badge.rule}</p>
+                  <div className="badge-progress">
+                    {badge.earnedGameId
+                      ? <p><StatusLabel tone="positive">{badge.earnedAt ? `Earned ${dateLabel.format(new Date(badge.earnedAt))}` : 'Earned from history'}</StatusLabel></p>
+                      : <>
+                        <p><StatusLabel>{badge.progress} / {badge.goal} · Locked</StatusLabel></p>
+                        <progress aria-label={`${badge.name} progress`} max={badge.goal} value={badge.progress} />
+                      </>}
+                  </div>
                 </article>
               </Card>
             ))}
-          </div>
-        </>
-      )}
-    </main>
+          </div>}
+        </>}
+      </section>
+    </AccountPage>
   )
 }

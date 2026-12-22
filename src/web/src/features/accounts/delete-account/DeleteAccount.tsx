@@ -52,17 +52,17 @@ export function DeleteAccount({ account }: { account: Account }) {
 
   return (
     <>
-      <p className="text-muted-foreground">Permanently remove your account, saved games, personal results and friendships. Shared results remain anonymous for other players.</p>
+      <p className="account-card-copy">Permanently remove your account, saved games, personal results and friendships. Shared results remain anonymous for other players.</p>
       {!confirming ? <Button onClick={() => setConfirming(true)}>Delete account</Button> : (
         <form className="account-form" onSubmit={event => void remove(event)}>
-          <p>This cannot be undone.</p>
+          <p className="text-destructive font-medium">This cannot be undone.</p>
           {account.appleLinked && <p>If Apple authorization cannot be revoked automatically, remove Joelitaire from your Apple Account settings after deletion.</p>}
           {account.hasPassword !== false &&
-            <label>Password to delete account<Input name="deletePassword" type="password" autoComplete="current-password" maxLength={128} required /></label>}
+            <label>Password to delete account<Input name="deletePassword" type="password" autoComplete="current-password" maxLength={128} disabled={pending} required /></label>}
           {account.hasPassword === false && <p>Sign in with your linked provider again if your session is more than ten minutes old.</p>}
-          <label>Type DELETE to confirm<Input name="confirmation" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" required /></label>
+          <label>Type DELETE to confirm<Input name="confirmation" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" disabled={pending} required /></label>
           <div className="actions">
-            <Button type="submit" disabled={pending || confirmation !== 'DELETE'} variant="primary">{pending ? 'Deleting…' : 'Permanently delete account'}</Button>
+            <Button type="submit" disabled={pending || confirmation !== 'DELETE'} variant="destructive">{pending ? 'Deleting…' : 'Permanently delete account'}</Button>
             <Button type="button" disabled={pending} onClick={() => {
               setConfirming(false)
               setConfirmation('')

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { StatusLabel } from '@/components/ui/status-label'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useDispatch } from 'react-redux'
@@ -46,9 +47,9 @@ export function AccountEmailForm({ account }: { account: Account }) {
   return (
     <form className="account-form" onSubmit={(event) => void submit(event)}>
       <label>Email address<Input key={account.email} name="email" type="email" autoComplete="email"
-        defaultValue={account.email ?? ''} maxLength={256} readOnly={Boolean(account.email)} required /></label>
-      <p className="text-muted-foreground">Your Joelitaire email address cannot be changed once saved.</p>
-      {account.email && <p>{account.emailConfirmed ? 'Email confirmed' : 'Email unconfirmed'}</p>}
+        defaultValue={account.email ?? ''} maxLength={256} readOnly={Boolean(account.email)} disabled={saving || sending} aria-describedby="email-permanence" required /></label>
+      <p id="email-permanence" className="text-muted-foreground">Your Joelitaire email address cannot be changed once saved.</p>
+      {account.email && <StatusLabel tone={account.emailConfirmed ? 'positive' : 'warning'}>{account.emailConfirmed ? 'Email confirmed' : 'Email unconfirmed'}</StatusLabel>}
       <div className="actions">
         {!account.email && <Button variant="primary" type="submit" disabled={saving || sending}>{saving ? 'Saving…' : 'Save email'}</Button>}
         {account.confirmationRequired && account.email && !account.emailConfirmed && (

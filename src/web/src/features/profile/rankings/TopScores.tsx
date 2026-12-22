@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
+import { StatusLabel } from '@/components/ui/status-label'
 import { Table } from '@/components/ui/table'
 import { useGetTopScoresQuery } from './topScoresApi'
 
@@ -19,14 +20,8 @@ export function TopScores({ accountId }: { accountId: string }) {
   return (
     <section className="history-results" aria-labelledby="top-scores-title">
       <h2 id="top-scores-title">Top 10 scores</h2>
-      {isError ? (
-        <div className="actions">
-          <p role="alert">Could not load top scores.</p>
-          <Button onClick={() => void refetch()}>Retry top scores</Button>
-        </div>
-      ) : !modes ? <p role="status">Loading top scores…</p> : modes.length === 0 ? (
-        <p>No scored games yet.</p>
-      ) : modes.map(({ mode, configurations }) => (
+      {isError ? <RetryState message="Could not load top scores." action="Retry top scores" onRetry={() => void refetch()} />
+      : !modes ? <LoadingState message="Loading top scores…" /> : modes.length === 0 ? <EmptyState>No scored games yet.</EmptyState> : modes.map(({ mode, configurations }) => (
         <div key={mode}>
           <h3>{modeLabels[mode] ?? mode}</h3>
           {configurations.map(({ drawCount, timed, timerMinutes, scores }) => {
@@ -35,13 +30,13 @@ export function TopScores({ accountId }: { accountId: string }) {
               <details key={label} className="score-configuration">
                 <summary>{label} · Best {scores[0].score}</summary>
                 <Table aria-label={label}>
-                  <thead><tr><th scope="col">Rank</th><th scope="col">Score</th><th scope="col">Result</th><th scope="col">Completed</th></tr></thead>
+                  <thead><tr><th scope="col" className="history-number">Rank</th><th scope="col" className="history-number">Score</th><th scope="col">Result</th><th scope="col">Completed</th></tr></thead>
                   <tbody>
                     {scores.map((game, index) => (
                       <tr key={game.id}>
-                        <td>{index + 1}</td>
-                        <td>{game.score}</td>
-                        <td>{game.outcome === 'won' ? 'Win' : game.timedOut ? 'Loss · time expired' : 'Loss'}</td>
+                        <td className="history-number">{index + 1}</td>
+                        <td className="history-number">{game.score}</td>
+                        <td><StatusLabel tone={game.outcome === 'won' ? 'positive' : 'destructive'}>{game.outcome === 'won' ? 'Win' : game.timedOut ? 'Loss · time expired' : 'Loss'}</StatusLabel></td>
                         <td>{game.completedAt ? <time dateTime={game.completedAt}>
                           {dateFormat.format(new Date(game.completedAt))}
                         </time> : 'Date unavailable'}</td>

@@ -97,3 +97,6 @@ On December 21, 2026, the SQL Server HTTP suite verified private-data removal, a
 See [account support, privacy and retention](account-support.spec.md) for public pages, contact configuration and the production retention policy.
 
 When a known signed-out session refreshes, preserve the sign-in form and entered credentials until authentication changes or the player navigates away.
+## Profile presentation
+
+Profile uses the shared account navigation and groups independently saving Display name and Email cards under Account details, Password and linked providers under Sign-in and security, and deletion in a separate destructive panel. Fields and action targets follow the shared design sizes, read-only email remains clearly identified, and confirmation and linked-provider status use explicit text. Show status, validation and failure feedback in the affected card. Preserve the restricted Profile flow and hide account navigation until confirmation permits play. Retain password, linking, email immutability and deletion rules. Verify grouping, navigation, narrow layout, confirmation notices, separate save actions and deletion confirmation through [DESIGN.md](../DESIGN.md#account-and-results-pages).

@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
 import { useGetPlacementAwardsQuery } from './achievementsApi'
 import { MedalArt, medalNames } from './MedalArt'
 
@@ -16,33 +17,22 @@ export function PlacementAwards({ accountId }: { accountId: string }) {
   })
 
   return (
-    <section aria-labelledby="placement-awards-heading" className="mt-6">
+    <section aria-labelledby="placement-awards-heading" className="account-section">
       <h2 id="placement-awards-heading">Leaderboard awards</h2>
-      {isError && (
-        <div className="actions mt-3">
-          <p role="alert">Could not load leaderboard awards.</p>
-          <Button onClick={() => void refetch()}>Retry leaderboard awards</Button>
-        </div>
-      )}
-      {!awards && !isError && <p className="mt-3" role="status">Loading leaderboard awards…</p>}
-      {awards?.length === 0 && (
-        <p className="mt-2 text-muted-foreground">No leaderboard medals yet. Place in the top three of a final Daily Solo, Weekly Solo, or Ranked Race leaderboard to earn one.</p>
-      )}
-      {!!awards?.length && (
-        <ul className="mode-grid">
-          {awards.map(({ mode, periodStart, rank }) => (
-            <li key={mode + periodStart} className="flex items-center gap-3 rounded-lg border p-3">
-              <MedalArt rank={rank} className="size-8 shrink-0" />
-              <div>
-                <h3>{medalNames[rank]} · {modeNames[mode]}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {mode === 'daily-solo' ? 'Day of' : 'Week of'} {dateLabel.format(new Date(periodStart))} UTC
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {isError && <RetryState message="Could not load leaderboard awards." action="Retry leaderboard awards" onRetry={() => void refetch()} />}
+      {!awards && !isError && <LoadingState message="Loading leaderboard awards…" />}
+      {awards?.length === 0 && <EmptyState>No leaderboard medals yet. Place in the top three of a final Daily Solo, Weekly Solo, or Ranked Race leaderboard to earn one.</EmptyState>}
+      {!!awards?.length && <ul className="account-card-grid">
+        {awards.map(({ mode, periodStart, rank }) => <Card asChild key={mode + periodStart} className="medal-card">
+          <li>
+            <MedalArt rank={rank} className="size-10 shrink-0" />
+            <div className="min-w-0">
+              <h3>{medalNames[rank]} · {modeNames[mode]}</h3>
+              <p>{mode === 'daily-solo' ? 'Day of' : 'Week of'} {dateLabel.format(new Date(periodStart))} UTC</p>
+            </div>
+          </li>
+        </Card>)}
+      </ul>}
     </section>
   )
 }

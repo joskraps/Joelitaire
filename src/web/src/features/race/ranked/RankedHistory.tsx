@@ -1,4 +1,6 @@
-import { Button } from '@/components/ui/button'
+import { EmptyState, LoadingState, RetryState } from '@/components/ui/content-state'
+import { HistoryPagination } from '@/components/ui/history-pagination'
+import { StatusLabel } from '@/components/ui/status-label'
 import { Table } from '@/components/ui/table'
 import { useState } from 'react'
 import { useRankedHistoryQuery } from './rankedApi'
@@ -8,19 +10,15 @@ export function RankedHistory({ accountId }: { accountId: string }) {
   const { currentData, isError, refetch } = useRankedHistoryQuery({ accountId, page }, { refetchOnMountOrArgChange: true })
   return <section className="history-results" aria-label="Ranked Race history">
     <h2>Ranked Race</h2>
-    {isError ? <Button onClick={() => void refetch()}>Retry ranked history</Button>
-      : !currentData ? <p role="status">Loading ranked history…</p>
-      : !currentData.games.length ? <p>No finished ranked races yet.</p> : <>
-        <Table>
-          <thead><tr><th>Started</th><th>Result</th><th>Score</th></tr></thead>
+    {isError ? <RetryState message="Could not load ranked history." action="Retry ranked history" onRetry={() => void refetch()} />
+      : !currentData ? <LoadingState message="Loading ranked history…" /> : <>
+        {!currentData.games.length ? <EmptyState>{page > 1 ? 'No results on this page.' : 'No finished ranked races yet.'}</EmptyState> : <Table aria-label="Ranked Race results">
+          <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col" className="history-number">Score</th></tr></thead>
           <tbody>{currentData.games.map(game => <tr key={game.id}>
-            <td>{new Date(game.startsAt).toLocaleString()}</td><td className="capitalize">{game.result}</td><td>{game.score ?? '—'}</td>
+            <td>{new Date(game.startsAt).toLocaleString()}</td><td className="capitalize"><StatusLabel tone={game.result === 'win' ? 'positive' : game.result === 'loss' ? 'destructive' : 'neutral'}>{game.result}</StatusLabel></td><td className="history-number">{game.score ?? '—'}</td>
           </tr>)}</tbody>
-        </Table>
-        <div className="actions my-3">
-          <Button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous page</Button>
-          <Button disabled={!currentData.hasMore} onClick={() => setPage(page + 1)}>Next page</Button>
-        </div>
+        </Table>}
+        {(currentData.games.length > 0 || page > 1 || currentData.hasMore) && <HistoryPagination page={page} hasNext={currentData.hasMore} onChange={setPage} />}
       </>}
   </section>
 }
