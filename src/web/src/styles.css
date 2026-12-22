@@ -119,6 +119,13 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .setup-room-code { overflow-wrap: anywhere; font-size: .875rem; }
 .setup-room-status { display: grid; gap: .5rem; font-size: .875rem; text-align: center; }
 .feedback.setup-shell { margin-top: .75rem; text-align: center; font-size: .875rem; }
+.daily-score-schedule { display: grid; gap: .5rem; text-align: center; }
+.daily-score-schedule h3 { font-size: .875rem; font-weight: 600; }
+.daily-score-schedule dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.daily-score-schedule dl > div { display: grid; gap: .25rem; padding: .625rem .25rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.daily-score-schedule dt, .daily-score-schedule p { color: var(--muted-foreground); font-size: .75rem; }
+.daily-score-schedule dd { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 .standings-panel { min-width: 0; }
 .standings-panel h2 { text-align: center; }
 .standings-navigation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "previous period next"; align-items: stretch; gap: .75rem; }

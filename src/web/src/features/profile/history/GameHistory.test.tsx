@@ -17,7 +17,7 @@ test('shows Daily and Weekly Solo results with independent pagination', async ()
       const page = new URL(request.url).searchParams.get('page')
       return page === '1'
         ? HttpResponse.json({ games: [
-          { ...result, id: 'completed', outcome: 'won', score: 2410 },
+          { ...result, id: 'completed', outcome: 'won', score: 2410, dailyAttempt: 2 },
           { ...result, id: 'voided', outcome: 'void', score: null },
         ], hasMore: true })
         : HttpResponse.json({ games: [{ ...result, id: 'expired', outcome: 'lost', timedOut: true, score: 12 }], hasMore: false })
@@ -35,6 +35,8 @@ test('shows Daily and Weekly Solo results with independent pagination', async ()
   const daily = within(await screen.findByRole('table'))
   expect(daily.getByRole('columnheader', { name: 'Day (UTC)' })).toBeTruthy()
   expect(daily.getByRole('cell', { name: '2410' })).toBeTruthy()
+  expect(daily.getByRole('columnheader', { name: 'Attempt' })).toBeTruthy()
+  expect(daily.getByRole('cell', { name: /^2$/ })).toBeTruthy()
   expect(daily.getByRole('cell', { name: 'Void' })).toBeTruthy()
   expect(daily.getByRole('cell', { name: '—' })).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Next page' }))

@@ -48,6 +48,8 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
         games.HasIndex(game => game.OwnerId).IsUnique()
             .HasFilter("[RankedPeriodStart] IS NOT NULL AND [Outcome] = 'inProgress'");
         games.HasIndex(game => new { game.Outcome, game.Deadline });
+        games.HasIndex(game => new { game.OwnerId, game.DailyPracticeDay }).IsUnique()
+            .HasFilter("[DailyPracticeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
         games.HasIndex(game => new { game.OwnerId, game.ChallengeDay })
             .IsUnique().HasFilter("[ChallengeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
     }

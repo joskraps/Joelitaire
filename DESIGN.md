@@ -31,6 +31,8 @@ Use an outlined treatment for secondary actions.
 - Ranked standings use the same centered card width as game preparation. Center the section title and date or week label between equal-width period buttons. On narrow screens, place the period above the buttons. Use a compact table with muted column headings, right-aligned numeric results, a highlighted signed-in row, and internal horizontal scrolling when necessary. Center the empty state and show page navigation with a page number only when another page is available or the player has browsed beyond page one.
 - Display a labeled loading state with a quiet placeholder for asynchronous content, clear empty states and explicit unavailable reasons. Pending actions keep their dimensions and prevent duplicate submissions. Use readable error text and retry actions near the failed request. Respect reduced-motion preferences.
 
+Daily Solo setup shows remaining attempts out of three, the 100% / 85% / 70% completion scoring schedule, and a clear solved or exhausted state with an unranked practice action. Keep the solve attempt in the standings table and show attempt context on the game board and ranked history.
+
 ## Interaction states
 
 - **Keyboard focus:** Use an outer amber (`#F9CB72`) ring with a visible offset.
@@ -44,4 +46,3 @@ Use an outlined treatment for secondary actions.
 - **Feedback:** Use amber and text for recoverable feedback such as a rejected move. Use red and text for errors that block progress, such as a race failing to load. Place the message near the affected control or board.
 
 - **Dragging:** A soft-shadow preview follows the pointer with every card in the moving stack and preserves their overlap. Dim the source cards while dragging. Show a thin amber outline on the legal destination under the pointer. Clear the outline and restore the source cards when the drag is canceled or the drop is rejected.
-

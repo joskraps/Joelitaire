@@ -22,7 +22,7 @@ async function finishWeekly(page: Page, score: number) {
 When("both players start today's Daily Solo run", async ({ page, race }) => {
   for (const player of [page, race.guest]) {
     await player.getByRole('link', { name: 'Daily Solo ladder' }).click()
-    await expect(player.getByText(/^1 attempt remaining/)).toBeVisible()
+    await expect(player.getByText(/^3 of 3 attempts remaining/)).toBeVisible()
     await startRankedSolo(player)
   }
 })
@@ -44,15 +44,27 @@ When('the first player concedes their Daily Solo run', async ({ page }) => {
   await page.getByRole('link', { name: 'Ranked standings' }).click()
 })
 
-Then('their attempt is spent and the result appears in Daily Solo history', async ({ page }) => {
-  await expect(page.getByText(/^0 attempts remaining/)).toBeVisible()
+Then('the first player can retry twice and practice after exhausting ranked attempts', async ({ page, race }) => {
+  const opening = await readTableau(race.guest)
+  for (const attempt of [2, 3]) {
+    await expect(page.getByText(new RegExp(`^${4 - attempt} of 3 attempts remaining`))).toBeVisible()
+    await startRankedSolo(page)
+    await expect(page.getByText(new RegExp(`^Attempt ${attempt} of 3`))).toBeVisible()
+    expect(await readTableau(page)).toEqual(opening)
+    await concedeSolo(page)
+    await page.getByRole('link', { name: 'Ranked standings' }).click()
+  }
+  await expect(page.getByText(/^0 of 3 attempts remaining/)).toBeVisible()
   await expect(startRun(page)).toBeDisabled()
   await expect(page.getByText(/^Your rank \d+ · Best score 0$/)).toBeVisible()
+  await page.getByRole('button', { name: /Practice today/ }).click()
+  await expect(page.getByText('Unranked practice')).toBeVisible()
+  expect(await readTableau(page)).toEqual(opening)
+  await concedeSolo(page)
   await openHistory(page, 'daily-history')
   const history = page.getByRole('table')
-  await expect(history.getByRole('row')).toHaveCount(2)
-  await expect(history.getByRole('cell', { name: 'Conceded', exact: true })).toBeVisible()
-  await expect(history.getByRole('cell', { name: '0', exact: true })).toBeVisible()
+  await expect(history.getByRole('row')).toHaveCount(4)
+  await expect(history.getByRole('cell', { name: 'Conceded', exact: true })).toHaveCount(3)
 })
 
 When('the player concedes a Weekly Solo attempt at zero points', async ({ page }) => {

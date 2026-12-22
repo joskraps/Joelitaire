@@ -43,7 +43,7 @@ public sealed class SoloResultsReader
                         ORDER BY [Score] DESC, [CompletedAt] DESC, [Id] DESC
                     ) AS [Rank]
                 FROM [SoloGames]
-                WHERE [OwnerId] = {owner} AND [RankedPeriodStart] IS NULL AND [ChallengeDay] IS NULL
+                WHERE [OwnerId] = {owner} AND [RankedPeriodStart] IS NULL AND [ChallengeDay] IS NULL AND [IsDaily] = 0
                     AND [Outcome] IN ('won', 'lost') AND [Score] IS NOT NULL
             ) AS [Ranked]
             WHERE [Rank] <= 10

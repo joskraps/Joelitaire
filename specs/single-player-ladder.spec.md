@@ -20,11 +20,12 @@ The [Weekly Solo browser scenario](../src/Tests/Joelitaire.E2E/features/weekly-s
 
 ## Daily ladder
 
-The [Daily Solo browser scenario](../src/Tests/Joelitaire.E2E/features/daily-solo.feature) compares the visible deal across two accounts and verifies the one-attempt limit and personal history.
+The [Daily Solo browser scenario](../src/Tests/Joelitaire.E2E/features/daily-solo.feature) compares the visible deal across two accounts and verifies the three-attempt limit, identical retries, practice and personal history.
 
 - The server assigns one verified-solvable deal to the day. Every entrant for that day starts with the same board.
-- Allow one ranked attempt per account per daily board. Starting the run consumes the attempt. Reconnecting resumes that run. Concession and timeout consume the attempt. Only a server-voided run makes the attempt available again. Show the remaining count as **1 attempt remaining** or **0 attempts remaining**. Disable **Start ranked run** when no attempt remains.
-- Sort non-void runs by final score descending. For tied completed runs, rank the fastest server-recorded elapsed completion time first. Equal completion times share rank. Tied unfinished runs share rank.
+- Allow three ranked attempts per account per daily board. Each starts the same board with a fresh 10-minute countdown. Starting the run reserves its ordinal (1, 2 or 3); resuming preserves it. Concession and timeout consume it, and a server void restores it. A successful solve locks the ranked result for that UTC day. Show remaining attempts out of three, the next attempt score percentage, and a completed or exhausted state. Disable ranked starts once solved or exhausted.
+- After solving or exhausting ranked attempts, offer unlimited unranked practice on today's same board. Practice is independent of ranked attempts, standings, ranked and regular history, and achievements. Resume an active practice board for the current day; practice never unlocks ranked attempts.
+- For a completed run, multiply the shared final score by 100%, 85%, or 70% for attempts 1, 2, or 3 respectively. Round down to whole points and preserve completion precedence with a minimum completed score of 1,000; unfinished scores retain the shared bounds. Persist the adjusted score and return it consistently on reads and retries. Keep the best scored non-void result per account per day. Rank by score descending, then fastest server-recorded elapsed completion time for tied solves. Equal completion times and tied unfinished scores share rank. Show the solve attempt in standings and the attempt number in ranked history. Existing ranked runs use attempt one; historical scores and receipts remain valid.
 - Reset every day at 00:00 UTC. Assign each run and its attempt to the UTC day it started. A run that crosses midnight keeps its assigned board and original 10-minute deadline. Display the next reset in the player's local time. A server void restores the attempt only for its original day.
 
 ## Preview and release

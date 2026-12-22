@@ -147,6 +147,12 @@ namespace Joelitaire.Modules.Solo.Migrations
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("DailyAttempt")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("DailyPracticeDay")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("Deadline")
                         .HasColumnType("datetimeoffset");
 
@@ -202,6 +208,10 @@ namespace Joelitaire.Modules.Solo.Migrations
                     b.HasIndex("OwnerId", "ChallengeDay")
                         .IsUnique()
                         .HasFilter("[ChallengeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
+
+                    b.HasIndex("OwnerId", "DailyPracticeDay")
+                        .IsUnique()
+                        .HasFilter("[DailyPracticeDay] IS NOT NULL AND [Outcome] = 'inProgress'");
 
                     b.HasIndex("OwnerId", "Outcome");
 

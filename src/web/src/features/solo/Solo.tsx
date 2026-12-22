@@ -120,6 +120,8 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
       {showSetup ? <PageHeading title="Single Player" description="Choose your draw setting and pace before dealing the cards." centered /> : <div className="table-header">
         <div className="game-heading">
           <h1>{heading}{game && !game.challenge && !configuring && (game.drawCount === 3 ? ' · Draw three' : ' · Draw one')}</h1>
+          {game?.dailyPractice && <p className="game-score">Unranked practice</p>}
+          {game?.dailyAttempt && <p className="game-score">Attempt {game.dailyAttempt} of 3 · {[100, 85, 70][game.dailyAttempt - 1]}% completion score</p>}
           {game && !expired && !configuring && (game.challenge
             ? <p className="game-score challenge-goal">{game.challenge.rule} <strong>{game.challenge.progress} / {game.challenge.goal}</strong></p>
             : <p className="game-score">Score: <strong>{game.score ?? '—'}</strong></p>)}
@@ -159,7 +161,7 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
 
       {conceding && active && (
         <section className="notice concession-notice" aria-label="Confirm concession">
-          <p>Concede this deal? It will count as a loss.</p>
+          <p>{game?.dailyPractice ? 'End this practice deal?' : 'Concede this deal? It will count as a loss.'}</p>
           <div className="actions">
             <Button disabled={busy || !!pending} onClick={() => act({ action: 'concede' })}>Confirm concession</Button>
             <Button disabled={busy} onClick={() => setConceding(false)}>Keep playing</Button>

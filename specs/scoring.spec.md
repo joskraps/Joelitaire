@@ -13,6 +13,8 @@
 - Verify both boundaries, an unfinished run at +999, a completed run with a base score of −999, and a retry of the final move. Confirm that the weakest possible completed run outscores the strongest possible unfinished run.
 - In shared-board competition, both players receive the completion bonus because they share the same board. Apply the score bounds per player and compare their final scores when play settles. See the [competition scoring rules](shared-board-competition.spec.md).
 
+- Daily Solo applies the [attempt multiplier](single-player-ladder.spec.md#daily-ladder) to completed final scores, with a 1,000-point minimum preserving completion precedence. Unfinished scores and other modes use the shared formula unchanged.
+
 ## Scoring cutover
 
 - Clear stored score values for games and runs already finished at cutover. Keep the game and match records, outcomes, completion times, and elapsed-time rankings. History can still show those records with an unavailable score.

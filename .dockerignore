@@ -1,5 +1,9 @@
+# Source control
 .git
 .agents
+.github
+
+# Build artifacts
 **/bin
 **/obj
 **/node_modules
@@ -7,6 +11,62 @@
 **/coverage
 **/TestResults
 **/playwright-report
-**/.env*
+**/test-results
+
+# IDE and local development
+**/.vs
+**/.idea
 **/*.user
+**/*.suo
+**/*.local
+
+# Environment files
+**/.env
+**/.env.*
+
+# Local configuration and secrets
 **/appsettings.Development.json
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+**/appsettings.Secrets.json
+**/secrets.json
+**/secrets.yaml
+**/secrets.yml
+
+# Certificates and private keys
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.key
+**/*.p8
+**/*.snk
+
+# Deployment secrets
+**/values.local.yaml
+**/values.production.yaml
+**/values.staging.yaml
+**/kubeconfig
+**/.kube
+
+# Package manager credentials
+**/.npmrc
+**/.netrc
+
+# Browser authentication state
+**/playwright/.auth
+
+# Database files and backups
+**/*.mdf
+**/*.ldf
+**/*.bak
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# Logs and diagnostics
+**/*.log
+**/*.dmp
+
+# Security scan reports
+**/gitleaks-report.*
+**/joelitaire-*-scan.json

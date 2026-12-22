@@ -4,7 +4,7 @@ namespace Joelitaire.Modules.Solo;
 
 internal sealed class SoloGame(Guid id, int version, string outcome, SoloState state,
     int drawCount, DateTimeOffset? deadline, long? score, bool timedOut, bool startedBeforeScoringCutover = false,
-    int? timerMinutes = null, SoloChallenge? challenge = null)
+    int? timerMinutes = null, SoloChallenge? challenge = null, int? dailyAttempt = null, bool dailyPractice = false)
 {
     private const int UndoLimit = 100;
     private readonly LinkedList<KlondikeBoard> history = new(state.History.Select(KlondikeBoard.Restore));
@@ -30,13 +30,13 @@ internal sealed class SoloGame(Guid id, int version, string outcome, SoloState s
         board.Tableau.Select(pile => pile.Select(card => card.FaceUp ? Show(card) : null).ToArray()).ToArray(),
         board.Foundations.Select(pile => pile.Count == 0 ? null : Show(pile[^1])).ToArray(),
         drawCount, deadline, now, ReportedScore, timedOut, board.Waste.TakeLast(drawCount).Select(Show).ToArray(),
-        timerMinutes, challenge?.Read(board));
+        timerMinutes, challenge?.Read(board), dailyAttempt, dailyPractice);
 
     internal SoloState Snapshot() => new(board.Snapshot(),
         history.Select(previous => previous.Snapshot()).ToArray(), scoreHistory.ToArray(), score);
 
     private long? ReportedScore => score is { } raw && !startedBeforeScoringCutover
-        ? GameScoring.ReportedScore(raw, outcome == "won") : score;
+        ? DailyPeriod.AdjustScore(GameScoring.ReportedScore(raw, outcome == "won"), outcome == "won", dailyAttempt) : score;
 
     internal bool Expire(DateTimeOffset now)
     {

@@ -18,6 +18,18 @@ public sealed class DailySoloTests
         Assert.Equal(Midnight, DailyPeriod.Start(Midnight.ToOffset(TimeSpan.FromHours(-5))));
     }
 
+    [Theory]
+    [InlineData(2100, true, 1, 2100)]
+    [InlineData(2100, true, 2, 1785)]
+    [InlineData(2101, true, 3, 1470)]
+    [InlineData(1001, true, 3, 1000)]
+    [InlineData(999, false, 3, 999)]
+    [InlineData(-999, false, 2, -999)]
+    public void Completion_multiplier_preserves_completion_precedence(long score, bool won, int attempt, long expected)
+    {
+        Assert.Equal(expected, DailyPeriod.AdjustScore(score, won, attempt));
+    }
+
     [SqlServerFact]
     public async Task Daily_board_is_shared_and_attempts_and_rankings_stay_in_the_start_day()
     {
@@ -78,7 +90,9 @@ public sealed class DailySoloTests
             var alsoUnfinished = (await Start("also-unfinished")).GameId!.Value;
             var voided = (await Start("voided")).GameId!.Value;
             await Finish(voided, null, "void", 2);
-            Assert.NotEqual(voided, (await Start("voided")).GameId);
+            var replacement = (await Start("voided")).GameId!.Value;
+            Assert.NotEqual(voided, replacement);
+            Assert.Equal(1, (await db.Games.AsNoTracking().SingleAsync(game => game.Id == replacement, ct)).DailyAttempt);
 
             await Finish(fast, 2100, "won", 30);
             await Finish(slow, 2100, "won", 45);
@@ -86,6 +100,15 @@ public sealed class DailySoloTests
             await Finish(unfinished, 25, "lost", 10);
             await Finish(alsoUnfinished, 25, "lost", 40);
             Assert.Null((await Start("fast")).GameId);
+            var second = (await Start("unfinished")).GameId!.Value;
+            var secondRow = await db.Games.AsNoTracking().SingleAsync(game => game.Id == second, ct);
+            Assert.Equal(2, secondRow.DailyAttempt);
+            Assert.Equal(assigned[0], secondRow.State);
+            await Finish(second, 10, "lost", 20);
+            var third = (await Start("unfinished")).GameId!.Value;
+            Assert.Equal(3, (await db.Games.AsNoTracking().SingleAsync(game => game.Id == third, ct)).DailyAttempt);
+            await Finish(third, 20, "lost", 30);
+            Assert.Null((await Start("unfinished")).GameId);
 
             var crossing = (await Start("crossing")).GameId!.Value;
             clock.Now = Midnight;
@@ -99,6 +122,8 @@ public sealed class DailySoloTests
             var rankings = await WeeklyStandings.ReadAsync(db, firstDay, "fast", 1, ct, daily: true);
             Assert.Equal(new long[] { 1, 1, 3, 4, 4, 6 }, rankings.Select(row => row.Rank));
             Assert.Equal(3, Assert.Single(rankings, row => row.OwnerId == "slow").Rank);
+            Assert.Equal(1, Assert.Single(rankings, row => row.OwnerId == "slow").SolveAttempt);
+            Assert.Equal(25, Assert.Single(rankings, row => row.OwnerId == "unfinished").Score);
             Assert.Empty(await WeeklyStandings.ReadAsync(db, Midnight, "fast", 1, ct, daily: true));
             Assert.Empty(await WeeklyStandings.ReadAsync(db, WeeklyPeriod.Start(Midnight), "fast", 1, ct));
 

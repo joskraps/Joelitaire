@@ -30,9 +30,9 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
   })
   const [start, { isLoading, isError: startError }] = useStartWeeklyMutation()
 
-  async function begin() {
+  async function begin(practice = false) {
     try {
-      const { gameId, isDaily } = await start(daily).unwrap()
+      const { gameId, isDaily } = await start({ daily, practice }).unwrap()
       void navigate(`/${(isDaily ?? daily) ? 'daily' : 'weekly'}/${gameId}`)
     } catch {
       void refetch()
@@ -50,9 +50,9 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
   const standings = overview?.standings.filter(row => row.inPage) ?? []
   const own = overview?.standings.find(row => row.isYou)
   const remaining = overview?.attemptsRemaining
-  const attemptsLabel = daily
-    ? remaining === 1 ? '1 attempt remaining' : '0 attempts remaining'
-    : `${remaining} of 5 attempts remaining`
+  const attemptsLabel = `${remaining} of ${daily ? 3 : 5} attempts remaining`
+  const multiplier = remaining ? [70, 85, 100][remaining - 1] : undefined
+  const practiceAvailable = daily && !!overview && !overview.activeGameId && !remaining
 
   return (
     <main className="page-shell">
@@ -71,11 +71,24 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
               <div className="setup-panel-heading">
                 <h2>Your ranked run</h2>
                 <p>{attemptsLabel} · Resets {new Date(overview.resetAt).toLocaleString()}</p>
+                {daily && overview.solved && <p role="status">Daily puzzle solved. Your ranked result is locked.</p>}
+                {daily && !overview.solved && !remaining && !overview.activeGameId && <p role="status">All three ranked attempts are spent.</p>}
+                {daily && !!remaining && !overview.activeGameId && <p>Next attempt: {multiplier}% completion score</p>}
               </div>
+              {daily && <div className="daily-score-schedule">
+                <h3>Completion score</h3>
+                <dl>{[100, 85, 70].map((percent, index) => <div key={percent}>
+                  <dt>Attempt {index + 1}</dt><dd>{percent}%</dd>
+                </div>)}</dl>
+                <p>Completed runs score at least 1,000 points.</p>
+              </div>}
               <div className="setup-actions">
                 {overview.activeGameId ? <Button asChild><a href={`#${overview.activeIsDaily ? 'daily' : 'weekly'}/${overview.activeGameId}`}>Resume ranked run</a></Button>
                   : <Button variant="primary" disabled={!overview.attemptsRemaining || isLoading} onClick={() => void begin()}>{isLoading ? 'Starting run…' : 'Start ranked run'}</Button>}
-                {startError && <p role="alert">Could not start a ranked run. Check your remaining attempts and try again.</p>}
+                {practiceAvailable && (overview.practiceGameId
+                  ? <Button asChild><a href={`#daily/${overview.practiceGameId}`}>Resume unranked practice</a></Button>
+                  : <Button disabled={isLoading} onClick={() => void begin(true)}>Practice today’s deal</Button>)}
+                {startError && <p role="alert">{practiceAvailable ? 'Could not start practice. Try again.' : 'Could not start a ranked run. Check your remaining attempts and try again.'}</p>}
               </div>
             </section>
           </Card>
@@ -86,9 +99,9 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
                 current={!week} onChange={changeWeek} />
               {own && <p className="standings-own">Your rank {own.rank} · Best score {own.score}</p>}
               {standings.length ? <Table>
-                <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best score</th></tr></thead>
+                <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Best score</th>{daily && <th scope="col">Solved on attempt</th>}</tr></thead>
                 <tbody>{standings.map((row, index) => <tr key={index} data-current-player={row.isYou}>
-                  <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.score}</td>
+                  <td>{row.rank}</td><td>{row.displayName}{row.isYou && ' (you)'}</td><td>{row.score}</td>{daily && <td>{row.solveAttempt ?? '—'}</td>}
                 </tr>)}</tbody>
               </Table> : <p className="standings-empty">No ranked results on this page.</p>}
               <StandingsPagination page={page} hasNext={standings.length >= 20} onChange={setPage} />

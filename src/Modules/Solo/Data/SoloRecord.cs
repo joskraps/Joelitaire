@@ -16,6 +16,8 @@ internal sealed class SoloRecord : IHasDomainEvents
     public DateTimeOffset? ChallengeDay { get; init; }
     public ChallengeKind? ChallengeKind { get; init; }
     public bool IsDaily { get; init; }
+    public int? DailyAttempt { get; init; }
+    public DateTimeOffset? DailyPracticeDay { get; init; }
     public int Version { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public int DrawCount { get; init; } = 1;
@@ -31,13 +33,14 @@ internal sealed class SoloRecord : IHasDomainEvents
         var state = JsonSerializer.Deserialize<SoloState>(State)
             ?? throw new InvalidOperationException("The stored solo game is missing its board.");
         return new SoloGame(Id, Version, Outcome, state, DrawCount, Deadline, Score, TimedOut, StartedBeforeScoringCutover,
-            TimerMinutes, ChallengeKind is { } kind ? SoloChallenge.ForKind(kind) : null);
+            TimerMinutes, ChallengeKind is { } kind ? SoloChallenge.ForKind(kind) : null,
+            IsDaily && RankedPeriodStart is not null ? DailyAttempt ?? 1 : null, DailyPracticeDay is not null);
     }
 
     internal SoloGame? RestoreRankedOrVoid(DateTimeOffset now)
     {
         try { return Restore(); }
-        catch (Exception failure) when (RankedPeriodStart is not null && failure is JsonException or InvalidOperationException)
+        catch (Exception failure) when ((RankedPeriodStart is not null || DailyPracticeDay is not null) && failure is JsonException or InvalidOperationException)
         {
             Outcome = "void";
             CompletedAt = now;

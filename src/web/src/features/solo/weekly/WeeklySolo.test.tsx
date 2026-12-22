@@ -79,8 +79,10 @@ test('shows attempts and a personal ranking, and can browse the previous UTC wee
 })
 
 test.each([
-  { attemptsRemaining: 1, label: '1 attempt remaining' },
-  { attemptsRemaining: 0, label: '0 attempts remaining' },
+  { attemptsRemaining: 3, label: '3 of 3 attempts remaining' },
+  { attemptsRemaining: 2, label: '2 of 3 attempts remaining' },
+  { attemptsRemaining: 1, label: '1 of 3 attempts remaining' },
+  { attemptsRemaining: 0, label: '0 of 3 attempts remaining' },
 ])('shows $label and can browse the previous UTC day', async ({ attemptsRemaining, label }) => {
   server.use(
     http.get('*/api/modes', () => HttpResponse.json({
@@ -102,7 +104,35 @@ test.each([
   expect(standings.getByText('No ranked results on this page.')).toBeTruthy()
   expect(standings.queryByRole('navigation', { name: 'Standings pagination' })).toBeNull()
   expect(screen.getByText(new RegExp('^' + label + ' · Resets '))).toBeTruthy()
+  for (const percent of ['100%', '85%', '70%']) expect(screen.getByText(percent, { exact: true })).toBeTruthy()
+  if (attemptsRemaining) expect(screen.getByText(`Next attempt: ${[70, 85, 100][attemptsRemaining - 1]}% completion score`)).toBeTruthy()
+  else expect(screen.getByRole('button', { name: /Practice today/ })).toBeTruthy()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(attemptsRemaining === 0)
   await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }))
   await screen.findByText('Day of 2026-12-14 UTC')
+})
+
+
+test('locks a solved day, displays the solve attempt and launches unranked practice', async () => {
+  const gameId = '10000000-0000-0000-0000-000000000003'
+  server.use(
+    http.get('*/api/modes', () => HttpResponse.json({
+      ...modes, dailySolo: { enabled: true, released: true, playable: true },
+    })),
+    http.get('*/api/solo/daily/', () => HttpResponse.json({
+      week: '2026-12-15T00:00:00Z', currentWeek: '2026-12-15T00:00:00Z', resetAt: '2026-12-16T00:00:00Z',
+      activeGameId: null, attemptsRemaining: 0, solved: true,
+      standings: [{ rank: 1, score: 1785, displayName: 'You', isYou: true, inPage: true, solveAttempt: 2 }],
+    })),
+    http.post('*/api/solo/daily/practice', () => HttpResponse.json({ gameId, isDaily: true })),
+    http.get('*/api/solo/daily/' + gameId, () => HttpResponse.json({ ...initialGame, id: gameId, dailyPractice: true })),
+  )
+  window.history.replaceState(null, '', '#daily')
+  renderArea()
+  await screen.findByText('Daily puzzle solved. Your ranked result is locked.')
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Start ranked run' }).disabled).toBe(true)
+  expect(screen.getByRole('columnheader', { name: 'Solved on attempt' })).toBeTruthy()
+  expect(within(screen.getByRole('row', { name: /You/ })).getByRole('cell', { name: /^2$/ })).toBeTruthy()
+  await userEvent.setup().click(screen.getByRole('button', { name: /Practice today/ }))
+  await screen.findByText('Unranked practice')
 })

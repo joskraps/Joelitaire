@@ -16,8 +16,12 @@ public sealed class ReadWeeklyOverviewHandler(SoloDb db, UserManager<IdentityUse
         var owner = query.Owner;
         var active = await db.Games.Where(game => game.OwnerId == owner && game.RankedPeriodStart != null && game.Outcome == "inProgress")
             .Select(game => new { game.Id, game.IsDaily }).SingleOrDefaultAsync(cancellation).ConfigureAwait(false);
-        var count = await db.Games.CountAsync(game => game.OwnerId == owner && game.RankedPeriodStart == current && game.IsDaily == query.IsDaily &&
-            game.Outcome != "void", cancellation).ConfigureAwait(false);
+        var attempts = db.Games.Where(game => game.OwnerId == owner && game.RankedPeriodStart == current && game.IsDaily == query.IsDaily &&
+            game.Outcome != "void");
+        var count = await attempts.CountAsync(cancellation).ConfigureAwait(false);
+        var solved = query.IsDaily && await attempts.AnyAsync(game => game.Outcome == "won", cancellation).ConfigureAwait(false);
+        var practice = query.IsDaily ? await db.Games.Where(game => game.OwnerId == owner && game.DailyPracticeDay == current && game.Outcome == "inProgress")
+            .Select(game => (Guid?)game.Id).SingleOrDefaultAsync(cancellation).ConfigureAwait(false) : null;
         var standings = await WeeklyStandings.ReadAsync(db, selected, owner, query.Page, cancellation, query.IsDaily).ConfigureAwait(false);
         var rows = new List<WeeklyStandingView>();
         foreach (var row in standings)
@@ -26,10 +30,10 @@ public sealed class ReadWeeklyOverviewHandler(SoloDb db, UserManager<IdentityUse
             var user = await users.FindByIdAsync(row.OwnerId).ConfigureAwait(false);
             var display = user is null ? null : (await users.GetClaimsAsync(user).ConfigureAwait(false))
                 .FirstOrDefault(claim => claim.Type == "joelitaire:display_name")?.Value;
-            rows.Add(new(row.Rank, row.Score, display ?? user?.UserName ?? "Player", row.OwnerId == owner, row.InPage));
+            rows.Add(new(row.Rank, row.Score, display ?? user?.UserName ?? "Player", row.OwnerId == owner, row.InPage, row.SolveAttempt));
         }
 
         return new(selected, current, current.AddDays(query.IsDaily ? 1 : 7), active?.Id, active?.IsDaily ?? false,
-            Math.Max(0, (query.IsDaily ? 1 : WeeklyPeriod.AttemptLimit) - count), rows);
+            solved ? 0 : Math.Max(0, (query.IsDaily ? DailyPeriod.AttemptLimit : WeeklyPeriod.AttemptLimit) - count), rows, solved, practice);
     }
 }

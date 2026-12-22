@@ -1,13 +1,69 @@
+# .NET build artifacts
 bin/
 obj/
+TestResults/
+*.user
+*.suo
+
+# Frontend build artifacts
 node_modules/
 dist/
-.vs/
-TestResults/
 coverage/
-*.user
-# Local environment files. Commit example templates only.
+playwright-report/
+test-results/
+playwright/.auth/
+
+# IDE and local development
+.vs/
+.idea/
+*.local
+
+# Local environment files
 .env
 .env.*
 !.env.example
 !.env.*.example
+
+# Local application configuration
+appsettings.Local.json
+appsettings.*.Local.json
+appsettings.Secrets.json
+secrets.json
+
+# Certificates and private keys
+*.pfx
+*.p12
+*.key
+*.pem
+*.p8
+*.snk
+
+# Kubernetes and deployment secrets
+secrets.yaml
+secrets.yml
+values.local.yaml
+values.production.yaml
+values.staging.yaml
+kubeconfig
+.kube/
+
+# Database files and backups
+*.mdf
+*.ldf
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and diagnostic files
+*.log
+*.dmp
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Secret scanning reports
+gitleaks-report.*
+joelitaire-*-scan.json

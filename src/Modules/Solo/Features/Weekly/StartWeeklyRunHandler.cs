@@ -13,7 +13,7 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
         StartAsync(database, time, command.Owner, daily: false, cancellation);
 
     internal static async ValueTask<WeeklyRunStart> StartAsync(SoloDb database, TimeProvider time,
-        string owner, bool daily, CancellationToken cancellation)
+        string owner, bool daily, CancellationToken cancellation, bool practice = false)
     {
         return await database.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
@@ -23,7 +23,7 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
             var now = time.GetUtcNow();
             var period = daily ? DailyPeriod.Start(now) : WeeklyPeriod.Start(now);
             var active = await database.Games.SingleOrDefaultAsync(game => game.OwnerId == owner &&
-                game.RankedPeriodStart != null && game.Outcome == "inProgress", ct).ConfigureAwait(false);
+                (practice ? game.DailyPracticeDay == period : game.RankedPeriodStart != null) && game.Outcome == "inProgress", ct).ConfigureAwait(false);
             if (active is not null)
             {
                 var game = active.RestoreRankedOrVoid(now);
@@ -34,9 +34,12 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
                 await database.SaveChangesAsync(ct).ConfigureAwait(false);
             }
 
-            var attempts = await database.Games.CountAsync(game => game.OwnerId == owner &&
-                game.RankedPeriodStart == period && game.IsDaily == daily && game.Outcome != "void", ct).ConfigureAwait(false);
-            if (attempts >= (daily ? 1 : WeeklyPeriod.AttemptLimit))
+            var attempts = database.Games.Where(game => game.OwnerId == owner &&
+                game.RankedPeriodStart == period && game.IsDaily == daily && game.Outcome != "void");
+            var count = await attempts.CountAsync(ct).ConfigureAwait(false);
+            var solved = daily && await attempts.AnyAsync(game => game.Outcome == "won", ct).ConfigureAwait(false);
+            var locked = solved || count >= (daily ? DailyPeriod.AttemptLimit : WeeklyPeriod.AttemptLimit);
+            if (practice ? !locked || await attempts.AnyAsync(game => game.Outcome == "inProgress", ct).ConfigureAwait(false) : locked)
             {
                 await transaction.CommitAsync(ct).ConfigureAwait(false);
                 if (active is not null) SoloTelemetry.RecordSettlement(active, time);
@@ -48,7 +51,8 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
             var view = deal.Read(now);
             database.Games.Add(new SoloRecord
             {
-                Id = view.Id, OwnerId = owner, RankedPeriodStart = period, IsDaily = daily, Outcome = view.Outcome,
+                Id = view.Id, OwnerId = owner, RankedPeriodStart = practice ? null : period, IsDaily = daily, Outcome = view.Outcome,
+                DailyAttempt = daily && !practice ? count + 1 : null, DailyPracticeDay = practice ? period : null,
                 State = JsonSerializer.Serialize(deal.Snapshot()), DrawCount = 1, TimerMinutes = 10,
                 Score = view.Score,
             });
