@@ -38,6 +38,12 @@ The account-facing features, policy and abuse controls are in place. Operational
 - [ ] **Friends and invitations.** Verify relationship authorization, presence, invitation expiry and acceptance, mode flags and abuse controls before enabling the associated multiplayer modes.
 - [ ] **Solo Challenges and achievements.** Verify dated resets, award idempotency, history and settled placement medals in staging.
 - [x] **Login with Amazon.** Implement sign-in, first-time registration and explicit linking alongside Google on an existing account. [Player accounts](accounts.spec.md#login-with-amazon)
-- [ ] **Joelitaire email change.** The initial policy fixes the address after assignment. Define and implement a future secure account-email change and recovery workflow before enabling replacement.
 - [x] **Sign in with Apple.** Configurable sign-in, registration, explicit account linking, identity token validation and account-deletion revocation are implemented and locally verified. Live credential, developer eligibility, registered domain and staging checks for both additional providers remain deferred until provider selection. [Player accounts](accounts.spec.md#sign-in-with-apple)
 - [ ] **Multi-replica deployment.** Establish distributed realtime delivery, ordering ownership, coordinated workers, and deletion admission across replicas before increasing API replicas.
+
+## Deferred application enhancements
+
+These features are deferred by decision and are outside the current feature-complete scope. Revisit them when requested.
+
+- [ ] **Joelitaire email change.** Define and implement a secure account-email change and recovery workflow. The assigned address remains immutable until that feature ships. [Player accounts](accounts.spec.md#email-and-confirmation)
+- [ ] **In-application game dispute reporting and resolution.** Define a player-facing reporting process for disputed game outcomes and an authorized, audited resolution workflow. Until implemented, the existing support mailbox handles game disputes. [Account support](account-support.spec.md#support-and-restore-procedure)
