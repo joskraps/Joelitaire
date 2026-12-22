@@ -11,7 +11,7 @@ Backend:
 - MSSQL for the database
 - Redis for caching
 
-Use the project's established .NET architecture patterns as a reference for implementing these frameworks
+Use the project's established .NET architecture patterns as a reference for implementing these frameworks.
 
 
 
