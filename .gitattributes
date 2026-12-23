@@ -1,0 +1,1 @@
+deploy/docker/verify-dotnet-release-dependencies.sh text eol=lf
