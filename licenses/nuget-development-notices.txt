@@ -939,11 +939,11 @@ PACKAGE xunit.runner.visualstudio 3.1.5 | Apache-2.0 | development/build/test/to
   License metadata: local NuGet package
   Source repository: https://github.com/xunit/visualstudio.xunit at 1b188a7b0a069d7fc94ae3c0b251f1302b602b63
 
-PACKAGE YamlDotNet 18.1.0 | MIT | development/build/test/tool | Notices: N053
+PACKAGE YamlDotNet 18.1.2 | MIT | development/build/test/tool | Notices: N053
   Package copyright: Copyright (c) Antoine Aubry and contributors
-  Transitive dependency
+  Direct reference: Joelitaire.AppHost
   License metadata: local NuGet package
-  Source repository: https://github.com/aaubry/YamlDotNet at 748334a8fa7c227740018b284b71ad95cc6b7fc7
+  Source repository: https://github.com/aaubry/YamlDotNet at 96e95091cd4f554fe0e6b5adfdd78032aed87272
 
 PACKAGE Yarp.ReverseProxy 2.3.0 | MIT | development/build/test/tool | Notices: N001
   Package copyright: © Microsoft Corporation. All rights reserved.
@@ -30048,22 +30048,24 @@ https://github.com/dotnet/roslyn-sdk/blob/35d5e46fd5c403194692c645d912a17d36ed74
 
 [N053]
 Packages and notice sources:
-  YamlDotNet 18.1.0 - Standard MIT text from SPDX; https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+  YamlDotNet 18.1.2 - https://raw.githubusercontent.com/aaubry/YamlDotNet/96e95091cd4f554fe0e6b5adfdd78032aed87272/LICENSE.txt
 
-MIT License
+Copyright (c) 2008, 2009, 2010, 2011, 2012, 2013, 2014 Antoine Aubry and contributors
 
-Copyright (c) Antoine Aubry and contributors
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-associated documentation files (the "Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
-following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all copies or substantial
-portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
-EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
-USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

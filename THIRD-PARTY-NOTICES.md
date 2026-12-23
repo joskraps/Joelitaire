@@ -25,9 +25,13 @@ The notices preserve license terms, package copyright declarations and available
 
 Joelitaire is intended to operate as an Azure-hosted service with private Linux server images. No mandatory paid third-party library license was identified for that use. Retaining Hangfire under the LGPL is consistent with this deployment model. Reassess external server binary or image distribution before offering it. Separately deployed database, cache, container base images, browser binaries downloaded by Playwright, and hosted services are governed by their own licenses and service terms. Select production service plans appropriate for commercial use and keep development-only SQL Server editions confined to development and testing.
 
-### Attribution evidence gaps
+### npm attribution evidence
 
-Some npm packages declare MIT but omit a license file from the installed release. Upstream repository license copies were retrieved for `@open-draft/deferred-promise`, `@tybys/wasm-util`, and `react-remove-scroll-bar`; those upstream copies are retained with their source URLs. For `is-node-process`, `stackback`, `strict-event-emitter`, and `@teppeis/multimaps`, the released metadata or README establishes MIT, but the exact standalone release notice could not be retrieved. Their standard MIT text and available declared package author attribution are included. `stackback` also contains an embedded V8 BSD-3-Clause notice, which is preserved. These four packages are development or test dependencies. The current repository license for `react-remove-scroll-bar` was included because this runtime dependency's archive omits the text, although its release-specific copyright text could not be independently confirmed.
+The runtime dependency `react-remove-scroll-bar` was updated to 2.3.9. Its registry gitHead identifies the upstream release commit containing the complete MIT license and copyright notice. The web inventory includes that exact notice. The upstream license copies for `@open-draft/deferred-promise` and `@tybys/wasm-util` also remain in the inventory.
+
+Four development/test packages omit standalone license files in both their released archives and release source trees. Their exact release tags establish MIT and identify the declared authors (`stackback`, `strict-event-emitter`, `@teppeis/multimaps`) or release source contributors (`is-node-process`). The inventories record the immutable release references, available attribution and standard MIT text. No separate release copyright notice was published for these four packages; the reproduced attribution is identified as release metadata or source history. The embedded V8 BSD-3-Clause notice in `stackback` remains preserved.
+
+The development-only Aspire dependency on YamlDotNet has been resolved to 18.1.2, which addresses CVE-2026-142212. Its MIT license is recorded from the exact upstream package source commit.
 
 For future dependency updates, restore .NET projects and tools, install the npm lockfiles, review newly resolved package versions and license files, update the four inventories and retain the notices in the application build outputs.
 
