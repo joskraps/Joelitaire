@@ -978,7 +978,7 @@ PACKAGE is-fullwidth-code-point 3.0.0 | MIT | development | Notices: N041
   License metadata: installed package
   Source repository: sindresorhus/is-fullwidth-code-point
 
-PACKAGE is-node-process 1.2.0 | MIT | development | Notices: N083
+PACKAGE is-node-process 1.2.0 | MIT | development | Notices: N150
   Lock entry: node_modules/is-node-process
   License metadata: installed package
   Source repository: git+https://github.com/mswjs/is-node-process.git
@@ -1250,7 +1250,7 @@ PACKAGE react-remove-scroll 2.7.2 | MIT | application dependency | Notices: N042
   License metadata: installed package
   Source repository: https://github.com/theKashey/react-remove-scroll
 
-PACKAGE react-remove-scroll-bar 2.3.8 | MIT | application dependency | Notices: N110
+PACKAGE react-remove-scroll-bar 2.3.9 | MIT | application dependency | Notices: N110
   Lock entry: node_modules/react-remove-scroll-bar
   Package author: Anton Korzunov
   License metadata: installed package
@@ -5231,7 +5231,6 @@ SOFTWARE.
 
 [N083]
 Packages and notice sources:
-  is-node-process 1.2.0 - Standard MIT text from SPDX (original copyright notice unavailable); https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
   type-fest 5.10.0 - Standard MIT text; https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
 
 MIT License
@@ -6431,7 +6430,7 @@ SOFTWARE.
 
 [N110]
 Packages and notice sources:
-  react-remove-scroll-bar 2.3.8 - https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE
+  react-remove-scroll-bar 2.3.9 - https://raw.githubusercontent.com/theKashey/react-remove-scroll-bar/40feef13e0eb9df430e0e425c5664de93dc2750b/LICENSE
 
 MIT License
 
@@ -6755,7 +6754,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 [N121]
 Packages and notice sources:
-  stackback 0.0.2 - Standard MIT text from SPDX; https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+  stackback 0.0.2 - MIT and author declared in release package.json; https://github.com/shtylman/node-stackback/blob/2963095372abf7b75ba55f01cef08ab1e62c2ff4/package.json; standard MIT text: https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
 
 MIT License
 
@@ -6838,7 +6837,7 @@ THE SOFTWARE.
 
 [N124]
 Packages and notice sources:
-  strict-event-emitter 0.5.1 - Standard MIT text from SPDX; https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+  strict-event-emitter 0.5.1 - MIT and author declared in release package.json; https://github.com/open-draft/strict-event-emitter/blob/56e004cf2793053ea9ece4330fd52cace96acbff/package.json; standard MIT text: https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
 
 MIT License
 
@@ -10866,3 +10865,28 @@ LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
 OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
 WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+[N150]
+Packages and notice sources:
+  is-node-process 1.2.0 - MIT declared in release package.json; https://github.com/mswjs/is-node-process/blob/8a6152c795d8705be97166bd5167e70ac6efc67c/package.json
+  Release source history: https://github.com/mswjs/is-node-process/commits/8a6152c795d8705be97166bd5167e70ac6efc67c
+  Standard MIT text: https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+
+MIT License
+
+Release source contributors: Artem Zakharchenko, Alex Tompkins, Ivan Buryak, and Matthew Costabile (as identified in the source history at the release tag).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.

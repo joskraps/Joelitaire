@@ -2,6 +2,8 @@
 
 Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the three Linux container image builds (web, API, DbMigrator) in `deploy/docker/` from the repository root. Publish immutable release tags or digests to a configurable registry. Aspire remains the local development entry point. Build, test, publish and deploy releases manually until CI/CD is resumed.
 
+Publish the API and DbMigrator as framework-dependent Linux applications for the container target architecture. SQL Server connections use the managed network provider on Linux. Fail the container build if the publish output or dependency manifest contains the Windows-native SQL networking package or the native Microsoft authentication broker. Use a private registry for the hosted Azure service images. Reassess licensing before any external binary or image distribution.
+
 Include the reviewed third-party dependency notices in release artifacts. The API and DbMigrator publish `licenses/nuget-runtime-notices.txt` with their binaries. The web build serves `/licenses/npm-dependencies.txt` and `/licenses/geist-OFL-1.1.txt` with its static assets. Verify each notice matches its repository copy in the respective publish output and image before distribution. See the [dependency licensing review](../THIRD-PARTY-NOTICES.md) for the remaining external redistribution considerations.
 
 Deploy with the Helm chart under deploy/helm/joelitaire. An existing Kubernetes cluster supplies an ingress controller, TLS secret, SQL Server, Redis, runtime and migration Secrets, and a persistent volume claim for the API's Data Protection keys. No cloud-specific resource or storage class is required.

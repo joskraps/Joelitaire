@@ -796,7 +796,7 @@ limitations under the License.
 
 [N013]
 Packages and notice sources:
-  @teppeis/multimaps 3.0.0 - Standard MIT text from SPDX; https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
+  @teppeis/multimaps 3.0.0 - MIT and author declared in release README; https://github.com/teppeis/multimaps/blob/38b808288309b2aa3c33ae6e4794cfcd9d81b78f/README.md; standard MIT text: https://raw.githubusercontent.com/spdx/license-list-data/main/text/MIT.txt
 
 MIT License
 

@@ -21,7 +21,7 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 
 The repository uses spec-driven development and vertical slices. Backend features live under `src/Modules`, shared infrastructure under `src/Foundations`, and the API, Aspire, migrations, and DbMigrator projects under `src/Host`. Frontend features live under `src/web/src/features`. [Technical spec](specs/technical.spec.md)
 
-See [third-party notices and asset provenance](THIRD-PARTY-NOTICES.md) for package licenses, commercial redistribution considerations, and the bundled font, development skill branding and application icons.
+Joelitaire-owned source code and assets are [all rights reserved](LICENSE). See [third-party notices and asset provenance](THIRD-PARTY-NOTICES.md) for dependency and asset licenses. The production release is intended for a hosted Azure service using private server images and framework-dependent Linux binaries.
 
 ## Run locally
 
