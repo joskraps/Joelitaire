@@ -1,6 +1,6 @@
 # Production deployment
 
-Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the three Linux container image builds (web, API, DbMigrator) in `deploy/docker/` from the repository root. Publish immutable release tags or digests to a configurable registry. Aspire remains the local development entry point. Build, test, publish and deploy releases manually until CI/CD is resumed.
+Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the three Linux container image builds (web, API, DbMigrator) in `deploy/docker/` from the repository root. Publish immutable release tags or digests to a configurable registry. Aspire remains the local development entry point. Build, verify, publish and deploy releases manually. GitHub Actions runs the [merge test gate](continuous-integration.spec.md).
 
 Publish the API and DbMigrator as framework-dependent Linux applications for the container target architecture. SQL Server connections use the managed network provider on Linux. Fail the container build if the publish output or dependency manifest contains the Windows-native SQL networking package or the native Microsoft authentication broker. Use a private registry for the hosted Azure service images. Reassess licensing before any external binary or image distribution.
 

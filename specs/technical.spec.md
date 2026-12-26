@@ -4,7 +4,7 @@ The stack below is documented in [rules.txt](../rules.txt). The first milestone 
 
 - Use .NET for the backend, with ASP.NET Core minimal APIs, source-generated Mediator for CQRS, and FluentValidation in the Mediator pipeline.
 - Use React, Redux, and Tailwind CSS for the frontend. React Router matches browser routes from the URL fragment so existing saved game links, Google callbacks, and email confirmation links continue to work. Keep feature routes under the signed-in player area and preserve the shared account layout. Load game and history screens on demand, with a loading status and a reload action for failed route downloads inside the shared layout. Restore focus to the stock control after a keyboard-initiated game action. Protected API requests that receive a session-expired response refresh the account state.
-- Use .NET Aspire to run the application and its dependencies locally. See the [local HTTPS spec](local-https.spec.md) for ports and the reverse proxy.
+- Use .NET Aspire to run the application and its dependencies locally. See the [local HTTPS spec](local-https.spec.md) for ports and certificates.
 - Use ASP.NET Identity with JWT authentication. Google sign-in and linking are available when configured.
 - Use SQL Server for persistence and Redis for caching. Use the MIT-licensed core Microsoft.Data.SqlClient driver for SQL Server authentication. Provider-specific Microsoft Entra authentication extensions require a separate dependency and licensing decision when selecting a deployment provider.
 - Use Serilog for structured logging and OpenTelemetry for traces, metrics, and logs. Include health probes and security and exception auditing. See [API observability](observability.spec.md) for game metrics and local visualization.

@@ -11,7 +11,7 @@
 - [ ] Run the build, coverage and image scan gates manually. Deploy to staging for release acceptance.
 - [ ] Verify ingress streaming, migration failure, pod restart, backup restore and rollback on staging.
 
-CI/CD automation is deferred by decision. Production-provider selection, staging and release verification, backups, operational monitoring and alerts, disaster recovery, and physical-device mobile/accessibility verification are deferred until the provider is selected. Continue feature implementation and local automated verification independently. Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the Docker builds from `deploy/docker/` and the provider-independent chart from `deploy/helm/` for manual deployment when the provider and registry are selected.
+Deployment automation is deferred by decision. GitHub Actions runs the [merge test gate](continuous-integration.spec.md). Production-provider selection, staging and release verification, backups, operational monitoring and alerts, disaster recovery, and physical-device mobile/accessibility verification are deferred until the provider is selected. Continue feature implementation and local automated verification independently. Keep deployment artifacts in the repository-root `deploy/` directory, organized by deployment tool. Use the Docker builds from `deploy/docker/` and the provider-independent chart from `deploy/helm/` for manual deployment when the provider and registry are selected.
 
 ## Before opening registration
 
