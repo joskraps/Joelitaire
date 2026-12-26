@@ -27,10 +27,9 @@ try {
     if ($null -eq $certificate) {
         $rsa = [System.Security.Cryptography.RSA]::Create(3072)
         $request = [System.Security.Cryptography.X509Certificates.CertificateRequest]::new(
-            'CN=joelitaire.localhost', $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256,
+            'CN=localhost', $rsa, [System.Security.Cryptography.HashAlgorithmName]::SHA256,
             [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
         $names = [System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()
-        $names.AddDnsName('joelitaire.localhost')
         $names.AddDnsName('localhost')
         $names.AddIpAddress([System.Net.IPAddress]::Loopback)
         $names.AddIpAddress([System.Net.IPAddress]::IPv6Loopback)

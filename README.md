@@ -15,7 +15,7 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 | Accounts | ASP.NET Core Identity, JWT sessions, optional Google, Amazon and Apple sign-in, SMTP email confirmation |
 | Data and jobs | EF Core with SQL Server, Redis and HybridCache, a SQL-backed event outbox, and Hangfire |
 | Realtime | Server-sent events for live races, with an authenticated SignalR endpoint also available in the API |
-| Local development | .NET Aspire, Docker, a YARP HTTPS reverse proxy, and Mailpit |
+| Local development | .NET Aspire, Docker, and Mailpit |
 | Observability | Serilog and OpenTelemetry, with local Aspire, Prometheus, and Grafana dashboards |
 | Tests | xUnit with SQL Server integration tests, Vitest with jsdom, React Testing Library, MSW, and Playwright with Gherkin |
 
@@ -48,8 +48,7 @@ This preserves the SQL Server data volume. To restart Aspire, stop it and rerun 
 
 | Service | Local URL |
 |---|---|
-| Joelitaire | [https://joelitaire.localhost](https://joelitaire.localhost) |
-| Direct Vite | [https://localhost:5174](https://localhost:5174) |
+| Joelitaire | [https://localhost:5174](https://localhost:5174) |
 | API health | [https://localhost:5080/health](https://localhost:5080/health), [liveness probe](https://localhost:5080/alive) |
 | API reference | [Scalar](https://localhost:5080/scalar/v1), [OpenAPI JSON](https://localhost:5080/openapi/v1.json) |
 | Hangfire | [Local jobs dashboard](https://localhost:5080/jobs) |
@@ -58,7 +57,7 @@ This preserves the SQL Server data volume. To restart Aspire, stop it and rerun 
 | Prometheus | [http://localhost:19090](http://localhost:19090) |
 | Mailpit | Open the `mail` resource’s **inbox** endpoint in Aspire. Aspire assigns the port. |
 
-Keep the local service ports free. If IIS uses port 443, run `pwsh -File scripts/enable-httpsys-proxy.ps1` from an administrator PowerShell to reserve the hostname-specific binding. You can also use the direct Vite URL. Aspire persists SQL data in the `joelitaire-sql-data` volume. Set `Storage:SqlVolume` on the AppHost to reuse a previous volume. [Local HTTPS spec](specs/local-https.spec.md)
+Keep the local service ports free. Aspire persists SQL data in the `joelitaire-sql-data` volume. Set `Storage:SqlVolume` on the AppHost to reuse a previous volume. [Local HTTPS spec](specs/local-https.spec.md)
 
 ## Configuration
 
@@ -154,11 +153,11 @@ Choose **Continue with Apple** to sign in or register. Existing players can sign
 Set the confirmation origin in the AppHost shell and restart Aspire.
 
 ```powershell
-$env:Accounts__EmailConfirmation__Origin = 'https://joelitaire.localhost'
+$env:Accounts__EmailConfirmation__Origin = 'https://localhost:5174'
 dotnet run --project src/Host/Joelitaire.AppHost
 ```
 
-Use `https://localhost:5174` if you use the direct Vite URL. Register with a test email or assign the first email in Profile. The assigned email is read-only. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
+Register with a test email or assign the first email in Profile. The assigned email is read-only. Open the confirmation message in Mailpit and follow the link. Players can sign in and use Profile to finish confirmation before playing. Sign out after verifying the email, select Forgot password and enter the username. Open the reset email in Mailpit, choose a new password within 24 hours, and sign in again. The reset invalidates prior sessions for that account. Use `Remove-Item Env:Accounts__EmailConfirmation__Origin -ErrorAction SilentlyContinue` in the launch shell and restart to remove this session's override.
 
 ### Account deletion
 
@@ -187,14 +186,18 @@ Commit on that branch, push it with the following command, and open a pull reque
 git push -u origin codex/short-description
 ```
 
+On GitHub, protect `main` by requiring a pull request and the **Full test suite** status check from GitHub Actions. Apply the requirements to administrators and other roles with bypass permissions. Select the check after its first run. A private repository needs a GitHub plan that supports protected branches. [Continuous integration spec](specs/continuous-integration.spec.md) · [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)
+
 ## Build and test
+
+For feature changes, run the affected tests locally. GitHub Actions runs the complete suites on push and on pull requests targeting `main`.
 
 ```powershell
 dotnet build Joelitaire.slnx
 npm --prefix src/web ci
 npm --prefix src/web run build
-npm --prefix src/web test
-dotnet test Joelitaire.slnx
+npm --prefix src/web test -- "<affected-test-file>"
+dotnet test "<affected-test-project>" --filter "<filter>"
 ```
 
 Web unit tests stub API responses and can run without Docker. For SQL-backed .NET tests, set `JOELITAIRE_SOLO_TEST_SQL` and `JOELITAIRE_RACE_TEST_SQL` to a development SQL Server connection with permission to create and drop disposable test databases. Those cases skip when the corresponding setting is absent. The HTTP integration suite also uses disposable SQL Server databases and is enabled by `JOELITAIRE_SQL_TEST_CONNECTION`.
@@ -284,7 +287,7 @@ Keep Ranked Race on a single API instance until the deployment has one ordering 
 
 ### Docker images and Helm
 
-The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. Docker builds and Helm manifests are in the repository-root `deploy/` directory. Run the release build, test and deployment commands manually while CI/CD is deferred. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
+The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. Docker builds and Helm manifests are in the repository-root `deploy/` directory. Run release builds, deployment and environment verification manually. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
 
 Build from the repository root with a Linux Docker engine. Replace the registry and tag with the release's immutable registry tag; use the same release for all three images.
 

@@ -1,0 +1,129 @@
+name: Tests
+on:
+  push:
+  pull_request:
+    branches: [main]
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Joelitaire-CI-Only-2026!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "SELECT 1"'
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      JOELITAIRE_SQL_TEST_CONNECTION: Server=localhost,1433;User ID=sa;Password=Joelitaire-CI-Only-2026!;Encrypt=True;TrustServerCertificate=True
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - shell: pwsh
+        run: ./scripts/test-backend-coverage.ps1
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:coverage
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        password_recovery: ["false", "true"]
+    env:
+      BrowserTests__PasswordRecovery: ${{ matrix.password_recovery }}
+      JOELITAIRE_E2E_PASSWORD_RECOVERY: ${{ matrix.password_recovery }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: |
+          npm --prefix src/web ci
+          npm --prefix src/Tests/Joelitaire.E2E ci
+          npm --prefix src/Tests/Joelitaire.E2E exec -- playwright install --with-deps chromium webkit
+      - name: Trust the local HTTPS certificate
+        run: |
+          tls_directory="${XDG_DATA_HOME:-$HOME/.local/share}/Joelitaire/https"
+          mkdir -p "$tls_directory" "$HOME/.pki/nssdb"
+          openssl req -x509 -newkey rsa:3072 -nodes -days 1 \
+            -subj /CN=localhost \
+            -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1' \
+            -addext 'extendedKeyUsage=serverAuth' \
+            -keyout "$tls_directory/joelitaire-key.pem" \
+            -out "$tls_directory/joelitaire.pem"
+          sudo install -m 644 "$tls_directory/joelitaire.pem" /usr/local/share/ca-certificates/joelitaire.crt
+          sudo update-ca-certificates
+          sudo apt-get install -y libnss3-tools
+          certutil -N --empty-password -d "sql:$HOME/.pki/nssdb"
+          certutil -A -d "sql:$HOME/.pki/nssdb" -n Joelitaire -t 'C,,' -i "$tls_directory/joelitaire.pem"
+      - name: Run the isolated browser suite
+        run: |
+          dotnet build src/Host/Joelitaire.AppHost
+          dotnet run --project src/Host/Joelitaire.AppHost --no-build --launch-profile e2e > apphost.log 2>&1 &
+          apphost_pid=$!
+          trap 'kill "$apphost_pid" 2>/dev/null || true' EXIT
+          for ((attempt = 1; attempt <= 120; attempt++)); do
+            if curl --fail --silent --max-time 3 https://localhost:5175/ > /dev/null; then
+              npm --prefix src/Tests/Joelitaire.E2E test
+              exit
+            fi
+            if ! kill -0 "$apphost_pid" 2>/dev/null; then
+              cat apphost.log
+              exit 1
+            fi
+            sleep 2
+          done
+          cat apphost.log
+          exit 1
+      - name: Upload browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-password-recovery-${{ matrix.password_recovery }}
+          path: |
+            apphost.log
+            src/Tests/Joelitaire.E2E/playwright-report
+            src/Tests/Joelitaire.E2E/test-results
+  required:
+    name: Full test suite
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend, browser]
+    if: always()
+    steps:
+      - name: Require success from every suite
+        env:
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          test "$BACKEND" = success
+          test "$FRONTEND" = success
+          test "$BROWSER" = success

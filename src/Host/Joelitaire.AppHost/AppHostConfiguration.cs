@@ -1,5 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-
 internal static class AppHostConfiguration
 {
     internal static void Configure(IDistributedApplicationBuilder builder, string tlsDirectory)
@@ -85,12 +83,5 @@ internal static class AppHostConfiguration
             .WithEnvironment("JOELITAIRE_TLS_CERT", certificate)
             .WithEnvironment("JOELITAIRE_TLS_KEY", privateKey)
             .WaitFor(api);
-
-        if (!browserTests && builder.ExecutionContext.IsRunMode)
-        {
-            var sharePort443 = OperatingSystem.IsWindows() && File.Exists(Path.Combine(tlsDirectory, "httpsys.enabled"));
-            builder.Services.AddSingleton(new LocalFrontendProxyOptions(certificate, privateKey, sharePort443));
-            builder.Services.AddHostedService<LocalFrontendProxy>();
-        }
     }
 }

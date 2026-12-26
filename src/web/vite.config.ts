@@ -42,7 +42,6 @@ export default defineConfig(({ command, isPreview, mode }) => {
       host: 'localhost',
       port: Number(process.env.JOELITAIRE_WEB_PORT ?? 5174),
       strictPort: true,
-      allowedHosts: ['joelitaire.localhost'],
       https: { cert: certificate, key: readFileSync(key) },
       proxy: {
         '/api': {

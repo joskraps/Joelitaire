@@ -1,10 +1,10 @@
 # Local HTTPS
 
-Aspire starts the API over HTTPS and Vite over HTTPS on port 5174. A development-only YARP listener inside Joelitaire.AppHost listens on loopback port 443 for `https://joelitaire.localhost` and forwards frontend traffic, API calls, and WebSocket upgrades to Vite. Vite uses the API's HTTPS endpoint for same-origin `/api` calls. Aspire waits for the SQL Server DbMigrator to complete before starting the API. [Database migrations spec](database-migrations.spec.md)
+Aspire starts the API over HTTPS and exposes Vite directly at https://localhost:5174. Vite forwards same-origin /api requests to the API's HTTPS endpoint. The isolated e2e profile exposes Vite at https://localhost:5175. Aspire waits for the SQL Server DbMigrator to complete before starting the API. [Database migrations spec](database-migrations.spec.md)
 
-Set up a trusted current-user development certificate with SANs for the requested hostname and loopback. Keep the certificate and key outside the repository. Validate TLS on proxy hops. Vite fails clearly if port 5174 is occupied. On Windows, a hostname-specific HTTP.sys binding lets the proxy share IIS port 443. On a machine with a free port 443, the proxy uses a Kestrel loopback listener. The direct Vite URL is `https://localhost:5174`.
+Set up a trusted current-user development certificate with SANs for localhost and loopback. Keep the certificate and key outside the repository. Vite validates TLS to the API and fails clearly if its configured port is occupied. AppHost does not bind port 443.
 
-Verify both web URLs, direct API health, and authenticated API requests through the named proxy. Check that a WebSocket can connect through the named proxy.
+Verify Vite HTTPS, direct API health, and authenticated requests and realtime updates through the Vite URL.
 
 ## Google sign-in locally
 
@@ -12,4 +12,4 @@ Register a Google Web application OAuth client with the exact development redire
 
 ## Email confirmation locally
 
-To enable the confirmation gate in the local Aspire app, set `Accounts__EmailConfirmation__Origin=https://joelitaire.localhost` in the AppHost shell before starting the app. Aspire passes the confirmation origin to the API and sends local email to Mailpit. Open the mail resource inbox from the Aspire dashboard to inspect the message. For a deployment, configure the API confirmation origin and a working SMTP sender before enabling the gate. A confirmation origin is required to enforce verification.
+To enable the confirmation gate in the local Aspire app, set `Accounts__EmailConfirmation__Origin=https://localhost:5174` in the AppHost shell before starting the app. Aspire passes the confirmation origin to the API and sends local email to Mailpit. Open the mail resource inbox from the Aspire dashboard to inspect the message. For a deployment, configure the API confirmation origin and a working SMTP sender before enabling the gate. A confirmation origin is required to enforce verification.

@@ -16,10 +16,8 @@
     <PackageReference Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <ProjectReference Include="../Joelitaire.Api/Joelitaire.Api.csproj" />
     <ProjectReference Include="../Joelitaire.DbMigrator/Joelitaire.DbMigrator.csproj" />
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <!-- Override the transitive Aspire dependency to address CVE-2026-142212. -->
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
-    <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>
 </Project>
 

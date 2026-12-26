@@ -12,7 +12,7 @@ public sealed class AppHostConfigurationTests
         using var files = new TemporaryCertificates();
         var builder = NewBuilder();
         builder.Configuration["DatabaseOptions:MigrationsAssembly"] = "Joelitaire.Migrations.SqlServer";
-        builder.Configuration["Accounts:EmailConfirmation:Origin"] = "https://joelitaire.localhost";
+        builder.Configuration["Accounts:EmailConfirmation:Origin"] = "https://localhost:5174";
         builder.Configuration["GameModes:SameDealRace"] = "true";
         AppHostConfiguration.Configure(builder, files.DirectoryPath);
 
@@ -25,7 +25,7 @@ public sealed class AppHostConfigurationTests
             dependency => dependency.Resource.Name == "joelitaire");
         Assert.Contains(resources["web"].Annotations.OfType<WaitAnnotation>(),
             dependency => dependency.Resource.Name == "api");
-        Assert.Contains(resources["web"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 5174);
+        Assert.Contains(resources["web"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 5174 && endpoint.TargetPort == 5174 && !endpoint.IsProxied);
         Assert.Contains(resources["prometheus"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 19090);
         Assert.Contains(resources["grafana"].Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 13000);
     }
