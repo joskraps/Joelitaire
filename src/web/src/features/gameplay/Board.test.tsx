@@ -43,6 +43,8 @@ test('uses the saved theme for stock, hidden cards, and visible face artwork', (
     expect(Array.from(deuce.querySelectorAll('.face-pip'), pip => pip.textContent)).toEqual(['♥', '♥'])
     expect(deuce.querySelector('img')).toBeNull()
     const image = face.querySelector('img')!
+    fireEvent.load(image)
+    expect(image.hasAttribute('data-ready')).toBe(true)
     fireEvent.error(image)
     expect(image.hidden).toBe(true)
   } finally {

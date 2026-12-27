@@ -269,6 +269,7 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
   height: 400%;
   max-width: none;
 }
+.face-field:has(.face-illustration[data-ready]:not([hidden])) .face-pip { visibility: hidden; }
 .illustrated-face .face-index {
   z-index: 1;
 }

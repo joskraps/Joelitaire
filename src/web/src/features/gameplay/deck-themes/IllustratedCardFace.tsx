@@ -49,6 +49,7 @@ export function IllustratedCardFace({ card, deck, red, symbol, index }: {
             <span className="face-art-cell">
               <img key={src} className="face-illustration" src={src} alt="" draggable={false}
                 style={{ left: `${-100 * spriteColumns[card.suit]}%`, top: `${-100 * row}%` }}
+                onLoad={event => { event.currentTarget.dataset.ready = '' }}
                 onError={event => { event.currentTarget.hidden = true }} />
             </span>
           </span>

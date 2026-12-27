@@ -6,7 +6,7 @@ Classic is free. The supporter pack unlocks all ten illustrated decks for the si
 
 Open **Profile → Appearance** to see Classic and all ten illustrated decks. Choosing a locked deck shows its public concept preview and indicates that it requires the supporter pack. Choosing an available deck applies it immediately. The browser remembers the last available choice. If the current account cannot use that choice, the board uses Classic.
 
-Every shared Klondike board uses the selected deck for stock and hidden cards, and uses a separate illustrated face for visible cards and drag previews. Theme colors and suit pips identify number cards. Each suit and court rank has its own illustration. The ace of spades, queen of hearts, and king of diamonds use their concept-sheet artwork. Other aces use a large suit pip. The client renders both corner indices from the actual rank and suit. Card backs appear only on face-down cards. Deck selection affects only local presentation and never alters gameplay, scores or mode availability.
+Every shared Klondike board uses the selected deck for stock and hidden cards, and uses a separate illustrated face for visible cards and drag previews. Theme colors and suit pips identify number cards. Each suit and court rank has its own illustration. The ace of spades uses the concept-sheet artwork, and the court portraits use the matching court sheet. Other aces use a large suit pip. The client renders both corner indices from the actual rank and suit. Card backs appear only on face-down cards. Deck selection affects only local presentation and never alters gameplay, scores or mode availability.
 
 ## Asset delivery
 
@@ -20,7 +20,8 @@ Create a 52-card checklist for each deck. Give it one row per rank from ace thro
 
 - Give each of the twelve court cards its own illustration. Check the jack, queen, and king of all four suits individually, including when the art comes from a generated contact sheet. Check that each crop contains only its intended portrait.
 - Give each ace artwork or a rendering recipe for its own suit. For ranks two through ten, a shared layout recipe is acceptable when it renders exactly that rank's number of pips in the correct suit.
-- Pack the illustrated faces into a 4×4 WebP sheet with equal portrait cells, using `node scripts/pack-deck-artwork.cjs <source-directory> <output-directory>`. Columns from left to right are clubs, diamonds, hearts, and spades. Rows from top to bottom are jack, queen, king, and ace. Leave cells without artwork transparent. The current themes use only the spade cell in the ace row. The client needs a mapping for any newly illustrated aces. Keep the back in its own PNG, and keep both playable files out of Git and the public web root.
+- Pack the illustrated faces into a 4×4 WebP sheet with equal portrait cells, using `node scripts/pack-deck-artwork.cjs <source-directory> <output-directory>`. Columns from left to right are clubs, diamonds, hearts, and spades. Rows from top to bottom are jack, queen, king, and ace. Leave cells without artwork transparent. The current themes use only the spade cell in the ace row. The client needs a mapping for any newly illustrated aces. Keep the back in its own PNG and store both playable files outside public Git and the public web root.
+- Choose a card-face color sampled from the deck's artwork palette and distinct suit colors that remain readable on it. Author face illustrations with a transparent background so the deck's face color shows around each illustration. For existing flat artwork, remove only the edge-connected backdrop and inspect the resulting edges against that color. Preserve ink, interior highlights, and intentional ornamental borders and paper inside frames. If the original crop cuts a border or figure, recrop from its source sheet or replace that cell before packing. Leave at least 10 pixels of transparent space on all four sides of each 225 × 300 sprite cell. Use the same palette across all 52 cards. The back keeps its original artwork.
 - Render both corner indices from the game's actual rank and suit. Keep artwork clear of the indices, preserve the red and black suit distinction, and keep the top index readable at the smallest supported width in an overlapping stack. Use back art on face-down cards and the stock.
 - Leave visible padding between the inner border and the outermost pips or illustration. Keep the spacing balanced across the frame and leave a clear gap between neighboring pips, including on nines and tens. Check these gaps at desktop and phone widths. Scale the pips and portraits as needed to preserve the padding and keep the corner indices clear.
 - In overlapping stacks, show the covered card's index only where the card is exposed. The next card in the stack must cover the previous card's artwork and lower-right index. Check this in the tableau, the fanned waste, and drag previews.
@@ -37,7 +38,7 @@ The figures use cold image payload bytes averaged over the ten launch decks. The
 | Artwork displayed | Separate PNGs | Back PNG and face WebP |
 | --- | --- | --- |
 | Back only | 1 request, 140 KiB | 1 request, 140 KiB |
-| Representative opening | 5 requests, 674 KiB | 2 requests, 439 KiB |
-| All illustrated cards and back | 14 requests, 2,042 KiB | 2 requests, 439 KiB |
+| Representative opening | 5 requests, 669 KiB | 2 requests, 436 KiB |
+| All illustrated cards and back | 14 requests, 2,000 KiB | 2 requests, 436 KiB |
 
 A deal with just one illustrated face can download more bytes up front because the first face fetches the whole sheet.

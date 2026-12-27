@@ -347,7 +347,7 @@ One API replica is enforced by the initial chart. Web replicas can scale indepen
 
 ### Deploy custom decks and artwork
 
-Keep source artwork in private storage. A private Git repository is suitable when you need version history for the source files. Store generated release bundles in access-controlled artifact or object storage and record which bundle goes with each release. Publish preview JPEGs with the web app and provision playable files from the private bundle.
+Keep source artwork and generated releases in private storage. Authorized maintainers can find the project's source sheets, individual source PNGs, and deployable sprites in [joelitaire-assets](https://github.com/joskraps/joelitaire-assets). Record which asset commit goes with each application release. Publish preview JPEGs with the web app and provision playable files from the private repository's `release/` directory.
 
 1. Pick a stable lowercase deck ID, such as `example-deck`. For a new ID, register its name and colors in `src/web/src/features/gameplay/deck-themes/deckThemes.ts` and allow the same ID in `src/Modules/Accounts/Features/DeckThemes/ReadDeckArtworkEndpoint.cs`. New illustrated decks registered this way use the existing supporter entitlement. For an artwork refresh, reuse the existing ID.
 2. Add `<deck-id>-preview.jpg` to `src/web/public/deck-themes/`. Keep the source back and illustrations in a private directory. Name them `<deck-id>-back.png` and `<deck-id>-<rank>-<suit>.png`, with a file for each court card. Follow the [artwork rule](specs/deck-themes.spec.md#card-artwork-creation) for grid order, ace artwork, and the 52-card review.
