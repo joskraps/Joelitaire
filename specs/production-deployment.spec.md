@@ -8,6 +8,8 @@ Include the reviewed third-party dependency notices in release artifacts. The AP
 
 Deploy with the Helm chart under deploy/helm/joelitaire. An existing Kubernetes cluster supplies an ingress controller, TLS secret, SQL Server, Redis, runtime and migration Secrets, and a persistent volume claim for the API's Data Protection keys. No cloud-specific resource or storage class is required.
 
+Supporter artwork uses a separate private volume, mounted read-only by the API. Follow the [custom deck deployment procedure](../README.md#deploy-custom-decks-and-artwork) to register, pack, provision, and verify each release's deck artwork.
+
 - Route /api to the API and all other paths to the static web service under one HTTPS host. The ingress controller must support unbuffered SSE, WebSocket upgrades and long-lived connections. Configure its trusted proxy addresses on the API.
 - Run DbMigrator as a pre-install and pre-upgrade Job. It uses its own database credential; a failed Job prevents the new workload release. Existing API pods can remain live during a compatible migration. For incompatible migrations, stop the API before upgrading and take a verified backup.
 - Use a single API replica and Recreate deployment strategy until multiplayer ordering and realtime support multiple instances. The API checks /alive for liveness and /health for readiness.

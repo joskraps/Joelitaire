@@ -344,3 +344,25 @@ kubectl -n joelitaire rollout status deployment/joelitaire-web
 A pre-install or pre-upgrade migration Job must succeed before Helm updates the application. On a new environment, create the database first. A failed Job is retained for inspection with `kubectl -n joelitaire logs job/joelitaire-migrate`. For incompatible migrations, including the shared scoring cutover, take a verified backup and scale the API to zero before upgrading. Helm rollback only restores workload configuration and images; confirm schema compatibility before rolling back or restore the database from a verified backup under the maintenance procedure.
 
 One API replica is enforced by the initial chart. Web replicas can scale independently. Keep the signing key and externally provisioned Data Protection claim across release upgrades and reinstalls. The chart leaves preview modes off unless explicitly enabled. The staging smoke and recovery tests in the deployment spec must pass before registration opens.
+
+### Deploy custom decks and artwork
+
+Keep source artwork in private storage. A private Git repository is suitable when you need version history for the source files. Store generated release bundles in access-controlled artifact or object storage and record which bundle goes with each release. Publish preview JPEGs with the web app and provision playable files from the private bundle.
+
+1. Pick a stable lowercase deck ID, such as `example-deck`. For a new ID, register its name and colors in `src/web/src/features/gameplay/deck-themes/deckThemes.ts` and allow the same ID in `src/Modules/Accounts/Features/DeckThemes/ReadDeckArtworkEndpoint.cs`. New illustrated decks registered this way use the existing supporter entitlement. For an artwork refresh, reuse the existing ID.
+2. Add `<deck-id>-preview.jpg` to `src/web/public/deck-themes/`. Keep the source back and illustrations in a private directory. Name them `<deck-id>-back.png` and `<deck-id>-<rank>-<suit>.png`, with a file for each court card. Follow the [artwork rule](specs/deck-themes.spec.md#card-artwork-creation) for grid order, ace artwork, and the 52-card review.
+3. Install the [browser test dependencies and Chromium](#browser-end-to-end-tests), then run the packer from the repository root. It copies each back and writes a 4×4 `<deck-id>-faces.webp`. The example paths are outside the public web root.
+
+   ```powershell
+   node scripts/pack-deck-artwork.cjs C:/private/joelitaire/deck-sources C:/private/joelitaire/deck-release
+   ```
+
+4. Put both files for every offered deck in the API artwork directory before rolling out the release. For local Aspire, use `src/Host/Joelitaire.Api/deck-artwork/`. For Docker, add a read-only mount such as `--mount "type=bind,source=C:/private/joelitaire/deck-release,target=/app/deck-artwork,readonly"` to the API container. For Kubernetes, populate an existing PVC in the release namespace with your storage tooling, place the files at the claim root, and grant API UID/GID 1654 read access. Set the claim name in the environment values file.
+
+   ```yaml
+   api:
+     deckArtworkClaim: joelitaire-deck-artwork
+   ```
+
+5. For new deck IDs or changed public previews, build and publish the updated web and API images as part of the [release procedure](#docker-images-and-helm), then roll out the release. If only the private artwork changed, replace both private files on the existing mount using your storage tooling. Keep old copies in private storage for rollback.
+6. Verify on the target environment that the preview loads publicly, an unauthenticated request to `/api/account/deck-themes/<deck-id>/faces` gets `401`, and a signed-in free player gets `403` for the back and sheet. With a supporter account, select the deck under **Profile → Appearance**, load a deal, and check the back, face sprites, and indices at desktop and phone widths.
