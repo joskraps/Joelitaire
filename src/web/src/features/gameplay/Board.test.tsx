@@ -34,11 +34,11 @@ test('uses the saved theme for stock, hidden cards, and visible face artwork', (
     const face = screen.getByRole('button', { name: 'K of clubs, column 1' })
     expect(stock.style.backgroundImage).toContain('/api/account/deck-themes/signal-city/back')
     expect(hidden.style.backgroundImage).toEqual(stock.style.backgroundImage)
-    expect(face.querySelector('img')?.getAttribute('src')).toBe('/api/account/deck-themes/signal-city/king-clubs')
+    expect(face.querySelector('img')?.getAttribute('src')).toBe('/api/account/deck-themes/signal-city/faces')
     expect(face.querySelector('.face-index')?.textContent).toBe('K♣')
     expect(face.querySelector('.face-index-bottom')?.textContent).toBe('K♣')
     expect(screen.getByRole('button', { name: 'Q of hearts, column 1' }).querySelector('img')?.getAttribute('src'))
-      .toBe('/api/account/deck-themes/signal-city/queen-hearts')
+      .toBe('/api/account/deck-themes/signal-city/faces')
     const deuce = screen.getByRole('button', { name: '2 of hearts, column 3' })
     expect(Array.from(deuce.querySelectorAll('.face-pip'), pip => pip.textContent)).toEqual(['♥', '♥'])
     expect(deuce.querySelector('img')).toBeNull()
@@ -109,14 +109,21 @@ test('uses every court rank and suit independently and draws the correct pip cou
         expect(card.querySelectorAll('.face-pip')).toHaveLength(rank)
         expect(card.querySelector('img')).toBeNull()
       }
-      for (const [symbol, rank] of [['J', 'jack'], ['Q', 'queen'], ['K', 'king']]) {
+      for (const [row, symbol] of ['J', 'Q', 'K'].entries()) {
         const card = screen.getByRole('button', { name: `${symbol} of ${suit}, ${address}` })
-        expect(card.querySelector('img')?.getAttribute('src')).toBe(`/api/account/deck-themes/dust-meridian/${rank}-${suit}`)
+        const sprite = card.querySelector('img')
+        expect(sprite?.getAttribute('src')).toBe('/api/account/deck-themes/dust-meridian/faces')
+        expect(sprite?.style.left).toBe(`${column * -100}%`)
+        expect(sprite?.style.top).toBe(`${row * -100}%`)
       }
       const ace = screen.getByRole('button', { name: `A of ${suit}, ${address}` })
       expect(ace.querySelectorAll('.face-pip')).toHaveLength(1)
       expect(ace.querySelector('img')?.getAttribute('src'))
-        .toBe(suit === 'spades' ? '/api/account/deck-themes/dust-meridian/ace-spades' : undefined)
+        .toBe(suit === 'spades' ? '/api/account/deck-themes/dust-meridian/faces' : undefined)
+      if (suit === 'spades') {
+        expect(ace.querySelector('img')?.style.left).toBe('-300%')
+        expect(ace.querySelector('img')?.style.top).toBe('-300%')
+      }
     })
   } finally {
     window.localStorage.removeItem(key)

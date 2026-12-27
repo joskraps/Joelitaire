@@ -250,15 +250,24 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 }
 .face-pip[data-inverted] { transform: translate(-50%, -50%) rotate(180deg); }
 .face-pip[data-large] { font-size: 52cqw; }
-.face-illustration {
+.face-art-window {
   position: absolute;
   inset: 6%;
-  width: 88%;
-  height: 88%;
-  object-fit: contain;
+  display: grid;
+  place-items: center;
+  container-type: size;
 }
-.court-illustration {
-  border-radius: inherit;
+.face-art-cell {
+  position: relative;
+  width: min(100cqw, 75cqh);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+.face-illustration {
+  position: absolute;
+  width: 400%;
+  height: 400%;
+  max-width: none;
 }
 .illustrated-face .face-index {
   z-index: 1;

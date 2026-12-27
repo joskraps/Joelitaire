@@ -21,6 +21,6 @@ export function resolveDeckTheme(id: string | null): DeckTheme {
   return deckThemes.find(deck => deck.id === id) ?? classicDeck
 }
 
-export function deckImage(deck: IllustratedDeck, asset: string) {
+export function deckImage(deck: IllustratedDeck, asset: 'back' | 'faces' | 'preview') {
   return asset === 'preview' ? `/deck-themes/${deck.id}-preview.jpg` : `/api/account/deck-themes/${deck.id}/${asset}`
 }

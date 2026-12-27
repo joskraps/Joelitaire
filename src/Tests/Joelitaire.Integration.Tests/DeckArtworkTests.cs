@@ -20,15 +20,18 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
     {
         var directory = Directory.CreateTempSubdirectory("joelitaire-deck-test-");
         var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1sAAAAASUVORK5CYII=");
+        var webp = Convert.FromBase64String("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA");
         try
         {
             foreach (var deckId in DeckIds)
+            {
                 await File.WriteAllBytesAsync(Path.Combine(directory.FullName, $"{deckId}-back.png"), png);
-            await File.WriteAllBytesAsync(Path.Combine(directory.FullName, "pelagic-atlas-queen-hearts.png"), png);
+                await File.WriteAllBytesAsync(Path.Combine(directory.FullName, $"{deckId}-faces.webp"), webp);
+            }
 
             using var host = fixture.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?> { ["DeckArtwork:Directory"] = directory.FullName })));
-            await VerifyAccessAsync(host, directory.FullName, png);
+            await VerifyAccessAsync(host, directory.FullName, png, webp);
         }
         finally
         {
@@ -38,11 +41,12 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         }
     }
 
-    private static async Task VerifyAccessAsync(WebApplicationFactory<Joelitaire.Api.ApiAssembly> host, string directory, byte[] png)
+    private static async Task VerifyAccessAsync(WebApplicationFactory<Joelitaire.Api.ApiAssembly> host, string directory,
+        byte[] png, byte[] webp)
     {
         const string route = "/api/account/deck-themes";
         const string back = route + "/pelagic-atlas/back";
-        const string face = route + "/pelagic-atlas/queen-hearts";
+        const string face = route + "/pelagic-atlas/faces";
         using var supporter = PlayerClient(host);
         using var freePlayer = PlayerClient(host);
 
@@ -76,14 +80,17 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
             Assert.Equal("image/png", artwork.Content.Headers.ContentType?.MediaType);
             Assert.True(artwork.Headers.CacheControl is { Private: true, NoStore: true });
             Assert.Equal(png, await artwork.Content.ReadAsByteArrayAsync());
+            using var sheet = await supporter.GetAsync($"{route}/{deckId}/faces");
+            Assert.Equal(HttpStatusCode.OK, sheet.StatusCode);
+            Assert.Equal("image/webp", sheet.Content.Headers.ContentType?.MediaType);
+            Assert.True(sheet.Headers.CacheControl is { Private: true, NoStore: true });
+            Assert.Equal(webp, await sheet.Content.ReadAsByteArrayAsync());
         }
         File.Delete(Path.Combine(directory, "signal-city-back.png"));
         await supporter.GetAsync(route + "/signal-city/back").StatusAsync(HttpStatusCode.NotFound);
-        using var queen = await supporter.GetAsync(face);
-        Assert.Equal(HttpStatusCode.OK, queen.StatusCode);
-        Assert.Equal(png, await queen.Content.ReadAsByteArrayAsync());
+        File.Delete(Path.Combine(directory, "pelagic-atlas-faces.webp"));
+        await supporter.GetAsync(face).StatusAsync(HttpStatusCode.NotFound);
         await supporter.GetAsync(route + "/pelagic-atlas/queen-unknown").StatusAsync(HttpStatusCode.NotFound);
-        await supporter.GetAsync(route + "/pelagic-atlas/king-hearts").StatusAsync(HttpStatusCode.NotFound);
 
         Assert.True((await manager.RemoveClaimAsync(account, grant)).Succeeded);
         await supporter.GetAsync(back).StatusAsync(HttpStatusCode.Forbidden);

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { Card } from '../boardTypes'
+import type { Card, Suit } from '../boardTypes'
 import { deckImage } from './deckThemes'
 import type { IllustratedDeck } from './deckThemes'
 
@@ -23,7 +23,7 @@ const layouts: Record<number, Point[]> = {
   10: [...eight, [50, 24], [50, 76]],
 }
 
-const courtRanks: Record<number, string> = { 11: 'jack', 12: 'queen', 13: 'king' }
+const spriteColumns: Record<Suit, number> = { clubs: 0, diamonds: 1, hearts: 2, spades: 3 }
 
 export function IllustratedCardFace({ card, deck, red, symbol, index }: {
   card: Card
@@ -32,9 +32,8 @@ export function IllustratedCardFace({ card, deck, red, symbol, index }: {
   symbol: string
   index: ReactNode
 }) {
-  const court = courtRanks[card.rank]
-  const artwork = court ? `${court}-${card.suit}` : card.rank === 1 && card.suit === 'spades' ? 'ace-spades' : undefined
-  const src = artwork && deckImage(deck, artwork)
+  const row = card.rank >= 11 ? card.rank - 11 : card.rank === 1 && card.suit === 'spades' ? 3 : undefined
+  const src = deckImage(deck, 'faces')
   const pips = layouts[card.rank] ?? [middle]
 
   return (
@@ -45,8 +44,15 @@ export function IllustratedCardFace({ card, deck, red, symbol, index }: {
           <span key={`${x}-${y}`} className="face-pip" data-large={pips.length === 1 || undefined}
             data-inverted={y > 50 || undefined} style={{ left: `${x}%`, top: `${y}%` }}>{symbol}</span>
         ))}
-        {src && <img key={src} className={court ? 'face-illustration court-illustration' : 'face-illustration'}
-          src={src} alt="" draggable={false} onError={event => { event.currentTarget.hidden = true }} />}
+        {row !== undefined && (
+          <span className="face-art-window">
+            <span className="face-art-cell">
+              <img key={src} className="face-illustration" src={src} alt="" draggable={false}
+                style={{ left: `${-100 * spriteColumns[card.suit]}%`, top: `${-100 * row}%` }}
+                onError={event => { event.currentTarget.hidden = true }} />
+            </span>
+          </span>
+        )}
       </span>
       <span className="face-index face-index-bottom">{index}</span>
     </span>

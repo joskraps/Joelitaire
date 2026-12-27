@@ -10,7 +10,7 @@ Every shared Klondike board uses the selected deck for stock and hidden cards, a
 
 ## Asset delivery
 
-Concept previews are public static web assets. Full-size card backs are provisioned separately in the API's private artwork directory. The same-origin GET /api/account/deck-themes/{deckId}/{artwork} (back, ace-spades, or a court rank followed by its suit) requires a valid account session and checks the current supporter grant on the server. Anonymous requests receive 401, signed-in accounts without the grant receive 403 for known decks, and unknown or missing artwork receives 404 for entitled sessions. Successful artwork responses use private, no-store caching. The server never accepts an account ID or a grant value from the client.
+Concept previews are public static web assets. Each theme's back PNG and illustrated face WebP sheet are provisioned in the API's private artwork directory. Same-origin GET requests to `/api/account/deck-themes/{deckId}/back` or `/api/account/deck-themes/{deckId}/faces` require a valid account session and check the current supporter grant on the server. Anonymous requests receive 401, signed-in accounts without the grant receive 403 for known assets, and unknown or missing artwork receives 404 for entitled sessions. Successful artwork responses use private, no-store caching. The server never accepts an account ID or a grant value from the client.
 
 The launch supports an administrative grant only. A future checkout can grant the same entitlement after a verified, idempotent payment confirmation. Artwork already distributed publicly can remain in players' possession.
 
@@ -20,11 +20,24 @@ Create a 52-card checklist for each deck. Give it one row per rank from ace thro
 
 - Give each of the twelve court cards its own illustration. Check the jack, queen, and king of all four suits individually, including when the art comes from a generated contact sheet. Check that each crop contains only its intended portrait.
 - Give each ace artwork or a rendering recipe for its own suit. For ranks two through ten, a shared layout recipe is acceptable when it renders exactly that rank's number of pips in the correct suit.
+- Pack the illustrated faces into a 4×4 WebP sheet with equal portrait cells, using `node scripts/pack-deck-artwork.cjs <source-directory> <output-directory>`. Columns from left to right are clubs, diamonds, hearts, and spades. Rows from top to bottom are jack, queen, king, and ace. Leave cells without artwork transparent. The current themes use only the spade cell in the ace row. The client needs a mapping for any newly illustrated aces. Keep the back in its own PNG, and keep both playable files out of Git and the public web root.
 - Render both corner indices from the game's actual rank and suit. Keep artwork clear of the indices, preserve the red and black suit distinction, and keep the top index readable at the smallest supported width in an overlapping stack. Use back art on face-down cards and the stock.
 - Leave visible padding between the inner border and the outermost pips or illustration. Keep the spacing balanced across the frame and leave a clear gap between neighboring pips, including on nines and tens. Check these gaps at desktop and phone widths. Scale the pips and portraits as needed to preserve the padding and keep the corner indices clear.
 - In overlapping stacks, show the covered card's index only where the card is exposed. The next card in the stack must cover the previous card's artwork and lower-right index. Check this in the tableau, the fanned waste, and drag previews.
-- Review a contact sheet rendered by the game in rank and suit order. Check all 52 mappings for missing, duplicate, or misassigned court illustrations and incorrect pip counts. Compare playable examples with the public preview. Check stock, tableau, waste, foundations, and drag previews at desktop and phone widths. Verify the private bundle contains every required art file and that a signed-out or unentitled player cannot retrieve it.
+- Review a contact sheet rendered by the game in rank and suit order. Check all 52 mappings for missing, duplicate, or misassigned court illustrations and incorrect pip counts. At phone and desktop widths, check that no neighboring sprite cell is visible and that stock, tableau, waste, foundations, and drag previews use the expected art. Compare playable examples with the public preview. Verify the private bundle contains both playable files for each theme and that a signed-out or unentitled player cannot retrieve either. When changing encoding or sheet dimensions, compare cold artwork bytes and image requests for a back-only view, a representative opening board, and all illustrations.
 
 ## Verification
 
 Verify that the pre-existing account receives access once, that a free account can preview but cannot apply a paid deck, and that the artwork endpoint rejects direct anonymous and unentitled requests. Sign in with an entitled account, apply a deck, reload a saved game, and verify its card back. Sign out and sign in without the grant to verify the fallback to Classic. The [account pages browser scenarios](../src/Tests/Joelitaire.E2E/features/account-pages.feature) cover opening previews and deck settings.
+
+### Sprite load comparison
+
+The figures use cold image payload bytes averaged over the ten launch decks. They exclude response headers and public previews. The representative opening shows the ace of spades, queen of diamonds, king of spades, jack of spades, and stock. The opening request count for the sprite was checked in Chromium at desktop and phone widths.
+
+| Artwork displayed | Separate PNGs | Back PNG and face WebP |
+| --- | --- | --- |
+| Back only | 1 request, 140 KiB | 1 request, 140 KiB |
+| Representative opening | 5 requests, 674 KiB | 2 requests, 439 KiB |
+| All illustrated cards and back | 14 requests, 2,042 KiB | 2 requests, 439 KiB |
+
+A deal with just one illustrated face can download more bytes up front because the first face fetches the whole sheet.
