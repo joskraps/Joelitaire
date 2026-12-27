@@ -210,6 +210,7 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
   aspect-ratio: 5 / 7;
   overflow: hidden;
   position: relative;
+  isolation: isolate;
   text-align: start;
   border-radius: .45rem;
   border: 1px solid #123a31;
@@ -242,18 +243,18 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 }
 .face-pip {
   position: absolute;
-  font-size: 24cqw;
+  font-size: 20cqw;
   font-weight: 700;
   line-height: 1;
   transform: translate(-50%, -50%);
 }
 .face-pip[data-inverted] { transform: translate(-50%, -50%) rotate(180deg); }
-.face-pip[data-large] { font-size: 58cqw; }
+.face-pip[data-large] { font-size: 52cqw; }
 .face-illustration {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
 }
 .court-illustration {
@@ -301,6 +302,7 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
   background: #ffffff0a;
 }
 .overlap { height: 1.65rem; }
+.overlap, .last { isolation: isolate; }
 .covered { height: .82rem; }
 
 .account-form, .account-form label { display: grid; gap: .5rem; }
@@ -346,7 +348,7 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
   .face-index { inset: .13rem auto auto .22rem; }
   .face-index-bottom { inset: auto .22rem .13rem auto; }
   .face-field { inset-block: 24%; }
-  .face-pip { font-size: 21cqw; }
+  .face-pip { font-size: 16cqw; }
   .page-shell:has(.board) { padding-inline: .5rem; }
   .app-content { scrollbar-gutter: auto; }
   .board-scroll { padding-inline: 3px; }

@@ -6,14 +6,14 @@ import type { IllustratedDeck } from './deckThemes'
 type Point = readonly [number, number]
 
 const middle: Point = [50, 50]
-const corners: Point[] = [[23, 10], [77, 10], [23, 90], [77, 90]]
-const six: Point[] = [...corners, [23, 50], [77, 50]]
-const eight: Point[] = [...corners, [23, 37], [77, 37], [23, 63], [77, 63]]
+const corners: Point[] = [[25, 16], [75, 16], [25, 84], [75, 84]]
+const six: Point[] = [...corners, [25, 50], [75, 50]]
+const eight: Point[] = [...corners, [25, 39], [75, 39], [25, 61], [75, 61]]
 
 const layouts: Record<number, Point[]> = {
   1: [middle],
-  2: [[50, 15], [50, 85]],
-  3: [[50, 15], middle, [50, 85]],
+  2: [[50, 18], [50, 82]],
+  3: [[50, 18], middle, [50, 82]],
   4: corners,
   5: [...corners, middle],
   6: six,
