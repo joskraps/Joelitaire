@@ -4,6 +4,14 @@ import { cn } from '@/lib/cn'
 
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
+export const DropdownMenuRadioGroup = Menu.RadioGroup
+
+export function DropdownMenuRadioItem({ className, ...props }: ComponentProps<typeof Menu.RadioItem>) {
+  return <Menu.RadioItem className={cn(
+    'cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent',
+    className,
+  )} {...props} />
+}
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Menu.Content>) {
   return (

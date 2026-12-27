@@ -1,10 +1,10 @@
 # Deck themes and supporter pack
 
-Classic is free. The supporter pack unlocks all ten illustrated decks for the signed-in account. The same entitlement applies across devices. Deployment grants the pack to the existing account named `joskraps2` by storing a grant on its immutable account ID during the Accounts migration. If the account is absent when the migration runs, the migration grants nothing. Deleting the account removes its grant. A later account with the same username does not inherit it.
+Classic is free. The supporter pack unlocks all thirty illustrated decks for the signed-in account. The same entitlement applies across devices. Deployment grants the pack to the existing account named `joskraps2` by storing a grant on its immutable account ID during the Accounts migration. If the account is absent when the migration runs, the migration grants nothing. Deleting the account removes its grant. A later account with the same username does not inherit it.
 
 ## Settings and play
 
-Open **Profile → Appearance** to see Classic and all ten illustrated decks. Choosing a locked deck shows its public concept preview and indicates that it requires the supporter pack. Choosing an available deck applies it immediately. The browser remembers the last available choice. If the current account cannot use that choice, the board uses Classic.
+Open **Profile → Appearance** to see Classic and all thirty illustrated decks in an alphabetized dropdown with a preview thumbnail for every deck. The dropdown scrolls within the viewport and supports keyboard selection. Choosing a locked deck shows its public concept preview and indicates that it requires the supporter pack. Choosing an available deck applies it immediately. The browser remembers the last available choice. If the current account cannot use that choice, the board uses Classic.
 
 Every shared Klondike board uses the selected deck for stock and hidden cards, and uses a separate illustrated face for visible cards and drag previews. Theme colors and suit pips identify number cards. Each suit and court rank has its own illustration. The ace of spades uses the concept-sheet artwork, and the court portraits use the matching court sheet. Other aces use a large suit pip. The client renders both corner indices from the actual rank and suit. Card backs appear only on face-down cards. Deck selection affects only local presentation and never alters gameplay, scores or mode availability.
 

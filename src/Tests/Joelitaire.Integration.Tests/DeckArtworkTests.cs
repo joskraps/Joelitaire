@@ -13,7 +13,11 @@ namespace Joelitaire.Integration.Tests;
 public sealed class DeckArtworkTests(ApiFixture fixture)
 {
     private static readonly string[] DeckIds = ["gilded-hour", "moss-and-moon", "signal-city", "dust-meridian",
-        "midnight-seance", "pelagic-atlas", "orbit-59", "petal-parade", "dojo-dawn", "concrete-rules"];
+        "midnight-seance", "pelagic-atlas", "orbit-59", "petal-parade", "dojo-dawn", "concrete-rules",
+        "circuit-sovereigns", "amber-caravan", "briar-court", "copper-foundry", "frostbound",
+        "ink-and-lantern", "kinetic-garden", "mesa-afterglow", "porcelain-tide", "velvet-carnival",
+        "arcade-afterlife", "cloud-monastery", "coral-kingdom", "harvest-moon", "lunar-embassy",
+        "marble-forum", "obsidian-bloom", "paper-aviary", "sandstone-atlas", "woven-reverie"];
 
     [SqlServerFact]
     public async Task Artwork_requires_the_signed_in_accounts_current_supporter_grant()

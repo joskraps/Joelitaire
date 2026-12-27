@@ -10,6 +10,10 @@ internal static class ReadDeckArtworkEndpoint
     [
         "gilded-hour", "moss-and-moon", "signal-city", "dust-meridian", "midnight-seance",
         "pelagic-atlas", "orbit-59", "petal-parade", "dojo-dawn", "concrete-rules",
+        "circuit-sovereigns", "amber-caravan", "briar-court", "copper-foundry", "frostbound",
+        "ink-and-lantern", "kinetic-garden", "mesa-afterglow", "porcelain-tide", "velvet-carnival",
+        "arcade-afterlife", "cloud-monastery", "coral-kingdom", "harvest-moon", "lunar-embassy",
+        "marble-forum", "obsidian-bloom", "paper-aviary", "sandstone-atlas", "woven-reverie",
     ];
     internal static void MapDeckArtwork(this RouteGroupBuilder account) =>
         account.MapGet("/deck-themes/{deckId}/{artwork}", HandleAsync).RequireAuthorization();

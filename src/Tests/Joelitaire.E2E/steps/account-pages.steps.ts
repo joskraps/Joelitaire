@@ -22,7 +22,10 @@ When('the player opens Profile from Home', async ({ page }) => {
 })
 
 When('the player previews the Pelagic Atlas supporter deck', async ({ page }) => {
-  await page.getByRole('combobox', { name: 'Deck theme' }).selectOption({ label: 'Pelagic Atlas (Supporter pack)' })
+  await page.getByRole('button', { name: 'Deck theme Classic' }).press('Enter')
+  const option = page.getByRole('menuitemradio', { name: /Pelagic Atlas.*Supporter pack/ })
+  await expect(option.locator('img')).toHaveAttribute('src', '/deck-themes/pelagic-atlas-preview.jpg')
+  await option.click()
   await expect.poll(() => page.getByRole('img', { name: /Pelagic Atlas deck concept/ })
     .evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await expect(page.getByText('This deck requires the supporter pack. Classic is active.')).toBeVisible()
