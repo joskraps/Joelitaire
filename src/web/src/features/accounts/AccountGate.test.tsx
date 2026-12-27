@@ -215,7 +215,7 @@ test('selects an illustrated deck in Profile and keeps the preference when reope
   const key = 'joelitaire.deck-theme'
   window.localStorage.setItem(key, 'unavailable')
   try {
-    signedInHome()
+    signedInHome(() => HttpResponse.json({ ...account, supporterPack: true }))
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Account menu' }))
     await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
@@ -232,6 +232,26 @@ test('selects an illustrated deck in Profile and keeps the preference when reope
     expect(reopened.value).toBe('pelagic-atlas')
     await user.selectOptions(reopened, 'classic')
     expect(screen.queryByRole('img', { name: /deck concept/ })).toBeNull()
+  } finally {
+    window.localStorage.removeItem(key)
+  }
+})
+
+test('previews supporter decks without applying them to a free account', async () => {
+  const key = 'joelitaire.deck-theme'
+  window.localStorage.setItem(key, 'signal-city')
+  try {
+    signedInHome()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+    const picker = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Deck theme' })
+    expect(picker.value).toBe('classic')
+    await user.selectOptions(picker, 'pelagic-atlas')
+    expect(screen.getByText('This deck requires the supporter pack. Classic is active.')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /Pelagic Atlas deck concept/ }).getAttribute('src'))
+      .toBe('/deck-themes/pelagic-atlas-preview.jpg')
+    expect(window.localStorage.getItem(key)).toBe('signal-city')
   } finally {
     window.localStorage.removeItem(key)
   }

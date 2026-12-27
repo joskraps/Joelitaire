@@ -26,6 +26,7 @@ playwright/.auth/
 
 # Local application configuration
 appsettings.Local.json
+/src/Host/Joelitaire.Api/deck-artwork/
 appsettings.*.Local.json
 appsettings.Secrets.json
 secrets.json

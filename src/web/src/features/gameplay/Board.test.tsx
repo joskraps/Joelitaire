@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Board } from './Board'
 import { initialBoard } from './board.fixture'
+import { SupporterPackAccess } from './deck-themes/useDeckTheme'
 import type { Action, BoardState } from './boardTypes'
 
 afterEach(cleanup)
@@ -25,12 +26,15 @@ test('uses the saved theme for stock, hidden cards, and visible face artwork', (
   window.localStorage.setItem(key, 'signal-city')
   try {
     renderBoard()
+    expect(screen.getByRole('button', { name: 'Draw from stock' }).style.backgroundImage).toBe('')
+    cleanup()
+    render(<SupporterPackAccess value><Board game={initialBoard} disabled={false} onAction={vi.fn()} /></SupporterPackAccess>)
     const stock = screen.getByRole('button', { name: 'Draw from stock' })
     const [hidden] = screen.getAllByRole('img', { name: 'Face-down card' })
     const face = screen.getByRole('button', { name: 'K of clubs, column 1' })
-    expect(stock.style.backgroundImage).toContain('signal-city-back.png')
+    expect(stock.style.backgroundImage).toContain('/api/account/deck-themes/signal-city/back')
     expect(hidden.style.backgroundImage).toEqual(stock.style.backgroundImage)
-    expect(face.style.getPropertyValue('--deck-artwork')).toContain('signal-city-back.png')
+    expect(face.style.getPropertyValue('--deck-artwork')).toContain('/api/account/deck-themes/signal-city/back')
     expect(face.textContent).toBe('K♣')
   } finally {
     window.localStorage.removeItem(key)

@@ -11,6 +11,7 @@ import { SignIn } from './sign-in/SignIn'
 import { PasswordRecovery } from './password-recovery/PasswordRecovery'
 
 import { AccountInformation } from './support/AccountInformation'
+import { SupporterPackAccess } from '../gameplay/deck-themes/useDeckTheme'
 
 export function AccountGate({ children }: { children: (accountId: string, account: Account) => ReactNode }) {
   const { pathname, search } = useLocation()
@@ -42,5 +43,7 @@ export function AccountGate({ children }: { children: (accountId: string, accoun
     )
   }
 
-  return <ApplicationLayout account={account}>{renderScreen()}</ApplicationLayout>
+  return <ApplicationLayout account={account}>
+    <SupporterPackAccess value={account?.supporterPack === true}>{renderScreen()}</SupporterPackAccess>
+  </ApplicationLayout>
 }

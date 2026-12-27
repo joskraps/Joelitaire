@@ -77,6 +77,11 @@ spec:
           volumeMounts:
             - name: keys
               mountPath: /home/app/.aspnet/DataProtection-Keys
+            {{- if .Values.api.deckArtworkClaim }}
+            - name: deck-artwork
+              mountPath: /app/deck-artwork
+              readOnly: true
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -87,3 +92,8 @@ spec:
         - name: keys
           persistentVolumeClaim:
             claimName: {{ required "api.dataProtectionClaim is required" .Values.api.dataProtectionClaim | quote }}
+        {{- with .Values.api.deckArtworkClaim }}
+        - name: deck-artwork
+          persistentVolumeClaim:
+            claimName: {{ . | quote }}
+        {{- end }}

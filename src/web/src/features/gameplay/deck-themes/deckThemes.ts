@@ -22,6 +22,5 @@ export function resolveDeckTheme(id: string | null): DeckTheme {
 }
 
 export function deckImage(deck: IllustratedDeck, asset: 'back' | 'preview') {
-  const extension = asset === 'back' ? 'png' : 'jpg'
-  return `/deck-themes/${deck.id}-${asset}.${extension}`
+  return asset === 'back' ? `/api/account/deck-themes/${deck.id}/back` : `/deck-themes/${deck.id}-preview.jpg`
 }

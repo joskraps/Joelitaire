@@ -1,10 +1,15 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import { resolveDeckTheme } from './deckThemes'
 import type { DeckTheme } from './deckThemes'
 
 const storageKey = 'joelitaire.deck-theme'
 const changed = 'joelitaire:deck-theme'
 let sessionTheme: DeckTheme | undefined
+export const SupporterPackAccess = createContext(false)
+
+export function useSupporterPackAccess() {
+  return useContext(SupporterPackAccess)
+}
 
 function currentTheme() {
   try {
@@ -24,7 +29,8 @@ function subscribe(onChange: () => void) {
 }
 
 export function useDeckTheme() {
-  return useSyncExternalStore(subscribe, currentTheme)
+  const theme = useSyncExternalStore(subscribe, currentTheme)
+  return useSupporterPackAccess() ? theme : resolveDeckTheme(null)
 }
 
 export function selectDeckTheme(id: string) {

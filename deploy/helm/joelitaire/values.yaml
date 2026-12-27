@@ -13,6 +13,7 @@ ingress:
 api:
   runtimeSecret: ""
   dataProtectionClaim: ""
+  deckArtworkClaim: ""
   env:
     GameModes__Solo: "true"
     GameModes__PrivateCoop: "false"

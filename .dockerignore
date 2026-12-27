@@ -32,6 +32,7 @@
 **/secrets.json
 **/secrets.yaml
 **/secrets.yml
+src/Host/Joelitaire.Api/deck-artwork
 
 # Certificates and private keys
 **/*.pfx
