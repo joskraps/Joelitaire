@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -36,28 +37,36 @@ export function SignIn() {
 
   const registering = mode === 'register'
   return (
-    <section className="welcome">
-      <h1>{registering ? 'Create an account' : 'Sign in'}</h1>
-      <form className="account-form" onSubmit={(event) => void submit(event)}>
-        <label>Username<Input name="username" autoComplete="username" minLength={3} maxLength={64} required /></label>
-        <label>Password<Input key={mode} name="password" type="password" minLength={12} maxLength={128}
-          autoComplete={registering ? 'new-password' : 'current-password'} required /></label>
-        {registering && <label>Email address<Input name="email" type="email" autoComplete="email" maxLength={256} /></label>}
-        {registering && <p className="text-muted-foreground">Your Joelitaire email cannot be changed once saved.</p>}
-        {registering && <p>Use 12 or more characters for your password.</p>}
-        <div className="actions">
-          <Button variant="primary" disabled={signingIn} type="submit">{registering ? 'Register' : 'Sign in'}</Button>
-          <Button disabled={signingIn} type="button" onClick={() => {
-            setMessage('')
-            setMode(registering ? 'login' : 'register')
-          }}>{registering ? 'Back to sign in' : 'Create account'}</Button>
+    <Card asChild className="sign-in-panel">
+      <section aria-labelledby="sign-in-heading">
+        <h1 id="sign-in-heading">{registering ? 'Create an account' : 'Sign in'}</h1>
+        <form className="account-form sign-in-form" onSubmit={(event) => void submit(event)}>
+          <label>Username<Input name="username" autoComplete="username" minLength={3} maxLength={64} required /></label>
+          <div className="sign-in-field">
+            <div className="sign-in-password-heading">
+              <label htmlFor="sign-in-password">Password</label>
+              {!registering && <a href="#forgot-password">Forgot password?</a>}
+            </div>
+            <Input id="sign-in-password" key={mode} name="password" type="password" minLength={12} maxLength={128}
+              autoComplete={registering ? 'new-password' : 'current-password'}
+              aria-describedby={registering ? 'sign-in-password-help' : undefined} required />
+            {registering && <p id="sign-in-password-help" className="sign-in-help">Use 12 or more characters.</p>}
+          </div>
+          {registering && <label>Email address<Input name="email" type="email" autoComplete="email" maxLength={256} /></label>}
+          {registering && <p className="sign-in-help">Your Joelitaire email cannot be changed once saved.</p>}
+          {message && <p role="alert">{message}</p>}
+          <Button variant="primary" className="w-full" disabled={signingIn} type="submit">{registering ? 'Register' : 'Sign in'}</Button>
+        </form>
+        <div className="sign-in-providers" role="group" aria-label="Other sign-in options">
+          <ExternalSignInButton provider="google" />
+          <ExternalSignInButton provider="amazon" />
+          <ExternalSignInButton provider="apple" />
         </div>
-      </form>
-      {!registering && <Button asChild><a href="#forgot-password">Forgot password?</a></Button>}
-      <ExternalSignInButton provider="google" />
-      <ExternalSignInButton provider="amazon" />
-      <ExternalSignInButton provider="apple" />
-      {message && <p role="alert">{message}</p>}
-    </section>
+        <Button variant="ghost" className="w-full" disabled={signingIn} type="button" onClick={() => {
+          setMessage('')
+          setMode(registering ? 'login' : 'register')
+        }}>{registering ? 'Back to sign in' : 'Create account'}</Button>
+      </section>
+    </Card>
   )
 }

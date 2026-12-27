@@ -188,6 +188,41 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .table-header p, .help { color: var(--muted-foreground); }
 .help, .notice { margin-block: 1.15rem; }
 .welcome { display: grid; justify-items: start; gap: 1rem; padding-block: 3rem; }
+.page-shell:has(> .sign-in-panel) {
+  display: grid;
+  justify-items: center;
+  padding-block: clamp(1.5rem, 6vh, 4.5rem);
+}
+.sign-in-panel {
+  width: min(100%, 27rem);
+  gap: 1.25rem;
+  padding: clamp(1.15rem, 5vw, 2rem);
+}
+.sign-in-panel h1 { font-size: clamp(1.8rem, 6vw, 2.25rem); }
+.sign-in-panel .sign-in-form { width: 100%; }
+.sign-in-field { display: grid; gap: .5rem; }
+.sign-in-password-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.sign-in-password-heading a {
+  color: var(--muted-foreground);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.sign-in-password-heading a:hover { color: var(--foreground); }
+.sign-in-help { color: var(--muted-foreground); font-size: .875rem; }
+.sign-in-providers {
+  display: grid;
+  gap: .5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.sign-in-providers:empty { display: none; }
+.sign-in-providers > a { width: 100%; }
 .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .feedback { min-height: 1.5rem; margin-top: 1rem; }
 .feedback[data-tone="warning"] { color: var(--ring); }

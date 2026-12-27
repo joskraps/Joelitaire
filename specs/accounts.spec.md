@@ -2,6 +2,8 @@
 
 Players register with a username and password, then sign in from the account screen and sign out from the Home account menu. Registration signs the player in and opens [Home](player-home.spec.md). An invalid sign-in shows a generic error. The browser checks for an existing session on reload and shows a retry option if the session check fails. A known signed-out session refresh preserves the sign-in form and entered credentials.
 
+The signed-out start screen uses a centered account panel on desktop and fits within the phone viewport. The primary action spans the form width. Sign-in places password recovery beside the password label. Enabled external providers appear together below the form, followed by the action to switch between sign-in and registration.
+
 Store accounts in SQL Server using ASP.NET Identity, with hashed passwords and lockout after repeated failures. A signed JWT in an HttpOnly same-site cookie identifies the browser session. Mutating browser API requests include a custom header to prevent cross-origin form submissions. Sign-out clears the cookie. The token expires after one hour. Local development sessions also expire on API restart unless a signing key is configured.
 
 Solo game creation, reads, and actions require an authenticated player. Games belong to their creator. Another player receives a not-found response for an existing game they do not own. The tab associates its saved deal with the signed-in account. SQL Server stores games and results. See the [saved solo games spec](solo-persistence.spec.md).

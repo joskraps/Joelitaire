@@ -291,9 +291,19 @@ test('requires matching new passwords and clears the form after saving', async (
 test('offers Google only when enabled and keeps password sign-in available', async () => {
   server.use(http.get('*/api/account/providers', () => HttpResponse.json({ google: true })))
   view()
-  const google = await screen.findByRole('link', { name: 'Continue with Google' })
+  const panel = within(await screen.findByRole('region', { name: 'Sign in' }))
+  const providers = within(panel.getByRole('group', { name: 'Other sign-in options' }))
+  const google = await providers.findByRole('link', { name: 'Continue with Google' })
   expect(google.getAttribute('href')).toBe('/api/account/google/start')
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(panel.getByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(panel.getByRole('link', { name: 'Forgot password?' })).toBeTruthy()
+
+  await userEvent.setup().click(panel.getByRole('button', { name: 'Create account' }))
+  const registration = within(screen.getByRole('region', { name: 'Create an account' }))
+  expect(registration.getByRole('button', { name: 'Register' })).toBeTruthy()
+  expect(registration.getByLabelText('Password').getAttribute('aria-describedby')).toBe('sign-in-password-help')
+  expect(registration.queryByRole('link', { name: 'Forgot password?' })).toBeNull()
+  expect(registration.getByRole('link', { name: 'Continue with Google' })).toBeTruthy()
 })
 
 test('asks a first-time Google player for a username and opens their new session', async () => {
