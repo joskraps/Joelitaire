@@ -14,6 +14,15 @@ Concept previews are public static web assets. Full-size card backs are provisio
 
 The launch supports an administrative grant only. A future checkout can grant the same entitlement after a verified, idempotent payment confirmation. Artwork already distributed publicly can remain in players' possession.
 
+## Card artwork creation
+
+Create a 52-card checklist for each deck. Give it one row per rank from ace through king and one column per suit. Record the artwork file or rendering recipe for each of the 52 cells, plus a separate entry for the card back. A concept sheet is a style reference. A deck is ready when every checklist entry maps to a playable card or the back.
+
+- Give each of the twelve court cards its own illustration. Check the jack, queen, and king of all four suits individually, including when the art comes from a generated contact sheet. Check that each crop contains only its intended portrait.
+- Give each ace artwork or a rendering recipe for its own suit. For ranks two through ten, a shared layout recipe is acceptable when it renders exactly that rank's number of pips in the correct suit.
+- Render both corner indices from the game's actual rank and suit. Keep artwork clear of the indices, preserve the red and black suit distinction, and keep the top index readable at the smallest supported width in an overlapping stack. Use back art on face-down cards and the stock.
+- Review a contact sheet rendered by the game in rank and suit order. Check all 52 mappings for missing, duplicate, or misassigned court illustrations and incorrect pip counts. Compare playable examples with the public preview. Check stock, tableau, waste, foundations, and drag previews at desktop and phone widths. Verify the private bundle contains every required art file and that a signed-out or unentitled player cannot retrieve it.
+
 ## Verification
 
 Verify that the pre-existing account receives access once, that a free account can preview but cannot apply a paid deck, and that the artwork endpoint rejects direct anonymous and unentitled requests. Sign in with an entitled account, apply a deck, reload a saved game, and verify its card back. Sign out and sign in without the grant to verify the fallback to Classic. The [account pages browser scenarios](../src/Tests/Joelitaire.E2E/features/account-pages.feature) cover opening previews and deck settings.
