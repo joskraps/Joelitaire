@@ -273,8 +273,6 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .face-field {
   position: absolute;
   inset: 19% 12%;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: .22rem;
 }
 .face-pip {
   position: absolute;
