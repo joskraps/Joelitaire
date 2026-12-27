@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { deckImage } from './deck-themes/deckThemes'
+import type { IllustratedDeck } from './deck-themes/deckThemes'
+import { IllustratedCardFace } from './deck-themes/IllustratedCardFace'
 import { useDeckTheme } from './deck-themes/useDeckTheme'
 import { useCardDrag } from './useCardDrag'
 import type { Action, Card, BoardState, Pile, Suit } from './boardTypes'
@@ -40,11 +41,12 @@ function isLegalDrop(game: BoardState, from: Pile, to: Pile, count: number) {
     : !!top && top.rank === first.rank + 1 && isRed(top) !== isRed(first)
 }
 
-function CardFace({ card }: { card: Card }) {
+function CardFace({ card, deck }: { card: Card; deck?: IllustratedDeck }) {
+  const index = <><span className="rank">{ranks[card.rank]}</span><span className="suit">{symbols[card.suit]}</span></>
+  if (deck) return <IllustratedCardFace card={card} deck={deck} red={isRed(card)} symbol={symbols[card.suit]} index={index} />
   return (
     <span className={`face ${isRed(card) ? 'red' : ''}`} aria-hidden="true">
-      <span className="rank">{ranks[card.rank]}</span>
-      <span className="suit">{symbols[card.suit]}</span>
+      {index}
     </span>
   )
 }
@@ -57,12 +59,9 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
   game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void; allowRecycle?: boolean; manualFlip?: boolean
 }) {
   const deck = useDeckTheme()
-  const artwork = 'paper' in deck ? `url("${deckImage(deck, 'back')}")` : undefined
-  const faceStyle = 'paper' in deck ? {
-    backgroundColor: deck.paper,
-    '--deck-artwork': artwork,
-  } as CSSProperties : undefined
-  const backStyle = artwork ? { backgroundImage: artwork } : undefined
+  const illustratedDeck = 'paper' in deck ? deck : undefined
+  const faceStyle = illustratedDeck ? { backgroundColor: illustratedDeck.paper } : undefined
+  const backStyle = illustratedDeck ? { backgroundImage: `url("${deckImage(illustratedDeck, 'back')}")` } : undefined
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
   const select = (value: Selection | null) => setSelection({ value, version })
@@ -135,7 +134,7 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
           select(null)
           onAction({ action: 'move', from: pile, to: { pile: 'foundation', index: foundationIndex }, count: 1 })
         } : undefined}>
-        {card ? <CardFace card={card} /> : <span aria-hidden="true">{empty}</span>}
+        {card ? <CardFace card={card} deck={illustratedDeck} /> : <span aria-hidden="true">{empty}</span>}
       </button>
     )
   }
@@ -162,7 +161,7 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
               <div className="waste-stack" role="group" aria-label="Waste cards" aria-describedby={wasteCountId}>
                 {game.drawCount === 3 && game.wasteCards.slice(0, -1).map((card) => (
                   <div className="card" style={faceStyle} role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
-                    <CardFace card={card} />
+                    <CardFace card={card} deck={illustratedDeck} />
                   </div>
                 ))}
                 {cardButton({ pile: 'waste' }, game.wasteTop, 1, game.wasteTop ? `${cardName(game.wasteTop)}, waste` : 'Empty waste')}

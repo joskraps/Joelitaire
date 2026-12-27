@@ -13,21 +13,29 @@ namespace Joelitaire.Integration.Tests;
 public sealed class DeckArtworkTests(ApiFixture fixture)
 {
     private static readonly string[] DeckIds = ["gilded-hour", "moss-and-moon", "signal-city", "dust-meridian",
-        "midnight-seance", "pelagic-atlas", "orbit-59", "petal-parade", "dojo-dawn", "concrete-rules"];
+        "midnight-seance", "pelagic-atlas", "orbit-59", "petal-parade", "dojo-dawn", "concrete-rules",
+        "circuit-sovereigns", "amber-caravan", "briar-court", "copper-foundry", "frostbound",
+        "ink-and-lantern", "kinetic-garden", "mesa-afterglow", "porcelain-tide", "velvet-carnival",
+        "arcade-afterlife", "cloud-monastery", "coral-kingdom", "harvest-moon", "lunar-embassy",
+        "marble-forum", "obsidian-bloom", "paper-aviary", "sandstone-atlas", "woven-reverie"];
 
     [SqlServerFact]
     public async Task Artwork_requires_the_signed_in_accounts_current_supporter_grant()
     {
         var directory = Directory.CreateTempSubdirectory("joelitaire-deck-test-");
         var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1sAAAAASUVORK5CYII=");
+        var webp = Convert.FromBase64String("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA");
         try
         {
             foreach (var deckId in DeckIds)
+            {
                 await File.WriteAllBytesAsync(Path.Combine(directory.FullName, $"{deckId}-back.png"), png);
+                await File.WriteAllBytesAsync(Path.Combine(directory.FullName, $"{deckId}-faces.webp"), webp);
+            }
 
             using var host = fixture.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?> { ["DeckArtwork:Directory"] = directory.FullName })));
-            await VerifyAccessAsync(host, directory.FullName, png);
+            await VerifyAccessAsync(host, directory.FullName, png, webp);
         }
         finally
         {
@@ -37,14 +45,17 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         }
     }
 
-    private static async Task VerifyAccessAsync(WebApplicationFactory<Joelitaire.Api.ApiAssembly> host, string directory, byte[] png)
+    private static async Task VerifyAccessAsync(WebApplicationFactory<Joelitaire.Api.ApiAssembly> host, string directory,
+        byte[] png, byte[] webp)
     {
         const string route = "/api/account/deck-themes";
         const string back = route + "/pelagic-atlas/back";
+        const string face = route + "/pelagic-atlas/faces";
         using var supporter = PlayerClient(host);
         using var freePlayer = PlayerClient(host);
 
         await supporter.GetAsync(back).StatusAsync(HttpStatusCode.Unauthorized);
+        await supporter.GetAsync(face).StatusAsync(HttpStatusCode.Unauthorized);
         var username = "supporter_" + Guid.NewGuid().ToString("N")[..12];
         await supporter.RegisterAsync(username);
         await freePlayer.RegisterAsync("free_" + Guid.NewGuid().ToString("N")[..12]);
@@ -63,6 +74,7 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         session = await (await supporter.GetAsync("/api/account/session")).JsonAsync();
         Assert.True(session.GetProperty("supporterPack").GetBoolean());
         await freePlayer.GetAsync(back + "?accountId=" + account.Id).StatusAsync(HttpStatusCode.Forbidden);
+        await freePlayer.GetAsync(face).StatusAsync(HttpStatusCode.Forbidden);
         await freePlayer.GetAsync("/deck-themes/pelagic-atlas-back.png").StatusAsync(HttpStatusCode.NotFound);
 
         foreach (var deckId in DeckIds)
@@ -72,9 +84,17 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
             Assert.Equal("image/png", artwork.Content.Headers.ContentType?.MediaType);
             Assert.True(artwork.Headers.CacheControl is { Private: true, NoStore: true });
             Assert.Equal(png, await artwork.Content.ReadAsByteArrayAsync());
+            using var sheet = await supporter.GetAsync($"{route}/{deckId}/faces");
+            Assert.Equal(HttpStatusCode.OK, sheet.StatusCode);
+            Assert.Equal("image/webp", sheet.Content.Headers.ContentType?.MediaType);
+            Assert.True(sheet.Headers.CacheControl is { Private: true, NoStore: true });
+            Assert.Equal(webp, await sheet.Content.ReadAsByteArrayAsync());
         }
         File.Delete(Path.Combine(directory, "signal-city-back.png"));
         await supporter.GetAsync(route + "/signal-city/back").StatusAsync(HttpStatusCode.NotFound);
+        File.Delete(Path.Combine(directory, "pelagic-atlas-faces.webp"));
+        await supporter.GetAsync(face).StatusAsync(HttpStatusCode.NotFound);
+        await supporter.GetAsync(route + "/pelagic-atlas/queen-unknown").StatusAsync(HttpStatusCode.NotFound);
 
         Assert.True((await manager.RemoveClaimAsync(account, grant)).Succeeded);
         await supporter.GetAsync(back).StatusAsync(HttpStatusCode.Forbidden);
