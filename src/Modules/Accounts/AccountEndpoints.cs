@@ -15,6 +15,7 @@ public static class AccountEndpoints
         routes.MapAccountEmail();
         routes.MapPasswordRecovery();
         routes.MapDeleteAccount();
+        routes.MapDeckArtwork();
         routes.MapPost("/register", RegisterEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
         routes.MapPost("/login", LoginEndpoint.HandleAsync).RequireRateLimiting(AccountRateLimit.PolicyName);
         routes.MapPost("/logout", LogoutEndpoint.Handle);

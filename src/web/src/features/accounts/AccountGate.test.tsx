@@ -211,6 +211,52 @@ test('opens display name settings from Home and updates the menu after saving', 
   await screen.findByText('Joel')
 })
 
+test('selects an illustrated deck in Profile and keeps the preference when reopening settings', async () => {
+  const key = 'joelitaire.deck-theme'
+  window.localStorage.setItem(key, 'unavailable')
+  try {
+    signedInHome(() => HttpResponse.json({ ...account, supporterPack: true }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+    const picker = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Deck theme' })
+    expect(picker.value).toBe('classic')
+    expect(within(picker).getAllByRole('option')).toHaveLength(11)
+    await user.selectOptions(picker, 'pelagic-atlas')
+    expect(screen.getByRole('img', { name: /Pelagic Atlas deck concept/ }).getAttribute('src'))
+      .toContain('pelagic-atlas-preview.jpg')
+    await user.click(screen.getByRole('link', { name: 'Joelitaire home' }))
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+    const reopened = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Deck theme' })
+    expect(reopened.value).toBe('pelagic-atlas')
+    await user.selectOptions(reopened, 'classic')
+    expect(screen.queryByRole('img', { name: /deck concept/ })).toBeNull()
+  } finally {
+    window.localStorage.removeItem(key)
+  }
+})
+
+test('previews supporter decks without applying them to a free account', async () => {
+  const key = 'joelitaire.deck-theme'
+  window.localStorage.setItem(key, 'signal-city')
+  try {
+    signedInHome()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Profile' }))
+    const picker = await screen.findByRole<HTMLSelectElement>('combobox', { name: 'Deck theme' })
+    expect(picker.value).toBe('classic')
+    await user.selectOptions(picker, 'pelagic-atlas')
+    expect(screen.getByText('This deck requires the supporter pack. Classic is active.')).toBeTruthy()
+    expect(screen.getByRole('img', { name: /Pelagic Atlas deck concept/ }).getAttribute('src'))
+      .toBe('/deck-themes/pelagic-atlas-preview.jpg')
+    expect(window.localStorage.getItem(key)).toBe('signal-city')
+  } finally {
+    window.localStorage.removeItem(key)
+  }
+})
+
 test('requires matching new passwords and clears the form after saving', async () => {
   let requests = 0
   server.use(http.post('*/api/account/password', async ({ request }) => {

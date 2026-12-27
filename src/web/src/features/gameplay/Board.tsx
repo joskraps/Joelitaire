@@ -1,4 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { deckImage } from './deck-themes/deckThemes'
+import { useDeckTheme } from './deck-themes/useDeckTheme'
 import { useCardDrag } from './useCardDrag'
 import type { Action, Card, BoardState, Pile, Suit } from './boardTypes'
 
@@ -53,6 +56,13 @@ function cardName(card: Card) {
 export function Board({ game, version, disabled, onAction, allowRecycle = true, manualFlip = false }: {
   game: BoardState; version?: number; disabled: boolean; onAction: (action: Action) => void; allowRecycle?: boolean; manualFlip?: boolean
 }) {
+  const deck = useDeckTheme()
+  const artwork = 'paper' in deck ? `url("${deckImage(deck, 'back')}")` : undefined
+  const faceStyle = 'paper' in deck ? {
+    backgroundColor: deck.paper,
+    '--deck-artwork': artwork,
+  } as CSSProperties : undefined
+  const backStyle = artwork ? { backgroundImage: artwork } : undefined
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
   const select = (value: Selection | null) => setSelection({ value, version })
@@ -106,6 +116,7 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
       selectedCard.rank === card.rank - 1 && isRed(selectedCard) !== isRed(card))
     return (
       <button className={`card ${card ? '' : 'slot'}`}
+        style={card ? faceStyle : undefined}
         disabled={disabled || (!card && !canTarget)}
         aria-label={label}
         aria-pressed={picked}
@@ -138,6 +149,7 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
             <div className="pile stock-pile">
               <span id={stockCountId} hidden>{game.stockCount} in stock</span>
               <button ref={stock} className={`card ${game.stockCount ? 'back' : 'slot'}`}
+                style={game.stockCount ? backStyle : undefined}
                 aria-label={game.stockCount ? 'Draw from stock' : allowRecycle ? 'Recycle waste' : 'Stock empty'}
                 aria-describedby={stockCountId}
                 disabled={disabled || (!game.stockCount && (!game.wasteCount || !allowRecycle))}
@@ -149,7 +161,7 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
               <span id={wasteCountId} hidden>{game.wasteCount} in waste</span>
               <div className="waste-stack" role="group" aria-label="Waste cards" aria-describedby={wasteCountId}>
                 {game.drawCount === 3 && game.wasteCards.slice(0, -1).map((card) => (
-                  <div className="card" role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
+                  <div className="card" style={faceStyle} role="img" aria-label={`${cardName(card)}, covered waste`} key={cardName(card)}>
                     <CardFace card={card} />
                   </div>
                 ))}
@@ -180,9 +192,9 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
                     {card
                       ? cardButton({ pile: 'tableau', index: column }, card, cards.length - index, `${cardName(card)}, column ${column + 1}`)
                       : manualFlip && top
-                        ? <button className="card back" disabled={disabled} aria-label={`Flip card in column ${column + 1}`}
-                          onClick={event => submit({ action: 'flip', from: { pile: 'tableau', index: column } }, event.detail === 0)}>Flip</button>
-                        : <div className="card back" aria-label="Face-down card" role="img" />}
+                        ? <button className="card back" style={backStyle} disabled={disabled} aria-label={`Flip card in column ${column + 1}`}
+                          onClick={event => submit({ action: 'flip', from: { pile: 'tableau', index: column } }, event.detail === 0)}><span>Flip</span></button>
+                        : <div className="card back" style={backStyle} aria-label="Face-down card" role="img" />}
                   </div>
                 )
               })}

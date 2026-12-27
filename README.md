@@ -6,6 +6,10 @@ Gameplay clocks start on the first legal card move or stock action. In [two-play
 
 The signed-in Home dashboard includes personal scores and ranks for the current UTC period and all time in Daily and Weekly Solo. [Home spec](specs/player-home.spec.md)
 
+Open **Profile → Appearance** to choose Classic or preview the ten illustrated decks. The [supporter pack](specs/deck-themes.spec.md) unlocks the illustrated decks for the account. The browser remembers the deck selection. During deployment, the Accounts migration grants the pack to the existing `joskraps2` account. It skips the grant if that account does not exist yet.
+
+Provision the ten `<deck-id>-back.png` files from the private artwork bundle before enabling a supporter deployment. Locally, put them in `src/Host/Joelitaire.Api/deck-artwork/`. For Docker, bind-mount the directory read-only at `/app/deck-artwork`. In Helm, set `api.deckArtworkClaim` to an existing PVC populated with the files. The API mounts it read-only at the same path. The API uses `deck-artwork` under its content root by default. Set `DeckArtwork__Directory` to override the path for a custom deployment. Keep the artwork outside the web root and public repositories.
+
 ## Technology stack
 
 | Area | Technologies |

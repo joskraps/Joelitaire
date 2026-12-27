@@ -1,14 +1,37 @@
 import { expect } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
-import { goHome, test } from './fixtures.js'
+import { drawButton, goHome, test } from './fixtures.js'
 
-const { When, Then } = createBdd(test)
+const { Given, When, Then } = createBdd(test)
+
+Given('an anonymous visitor can load a deck preview', async ({ page }) => {
+  const preview = await page.request.get('/deck-themes/pelagic-atlas-preview.jpg')
+  expect(preview.ok()).toBe(true)
+  expect(preview.headers()['content-type']).toContain('image/jpeg')
+  const artwork = await page.request.get('/api/account/deck-themes/pelagic-atlas/back')
+  expect(artwork.status()).toBe(401)
+})
 
 When('the player opens Profile from Home', async ({ page }) => {
   await goHome(page)
   await page.getByRole('button', { name: 'Account menu' }).click()
   await page.getByRole('menuitem', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+})
+
+When('the player previews the Pelagic Atlas supporter deck', async ({ page }) => {
+  await page.getByRole('combobox', { name: 'Deck theme' }).selectOption({ label: 'Pelagic Atlas (Supporter pack)' })
+  await expect.poll(() => page.getByRole('img', { name: /Pelagic Atlas deck concept/ })
+    .evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(page.getByText('This deck requires the supporter pack. Classic is active.')).toBeVisible()
+})
+
+When('the player returns Home', async ({ page }) => {
+  await goHome(page)
+})
+
+Then('the stock displays the Classic card back', async ({ page }) => {
+  await expect(drawButton(page)).toHaveCSS('background-image', /repeating-linear-gradient/)
 })
 
 Then('account pages have readable cards and navigation at desktop and narrow widths', async ({ page }) => {
