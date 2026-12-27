@@ -6,6 +6,8 @@ Gameplay clocks start on the first legal card move or stock action. In [two-play
 
 The signed-in Home dashboard includes personal scores and ranks for the current UTC period and all time in Daily and Weekly Solo. [Home spec](specs/player-home.spec.md)
 
+Open **Profile → Appearance** to choose a [deck theme](specs/deck-themes.spec.md). Your choice applies to Klondike boards in the current browser.
+
 ## Technology stack
 
 | Area | Technologies |

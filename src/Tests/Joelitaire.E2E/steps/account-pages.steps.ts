@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
-import { goHome, test } from './fixtures.js'
+import { drawButton, goHome, test } from './fixtures.js'
 
 const { When, Then } = createBdd(test)
 
@@ -9,6 +9,20 @@ When('the player opens Profile from Home', async ({ page }) => {
   await page.getByRole('button', { name: 'Account menu' }).click()
   await page.getByRole('menuitem', { name: 'Profile' }).click()
   await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+})
+
+When('the player chooses the Pelagic Atlas deck theme', async ({ page }) => {
+  await page.getByRole('combobox', { name: 'Deck theme' }).selectOption({ label: 'Pelagic Atlas' })
+  await expect.poll(() => page.getByRole('img', { name: /Pelagic Atlas deck concept/ })
+    .evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+})
+
+When('the player returns Home', async ({ page }) => {
+  await goHome(page)
+})
+
+Then('the stock displays the Pelagic Atlas card back', async ({ page }) => {
+  await expect(drawButton(page)).toHaveCSS('background-image', /pelagic-atlas-back\.png/)
 })
 
 Then('account pages have readable cards and navigation at desktop and narrow widths', async ({ page }) => {
