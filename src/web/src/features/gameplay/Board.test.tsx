@@ -3,10 +3,31 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Board } from './Board'
 import { initialBoard } from './board.fixture'
+import { deckThemes } from './deck-themes/deckThemes'
 import { SupporterPackAccess } from './deck-themes/useDeckTheme'
 import type { Action, BoardState, Suit } from './boardTypes'
 
 afterEach(cleanup)
+
+function relativeLuminance(color: string) {
+  expect(color).toMatch(/^#[a-f\d]{6}$/i)
+  const channels = [1, 3, 5].map(offset => Number.parseInt(color.slice(offset, offset + 2), 16) / 255)
+  const [red, green, blue] = channels.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+  return .2126 * red + .7152 * green + .0722 * blue
+}
+
+test('every illustrated deck provides readable rank and suit colors on its face background', () => {
+  const illustrated = deckThemes.filter(deck => 'paper' in deck)
+  expect(illustrated.length).toBeGreaterThan(0)
+  for (const deck of illustrated) {
+    const background = relativeLuminance(deck.paper)
+    for (const suitColor of [deck.ink, deck.red]) {
+      const ink = relativeLuminance(suitColor)
+      const ratio = (Math.max(background, ink) + .05) / (Math.min(background, ink) + .05)
+      expect(ratio, `${deck.name} suit contrast for ${suitColor}`).toBeGreaterThanOrEqual(4.5)
+    }
+  }
+})
 
 function renderBoard(game: BoardState = initialBoard, disabled = false) {
   const onAction = vi.fn<(action: Action) => void>()
