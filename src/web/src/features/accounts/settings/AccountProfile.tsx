@@ -15,6 +15,7 @@ import { AccountEmailForm } from './AccountEmailForm'
 import { ExternalSignInButton } from '../external/ExternalSignIn'
 import { useGetLoginProvidersQuery } from '../external/externalApi'
 import { changePassword } from './changePassword'
+import { DeckAppearance } from './DeckAppearance'
 import { DeleteAccount } from '../delete-account/DeleteAccount'
 
 function DisplayNameForm({ account }: { account: Account }) {
@@ -148,6 +149,7 @@ export function AccountProfile({ account, restricted = false }: { account: Accou
           </Card>
         </div>
       </section>
+      {!restricted && <DeckAppearance />}
       <section className="account-section" aria-labelledby="account-security-heading">
         <h2 id="account-security-heading">Sign-in and security</h2>
         <div className="account-two-columns">

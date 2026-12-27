@@ -20,6 +20,23 @@ test('exposes pile counts as descriptions without visible stock and waste labels
   expect(screen.queryByText(/^Stock ·|^Waste ·/)).toBeNull()
 })
 
+test('uses the saved theme for stock, hidden cards, and visible face artwork', () => {
+  const key = 'joelitaire.deck-theme'
+  window.localStorage.setItem(key, 'signal-city')
+  try {
+    renderBoard()
+    const stock = screen.getByRole('button', { name: 'Draw from stock' })
+    const [hidden] = screen.getAllByRole('img', { name: 'Face-down card' })
+    const face = screen.getByRole('button', { name: 'K of clubs, column 1' })
+    expect(stock.style.backgroundImage).toContain('signal-city-back.png')
+    expect(hidden.style.backgroundImage).toEqual(stock.style.backgroundImage)
+    expect(face.style.getPropertyValue('--deck-artwork')).toContain('signal-city-back.png')
+    expect(face.textContent).toBe('K♣')
+  } finally {
+    window.localStorage.removeItem(key)
+  }
+})
+
 test('moves the entire overlapped stack preview with the pointer and drops it once', () => {
   const onAction = renderBoard()
   const stack = screen.getByRole('button', { name: 'K of clubs, column 1' })
