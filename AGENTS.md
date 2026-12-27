@@ -13,7 +13,7 @@ Joelitaire uses spec-driven development (SDD). Keep expected behavior in `specs/
 - [Later multiplayer modes](specs/multiplayer-modes.spec.md) records the shared-board competition and same-deal race, including decisions still open.
 - [Foundation expansion](specs/foundations.spec.md) defines infrastructure and game mode flag behavior.
 - [SQL Server migrations](specs/database-migrations.spec.md) describes the centralized migration assembly and the DbMigrator workflow.
-- [Technical guidelines](specs/technical.spec.md) captures the stack and server authority. [rules.txt](rules.txt) preserves the original project guidelines.
+- [Technical guidelines](specs/technical.spec.md) capture the stack and server authority.
 
 ## Task guidance
 
