@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { Board } from './Board'
 import { initialBoard } from './board.fixture'
 import { SupporterPackAccess } from './deck-themes/useDeckTheme'
-import type { Action, BoardState } from './boardTypes'
+import type { Action, BoardState, Suit } from './boardTypes'
 
 afterEach(cleanup)
 
@@ -34,8 +34,17 @@ test('uses the saved theme for stock, hidden cards, and visible face artwork', (
     const face = screen.getByRole('button', { name: 'K of clubs, column 1' })
     expect(stock.style.backgroundImage).toContain('/api/account/deck-themes/signal-city/back')
     expect(hidden.style.backgroundImage).toEqual(stock.style.backgroundImage)
-    expect(face.style.getPropertyValue('--deck-artwork')).toContain('/api/account/deck-themes/signal-city/back')
-    expect(face.textContent).toBe('K♣')
+    expect(face.querySelector('img')?.getAttribute('src')).toBe('/api/account/deck-themes/signal-city/king-clubs')
+    expect(face.querySelector('.face-index')?.textContent).toBe('K♣')
+    expect(face.querySelector('.face-index-bottom')?.textContent).toBe('K♣')
+    expect(screen.getByRole('button', { name: 'Q of hearts, column 1' }).querySelector('img')?.getAttribute('src'))
+      .toBe('/api/account/deck-themes/signal-city/queen-hearts')
+    const deuce = screen.getByRole('button', { name: '2 of hearts, column 3' })
+    expect(Array.from(deuce.querySelectorAll('.face-pip'), pip => pip.textContent)).toEqual(['♥', '♥'])
+    expect(deuce.querySelector('img')).toBeNull()
+    const image = face.querySelector('img')!
+    fireEvent.error(image)
+    expect(image.hidden).toBe(true)
   } finally {
     window.localStorage.removeItem(key)
   }
@@ -77,6 +86,40 @@ test('moves the entire overlapped stack preview with the pointer and drops it on
     })
   } finally {
     document.elementFromPoint = originalHitTest
+  }
+})
+
+test('uses every court rank and suit independently and draws the correct pip counts', () => {
+  const suits: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades']
+  const game = {
+    ...initialBoard,
+    tableau: [
+      ...suits.map(suit => Array.from({ length: 13 }, (_, index) => ({ rank: index + 1, suit }))),
+      [], [], [],
+    ],
+  }
+  const key = 'joelitaire.deck-theme'
+  window.localStorage.setItem(key, 'dust-meridian')
+  try {
+    render(<SupporterPackAccess value><Board game={game} disabled={false} onAction={vi.fn()} /></SupporterPackAccess>)
+    suits.forEach((suit, column) => {
+      const address = `column ${column + 1}`
+      for (let rank = 2; rank <= 10; rank++) {
+        const card = screen.getByRole('button', { name: `${rank} of ${suit}, ${address}` })
+        expect(card.querySelectorAll('.face-pip')).toHaveLength(rank)
+        expect(card.querySelector('img')).toBeNull()
+      }
+      for (const [symbol, rank] of [['J', 'jack'], ['Q', 'queen'], ['K', 'king']]) {
+        const card = screen.getByRole('button', { name: `${symbol} of ${suit}, ${address}` })
+        expect(card.querySelector('img')?.getAttribute('src')).toBe(`/api/account/deck-themes/dust-meridian/${rank}-${suit}`)
+      }
+      const ace = screen.getByRole('button', { name: `A of ${suit}, ${address}` })
+      expect(ace.querySelectorAll('.face-pip')).toHaveLength(1)
+      expect(ace.querySelector('img')?.getAttribute('src'))
+        .toBe(suit === 'spades' ? '/api/account/deck-themes/dust-meridian/ace-spades' : undefined)
+    })
+  } finally {
+    window.localStorage.removeItem(key)
   }
 })
 

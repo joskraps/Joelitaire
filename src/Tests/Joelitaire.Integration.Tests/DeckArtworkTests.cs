@@ -24,6 +24,7 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         {
             foreach (var deckId in DeckIds)
                 await File.WriteAllBytesAsync(Path.Combine(directory.FullName, $"{deckId}-back.png"), png);
+            await File.WriteAllBytesAsync(Path.Combine(directory.FullName, "pelagic-atlas-queen-hearts.png"), png);
 
             using var host = fixture.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
                 config.AddInMemoryCollection(new Dictionary<string, string?> { ["DeckArtwork:Directory"] = directory.FullName })));
@@ -41,10 +42,12 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
     {
         const string route = "/api/account/deck-themes";
         const string back = route + "/pelagic-atlas/back";
+        const string face = route + "/pelagic-atlas/queen-hearts";
         using var supporter = PlayerClient(host);
         using var freePlayer = PlayerClient(host);
 
         await supporter.GetAsync(back).StatusAsync(HttpStatusCode.Unauthorized);
+        await supporter.GetAsync(face).StatusAsync(HttpStatusCode.Unauthorized);
         var username = "supporter_" + Guid.NewGuid().ToString("N")[..12];
         await supporter.RegisterAsync(username);
         await freePlayer.RegisterAsync("free_" + Guid.NewGuid().ToString("N")[..12]);
@@ -63,6 +66,7 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         session = await (await supporter.GetAsync("/api/account/session")).JsonAsync();
         Assert.True(session.GetProperty("supporterPack").GetBoolean());
         await freePlayer.GetAsync(back + "?accountId=" + account.Id).StatusAsync(HttpStatusCode.Forbidden);
+        await freePlayer.GetAsync(face).StatusAsync(HttpStatusCode.Forbidden);
         await freePlayer.GetAsync("/deck-themes/pelagic-atlas-back.png").StatusAsync(HttpStatusCode.NotFound);
 
         foreach (var deckId in DeckIds)
@@ -75,6 +79,11 @@ public sealed class DeckArtworkTests(ApiFixture fixture)
         }
         File.Delete(Path.Combine(directory, "signal-city-back.png"));
         await supporter.GetAsync(route + "/signal-city/back").StatusAsync(HttpStatusCode.NotFound);
+        using var queen = await supporter.GetAsync(face);
+        Assert.Equal(HttpStatusCode.OK, queen.StatusCode);
+        Assert.Equal(png, await queen.Content.ReadAsByteArrayAsync());
+        await supporter.GetAsync(route + "/pelagic-atlas/queen-unknown").StatusAsync(HttpStatusCode.NotFound);
+        await supporter.GetAsync(route + "/pelagic-atlas/king-hearts").StatusAsync(HttpStatusCode.NotFound);
 
         Assert.True((await manager.RemoveClaimAsync(account, grant)).Succeeded);
         await supporter.GetAsync(back).StatusAsync(HttpStatusCode.Forbidden);

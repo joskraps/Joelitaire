@@ -220,12 +220,56 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ring); }
 .card:focus-visible { z-index: 1; }
 .face { display: block; height: 100%; padding: .17rem .35rem; }
-.face::after {
-  content: "";
+.illustrated-face {
+  container-type: inline-size;
+  padding: 0;
+}
+.face-index {
   position: absolute;
-  inset: 35% 18% 12%;
-  background: var(--deck-artwork, none) center / contain no-repeat;
-  opacity: .23;
+  inset: .17rem auto auto .35rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.face-index-bottom {
+  inset: auto .35rem .17rem auto;
+  transform: rotate(180deg);
+}
+.face-field {
+  position: absolute;
+  inset: 19% 12%;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: .22rem;
+}
+.face-pip {
+  position: absolute;
+  font-size: 24cqw;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.face-pip[data-inverted] { transform: translate(-50%, -50%) rotate(180deg); }
+.face-pip[data-large] { font-size: 58cqw; }
+.face-illustration {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.court-illustration {
+  border-radius: inherit;
+}
+.illustrated-face .face-index {
+  z-index: 1;
+}
+.waste-stack > [role="img"] .illustrated-face {
+  padding: 0;
+}
+.waste-stack > [role="img"] .face-index {
+  inset-inline-start: .25rem;
+}
+.waste-stack > [role="img"] .face-index-bottom {
+  inset-inline: auto .25rem;
 }
 .red { color: var(--playing-card-red); }
 .rank { font-family: Georgia, serif; font-weight: 700; }
@@ -299,6 +343,10 @@ h2 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.025e
 .drag-card-preview .card { grid-area: 1 / 1; box-shadow: 0 3px 6px #00140dbf; }
 
 @media (max-width: 36rem) {
+  .face-index { inset: .13rem auto auto .22rem; }
+  .face-index-bottom { inset: auto .22rem .13rem auto; }
+  .face-field { inset-block: 24%; }
+  .face-pip { font-size: 21cqw; }
   .page-shell:has(.board) { padding-inline: .5rem; }
   .app-content { scrollbar-gutter: auto; }
   .board-scroll { padding-inline: 3px; }

@@ -10,6 +10,8 @@ Given('an anonymous visitor can load a deck preview', async ({ page }) => {
   expect(preview.headers()['content-type']).toContain('image/jpeg')
   const artwork = await page.request.get('/api/account/deck-themes/pelagic-atlas/back')
   expect(artwork.status()).toBe(401)
+  const face = await page.request.get('/api/account/deck-themes/pelagic-atlas/queen-hearts')
+  expect(face.status()).toBe(401)
 })
 
 When('the player opens Profile from Home', async ({ page }) => {
