@@ -8,6 +8,8 @@ The signed-in Home dashboard includes personal scores and ranks for the current 
 
 Open **Profile → Appearance** to choose Classic or preview the thirty illustrated decks. The [supporter pack](specs/deck-themes.spec.md) unlocks the illustrated decks for the account. The browser remembers the deck selection. During deployment, the Accounts migration grants the pack to the existing `joskraps2` account. It skips the grant if that account does not exist yet.
 
+Use the sun switch in the header to turn [Light mode](specs/web-app.spec.md#light-and-dark-appearance) on or off. The browser remembers the setting separately from the deck theme.
+
 Provision the private artwork bundle before enabling a supporter deployment. Each deck supplies a `<deck-id>-back.png` and a `<deck-id>-faces.webp` sprite sheet. Locally, put both files in `src/Host/Joelitaire.Api/deck-artwork/`. For Docker, bind-mount the directory read-only at `/app/deck-artwork`. In Helm, set `api.deckArtworkClaim` to an existing PVC populated with the files. The API mounts it read-only at the same path. The API uses `deck-artwork` under its content root by default. Set `DeckArtwork__Directory` to override the path for a custom deployment. Keep the artwork outside the web root and public repositories. To prepare new themes, use the [card artwork creation rule](specs/deck-themes.spec.md#card-artwork-creation) and the browser-test Chromium installation.
 
 ## Technology stack

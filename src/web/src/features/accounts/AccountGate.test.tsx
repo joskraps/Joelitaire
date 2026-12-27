@@ -46,6 +46,30 @@ function view() {
   </Provider>)
 }
 
+test('switches the signed-out page to light mode and restores it after remounting', async () => {
+  const key = 'joelitaire.color-scheme'
+  window.localStorage.removeItem(key)
+  try {
+    view()
+    const toggle = await screen.findByRole('switch', { name: 'Light mode' })
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    expect(document.documentElement.dataset.colorScheme).toBe('dark')
+    toggle.focus()
+    await userEvent.setup().keyboard(' ')
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    expect(document.documentElement.dataset.colorScheme).toBe('light')
+    cleanup()
+    view()
+    const reopened = await screen.findByRole('switch', { name: 'Light mode', checked: true })
+    expect(document.documentElement.dataset.colorScheme).toBe('light')
+    await userEvent.setup().click(reopened)
+    expect(document.documentElement.dataset.colorScheme).toBe('dark')
+    expect(window.localStorage.getItem(key)).toBe('dark')
+  } finally {
+    window.localStorage.removeItem(key)
+  }
+})
+
 async function fillCredentials(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('Username'), account.username)
   await user.type(screen.getByLabelText('Password'), 'test-password-123')
@@ -133,6 +157,8 @@ test('restores an existing session and returns to sign-in after logout', async (
   await user.tab()
   expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Joelitaire home' }))
   await screen.findByRole('link', { name: 'Friends notifications' })
+  await user.tab()
+  expect(document.activeElement).toBe(screen.getByRole('switch', { name: 'Light mode' }))
   await user.tab()
   expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Friends notifications' }))
   await user.tab()
