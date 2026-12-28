@@ -1,16 +1,62 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { HashRouter } from 'react-router'
 import { Provider } from 'react-redux'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { modes, renderArea, setupPlayerAreaTest } from '@/test/playerAreaTest'
 
 import { rankedApi } from './rankedApi'
 import { PlayerArea } from '@/app/PlayerArea'
 import { createAppStore } from '@/app/store'
+import { initialBoard } from '../../gameplay/board.fixture'
 
 const server = setupPlayerAreaTest()
+
+test('acknowledges the loaded ranked screen and shows the board on scheduled reveal', async () => {
+  const id = '51c31cb1-d6c2-4f13-9131-e4df2370c74b'
+  const url = '*/api/race/ranked/' + id + '/match'
+  const now = new Date().toISOString()
+  const deadline = new Date(Date.now() + 600_000).toISOString()
+  let stream: EventTarget | undefined
+  let acknowledged = false
+  let ready = false
+  const originalEventSource = globalThis.EventSource
+  vi.stubGlobal('EventSource', class extends EventTarget {
+    constructor() { super(); stream = this }
+    close() {}
+  })
+  try {
+    server.use(
+      http.get('*/api/modes', () => HttpResponse.json({
+        ...modes, rankedRace: { enabled: true, released: true, playable: true },
+      })),
+      http.get(url, () => HttpResponse.json({
+        id, revision: ready ? '0002' : '0001', serverTime: now,
+        startsAt: acknowledged ? now : null, deadline: acknowledged ? deadline : null,
+        clockStartedAt: acknowledged ? now : null, countdownMinutes: 10, playerStatus: 'playing',
+        opponentScore: 0, opponentFoundations: 0, opponentStatus: 'playing',
+        game: ready ? { ...initialBoard, version: 0, score: 0, canUndo: false } : null,
+      })),
+      http.post(url + '/presence', () => {
+        acknowledged = true
+        ready = true
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    window.history.replaceState(null, '', '#ranked/' + id)
+    renderArea()
+    await screen.findByText('Waiting for both game screens to load…')
+    expect(acknowledged).toBe(false)
+    expect(screen.queryByRole('button', { name: 'Draw from stock' })).toBeNull()
+    act(() => stream?.dispatchEvent(new Event('connected')))
+    await screen.findByRole('button', { name: 'Draw from stock' })
+    expect(acknowledged).toBe(true)
+    expect(screen.getByRole('timer', { name: 'Time remaining' })).toBeTruthy()
+  } finally {
+    vi.stubGlobal('EventSource', originalEventSource)
+  }
+})
 
 test('joins and leaves the queue and recovers from a rejected queue request', async () => {
   let status = 'idle'

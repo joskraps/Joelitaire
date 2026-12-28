@@ -7,8 +7,10 @@ internal sealed record RankedStanding(string PlayerId, long Rank, int Points, in
 internal static class RankedStandings
 {
     internal static async Task<bool> IsFinalAsync(RaceDb db, DateTimeOffset week, DateTimeOffset current, CancellationToken ct) =>
-        week < current && !await db.Rooms.AnyAsync(room => room.IsRanked && room.StartsAt >= week &&
-            room.StartsAt < week.AddDays(7) && room.CompletedAt == null, ct).ConfigureAwait(false);
+        week < current && !await db.Rooms.AnyAsync(room => room.IsRanked && room.CompletedAt == null &&
+            ((room.StartsAt >= week && room.StartsAt < week.AddDays(7)) ||
+            (room.StartsAt == null && room.NextUpdateAt >= week.AddSeconds(RaceRoom.ScreenLoadSeconds) &&
+                room.NextUpdateAt < week.AddDays(7).AddSeconds(RaceRoom.ScreenLoadSeconds))), ct).ConfigureAwait(false);
 
     internal static Task<List<RankedStanding>> ReadAsync(RaceDb db, DateTimeOffset week, string player, int page, CancellationToken ct)
     {

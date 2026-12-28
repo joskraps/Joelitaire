@@ -222,6 +222,20 @@ namespace Joelitaire.Modules.Solo.Migrations
                     b.ToTable("SoloGames", (string)null);
                 });
 
+            modelBuilder.Entity("Joelitaire.Modules.Solo.WeeklyDealSchedule", b =>
+                {
+                    b.Property<DateTimeOffset>("Week")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Boards")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Week");
+
+                    b.ToTable("SoloWeeklyDealSchedules", (string)null);
+                });
+
             modelBuilder.Entity("Joelitaire.Modules.Solo.SoloCommandReceipt", b =>
                 {
                     b.HasOne("Joelitaire.Modules.Solo.SoloRecord", null)

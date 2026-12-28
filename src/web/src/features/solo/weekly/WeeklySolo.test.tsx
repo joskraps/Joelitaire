@@ -33,6 +33,7 @@ test('retries the weekly overview, pages standings, and recovers from a failed s
   )
   window.history.replaceState(null, '', '#weekly')
   renderArea()
+  await screen.findByText(/your 10-minute timer starts when you start a ranked run/i)
   const user = userEvent.setup()
   await user.click(await screen.findByRole('button', { name: 'Retry' }))
   await screen.findByRole('cell', { name: 'Player 20' })

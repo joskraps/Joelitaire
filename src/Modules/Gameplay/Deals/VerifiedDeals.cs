@@ -21,6 +21,20 @@ public static class VerifiedDeals
         return onePass ? ArrangeOnePass(deal) : KlondikeBoard.Restore(deal.Board).Copy();
     }
 
+    public static BoardSnapshot[] ChooseDistinct(int drawCount, int count)
+    {
+        var deals = Verified.Value[drawCount].ToArray();
+        if (count > deals.Length)
+            throw new InvalidOperationException("The verified deal pool is too small for the requested schedule.");
+
+        for (var index = 0; index < count; index++)
+        {
+            var picked = RandomNumberGenerator.GetInt32(index, deals.Length);
+            (deals[index], deals[picked]) = (deals[picked], deals[index]);
+        }
+        return deals.Take(count).Select(deal => KlondikeBoard.Restore(deal.Board).Copy().Snapshot()).ToArray();
+    }
+
     private static KlondikeBoard ArrangeOnePass(VerifiedDeal deal)
     {
         var original = KlondikeBoard.Restore(deal.Board);

@@ -59,7 +59,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
     const events = new EventSource('/api/realtime/events')
     events.addEventListener('connected', () => {
       setLive(true)
-      if (human) void presence({ id, ranked })
+      if (human && !ranked) void presence({ id, ranked })
       refresh()
     })
     events.addEventListener('error', () => setLive(false))
@@ -69,11 +69,27 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
     return () => events.close()
   }, [human, id, ranked, presence, receive, refresh])
 
+  const waitingForScreens = ranked && match?.startsAt === null && !match.winner
+  const hasMatch = match !== undefined
   useEffect(() => {
     if (!human || match?.winner) return
-    const interval = window.setInterval(() => void presence({ id, ranked }), 5000)
+    if (ranked && (!hasMatch || waitingForScreens && !live)) return
+    function heartbeat() {
+      void presence({ id, ranked }).unwrap().then(() => {
+        if (waitingForScreens) refresh()
+      }, () => {})
+    }
+    if (ranked && live) heartbeat()
+    const interval = window.setInterval(heartbeat, 5000)
     return () => window.clearInterval(interval)
-  }, [human, id, ranked, match?.winner, presence])
+  }, [human, id, ranked, hasMatch, live, match?.winner, presence, refresh, waitingForScreens])
+
+  useEffect(() => {
+    if (!ranked || !snapshot || !match?.startsAt || match.game || match.winner) return
+    const untilReveal = Date.parse(match.startsAt) - Date.parse(match.serverTime) - (Date.now() - snapshot.receivedAt)
+    const reveal = window.setTimeout(refresh, Math.max(250, untilReveal))
+    return () => window.clearTimeout(reveal)
+  }, [ranked, snapshot, match, refresh])
 
   useEffect(() => {
     const clock = window.setInterval(() => setLocalTime(Date.now()), 200)
@@ -118,7 +134,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
 
   const canPlay = match?.playerStatus === 'playing' && !match.winner
   const serverNow = snapshot ? Date.parse(snapshot.match.serverTime) + Math.max(0, localTime - snapshot.receivedAt) : 0
-  const start = match ? Date.parse(match.startsAt) : 0
+  const start = match?.startsAt ? Date.parse(match.startsAt) : 0
   const clockStart = match?.clockStartedAt === undefined ? start
     : match.clockStartedAt === null ? null : Date.parse(match.clockStartedAt)
   const clockEnd = match?.playerEndedAt
@@ -156,7 +172,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
               <Button asChild><a href={ranked ? '#ranked' : human ? '#race' : '#race/bot'}>New race</a></Button>
             </div>
           ) : !live && <p role="status">Connecting to live updates…</p>}
-          {match.winner === 'void' ? null : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
+          {match.winner === 'void' ? null : waitingForScreens ? <p role="status">Waiting for both game screens to load…</p> : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
             <>
               <div className="actions race-progress tabular-nums" aria-label="Race progress">
                 <span className="race-progress-clock">{clockName} {clockLabel(seconds)}</span>

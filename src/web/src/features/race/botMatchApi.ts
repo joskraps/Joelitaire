@@ -12,7 +12,7 @@ type BotSettings = { difficulty: BotDifficulty; drawCount: number; countdownMinu
 export type ExhibitionMatch = {
   id: string
   revision: number | string
-  startsAt: string
+  startsAt: string | null
   clockStartedAt?: string | null
   countdownMinutes?: number | null
   deadline: string | null

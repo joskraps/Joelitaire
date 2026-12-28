@@ -148,7 +148,9 @@ public sealed class SoloEndpointTests(ApiFixture fixture)
             };
             var url = daily + id + "/actions";
             var won = await (await player.PostAsJsonAsync(url, finish)).JsonAsync();
-            var expected = new[] { 2070, 1759, 1449 }[attempt - 1];
+            var remaining = won.GetProperty("deadline").GetDateTimeOffset() - won.GetProperty("serverTime").GetDateTimeOffset();
+            var baseScore = 2010 + (long)Math.Floor(remaining.TotalSeconds / 10);
+            var expected = baseScore * new[] { 100, 85, 70 }[attempt - 1] / 100;
             Assert.Equal("won", won.GetProperty("outcome").GetString());
             Assert.Equal(expected, won.GetProperty("score").GetInt64());
             Assert.Equal(won.GetRawText(), (await (await player.PostAsJsonAsync(url, finish)).JsonAsync()).GetRawText());

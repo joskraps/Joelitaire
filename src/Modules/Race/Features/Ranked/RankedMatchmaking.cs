@@ -119,12 +119,7 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
         if (!opponent.Accepted) return null;
 
         // Recheck against the actual start day if the accept arrived across midnight.
-        var day = RankedPeriod.Day(now.AddSeconds(3));
-        var tomorrow = day.AddDays(1);
-        var played = await db.Rooms.CountAsync(room => room.IsRanked && room.StartsAt >= day && room.StartsAt < tomorrow &&
-            (room.RankedWinner == null || room.RankedWinner != "void") &&
-            ((room.HostId == entry.PlayerId && room.GuestId == opponent.PlayerId) ||
-             (room.HostId == opponent.PlayerId && room.GuestId == entry.PlayerId)), ct).ConfigureAwait(false);
+        var played = await CountPairAsync(db, entry.PlayerId, opponent.PlayerId, now.AddSeconds(3), ct).ConfigureAwait(false);
         if (played >= 3)
         {
             entry.Requeue();
@@ -135,11 +130,21 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
         var host = entry.Position < opponent.Position ? entry : opponent;
         var guest = host == entry ? opponent : entry;
         var room = new RaceRoom { HostId = host.PlayerId, GuestId = guest.PlayerId, IsRanked = true, GuaranteedSolvable = true };
-        room.Begin(now);
+        room.PrepareRanked(now);
         db.Rooms.Add(room);
         Remove(queue, host);
         Remove(queue, guest);
         return "accepted";
+    }
+
+    internal static Task<int> CountPairAsync(RaceDb db, string first, string second, DateTimeOffset start, CancellationToken ct)
+    {
+        var day = RankedPeriod.Day(start);
+        var tomorrow = day.AddDays(1);
+        return db.Rooms.CountAsync(room => room.IsRanked && room.StartsAt >= day && room.StartsAt < tomorrow &&
+            (room.RankedWinner == null || room.RankedWinner != "void") &&
+            ((room.HostId == first && room.GuestId == second) ||
+             (room.HostId == second && room.GuestId == first)), ct);
     }
 
     private void Remove(List<RankedQueueEntry> queue, RankedQueueEntry entry)
