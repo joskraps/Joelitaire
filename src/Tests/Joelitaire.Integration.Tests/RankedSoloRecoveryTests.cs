@@ -42,8 +42,15 @@ public sealed class RankedSoloRecoveryTests(ApiFixture fixture)
         const string daily = "/api/solo/daily/";
         var started = await (await client.PostAsJsonAsync(daily, new { })).JsonAsync();
         var original = started.GetProperty("gameId").GetGuid();
-        await (await client.PostAsJsonAsync(daily + original + "/actions",
+        var ranked = await (await client.GetAsync(daily + original)).JsonAsync();
+        var deadline = clock.GetUtcNow().AddMinutes(10);
+        Assert.Equal(deadline, ranked.GetProperty("deadline").GetDateTimeOffset());
+        clock.Advance(TimeSpan.FromMinutes(1));
+        var resumed = await (await client.PostAsJsonAsync(daily, new { })).JsonAsync();
+        Assert.Equal(original, resumed.GetProperty("gameId").GetGuid());
+        var firstMove = await (await client.PostAsJsonAsync(daily + original + "/actions",
             new { commandId = Guid.NewGuid(), expectedVersion = 0, action = "draw" })).JsonAsync();
+        Assert.Equal(deadline, firstMove.GetProperty("deadline").GetDateTimeOffset());
         await using (var sql = new SqlConnection(fixture.ConnectionString))
         {
             await sql.OpenAsync();

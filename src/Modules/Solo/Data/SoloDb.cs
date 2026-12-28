@@ -11,6 +11,7 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
     internal DbSet<SoloCommandReceipt> CommandReceipts => Set<SoloCommandReceipt>();
 
     internal DbSet<DailyDeal> DailyDeals => Set<DailyDeal>();
+    internal DbSet<WeeklyDealSchedule> WeeklyDealSchedules => Set<WeeklyDealSchedule>();
     internal DbSet<ChallengeDeal> ChallengeDeals => Set<ChallengeDeal>();
 
     internal DbSet<SoloBadgeAward> BadgeAwards => Set<SoloBadgeAward>();
@@ -21,6 +22,9 @@ public sealed class SoloDb(DbContextOptions<SoloDb> options) : FoundationDbConte
         var daily = modelBuilder.Entity<DailyDeal>();
         daily.ToTable("SoloDailyDeals");
         daily.HasKey(deal => deal.Day);
+        var weekly = modelBuilder.Entity<WeeklyDealSchedule>();
+        weekly.ToTable("SoloWeeklyDealSchedules");
+        weekly.HasKey(deal => deal.Week);
         var challenges = modelBuilder.Entity<ChallengeDeal>();
         challenges.ToTable("SoloChallengeDeals");
         challenges.HasKey(deal => deal.Day);

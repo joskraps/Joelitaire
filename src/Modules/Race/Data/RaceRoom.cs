@@ -5,6 +5,7 @@ namespace Joelitaire.Modules.Race;
 
 internal sealed class RaceRoom
 {
+    internal const int ScreenLoadSeconds = 30;
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string HostId { get; init; }
     public bool IsRanked { get; init; }
@@ -27,7 +28,7 @@ internal sealed class RaceRoom
     public bool HasPlayer(string player) => HostId == player || GuestId == player;
 
     public DateTimeOffset? Deadline(PlayerRaceMatch match) =>
-        CountdownMinutes is { } minutes ? match.ClockStart(StartsAt!.Value)?.AddMinutes(minutes) : null;
+        CountdownMinutes is { } minutes && StartsAt is { } start ? match.ClockStart(start)?.AddMinutes(minutes) : null;
 
     public void Begin(DateTimeOffset now)
     {
@@ -35,6 +36,28 @@ internal sealed class RaceRoom
         HostContact = GuestContact = StartsAt;
         var deal = ExhibitionDeals.Choose(DrawCount, GuaranteedSolvable);
         SaveMatch(new(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null, clockStartsOnPlay: true), now);
+    }
+
+    public void PrepareRanked(DateTimeOffset now)
+    {
+        var deal = ExhibitionDeals.Choose(DrawCount, GuaranteedSolvable);
+        var match = new PlayerRaceMatch(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null);
+        MatchState = JsonSerializer.Serialize(match.Snapshot());
+        NextUpdateAt = now.AddSeconds(ScreenLoadSeconds);
+    }
+
+    public bool AcknowledgeScreen(bool host, DateTimeOffset now)
+    {
+        if (host) HostContact ??= now;
+        else GuestContact ??= now;
+        return HostContact is not null && GuestContact is not null;
+    }
+
+    public void ScheduleRankedStart(DateTimeOffset startsAt)
+    {
+        StartsAt = startsAt;
+        HostContact = GuestContact = startsAt;
+        NextUpdateAt = startsAt;
     }
 
     public PlayerRaceMatch RestoreMatch()
@@ -51,7 +74,7 @@ internal sealed class RaceRoom
         NextUpdateAt = null;
     }
 
-    public bool IsDisconnected(bool host, DateTimeOffset now) => LastContact(host).AddSeconds(15) <= now;
+    public bool IsDisconnected(bool host, DateTimeOffset now) => StartsAt != null && LastContact(host).AddSeconds(15) <= now;
 
     public void Contact(bool host, DateTimeOffset now)
     {

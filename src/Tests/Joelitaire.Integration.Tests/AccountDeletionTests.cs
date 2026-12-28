@@ -133,6 +133,8 @@ public sealed class AccountDeletionTests(ApiFixture fixture) : IClassFixture<Api
 
         var ranked = await StartRankedAsync(player, opponent);
         // Create one settled-ranked result using the normal race engine.
+        await player.PostAsJsonAsync(ranked + "/presence", new { }).StatusAsync(HttpStatusCode.NoContent);
+        await opponent.PostAsJsonAsync(ranked + "/presence", new { }).StatusAsync(HttpStatusCode.NoContent);
         await WaitForBoardAsync(player, ranked);
         await player.PostAsJsonAsync(ranked + "/actions", new { commandId = Guid.NewGuid(), expectedVersion = 0, action = "concede" })
             .StatusAsync(HttpStatusCode.OK);

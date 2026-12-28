@@ -10,8 +10,29 @@ const weeklyBest = (page: Page) => page.getByText(/^Your rank \d+ · Best score 
 async function startRankedSolo(page: Page) {
   await startRun(page).click()
   await expect(drawButton(page)).toBeEnabled()
-  await expect(page.getByRole('timer', { name: 'Time remaining' })).toHaveText('10:00')
+  await expect(page.getByRole('timer', { name: 'Time remaining' })).toHaveText(/^(10:00|9:5\d)$/)
 }
+
+Then('both Weekly Solo entrants get the same boards by attempt and the clock runs before any move', async ({ page, race }) => {
+  let previous: string[] | undefined
+  for (const attempt of [1, 2]) {
+    for (const player of [page, race.guest]) {
+      await player.getByRole('link', { name: 'Weekly Solo ladder' }).click()
+      await expect(weeklyAttempts(player, 6 - attempt)).toBeVisible()
+      await startRankedSolo(player)
+    }
+    const opening = await readTableau(page)
+    expect(await readTableau(race.guest)).toEqual(opening)
+    if (previous) expect(opening).not.toEqual(previous)
+    previous = opening
+    for (const player of [page, race.guest]) {
+      await expect(player.getByRole('timer', { name: 'Time remaining' })).not.toHaveText('10:00')
+      await expect(drawButton(player)).toHaveAccessibleDescription('24 in stock')
+      await concedeSolo(player)
+      await player.getByRole('link', { name: 'Joelitaire home' }).click()
+    }
+  }
+})
 
 async function finishWeekly(page: Page, score: number) {
   await expect(page.getByText('Score: ' + score, { exact: true })).toBeVisible()

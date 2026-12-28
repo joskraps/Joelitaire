@@ -56,7 +56,7 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
 
   return (
     <main className="page-shell">
-      <PageHeading title={title} description="Draw One · 10-minute countdown · Verified solvable deal" centered />
+      <PageHeading title={title} description="Draw One · Verified solvable deal · Your 10-minute timer starts when you start a ranked run." centered />
       <div className="setup-shell">
         {isError ? <Card className="setup-panel setup-actions">
           <p role="alert">Could not load {title}.</p>

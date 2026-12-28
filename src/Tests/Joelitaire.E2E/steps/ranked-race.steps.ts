@@ -4,6 +4,7 @@ import { drawButton, openHistory, readBoard, readTableau, test } from './fixture
 
 const { When, Then } = createBdd(test)
 const accept = (page: Page) => page.getByRole('button', { name: 'Accept match' })
+const raceClock = (page: Page) => page.getByLabel('Race progress').getByText(/^Time remaining /)
 
 When('both players join the ranked queue', async ({ page, race }) => {
   await page.getByRole('link', { name: 'Ranked Race ladder' }).click()
@@ -26,25 +27,32 @@ Then('the first player waits and the second player can still accept', async ({ p
 })
 
 When('the second player accepts the ready offer', async ({ race }) => {
+  await race.guest.route('**/api/race/ranked/*/match/presence', route => route.fulfill({ status: 204 }))
   await accept(race.guest).click()
 })
 
 Then('both players start the same ranked deal with a countdown', async ({ page, race }) => {
   for (const player of [page, race.guest]) {
+    await expect(player.getByText('Waiting for both game screens to load…')).toBeVisible()
+    await expect(drawButton(player)).toHaveCount(0)
+  }
+  await race.guest.unroute('**/api/race/ranked/*/match/presence')
+  for (const player of [page, race.guest]) {
     await expect(drawButton(player)).toBeEnabled()
     await expect(player).toHaveURL(/#\/?ranked\/[a-f0-9-]{36}$/i)
-    await expect(player.getByLabel('Race progress').getByText('Time remaining 10:00', { exact: true })).toBeVisible()
+    await expect(raceClock(player)).toHaveText(/^Time remaining (10:00|9:5\d)$/)
   }
   expect(new URL(page.url()).hash).toBe(new URL(race.guest.url()).hash)
   expect(await readTableau(page)).toEqual(await readTableau(race.guest))
+  for (const player of [page, race.guest]) {
+    await expect(raceClock(player)).not.toHaveText('Time remaining 10:00')
+    await expect(drawButton(player)).toHaveAccessibleDescription('24 in stock')
+  }
   for (const player of [page, race.guest]) {
     await drawButton(player).click()
     await expect(drawButton(player)).toHaveAccessibleDescription('23 in stock')
   }
   expect(await readBoard(page)).toEqual(await readBoard(race.guest))
-  for (const player of [page, race.guest]) {
-    await expect(player.getByText('Time remaining 10:00', { exact: true })).toHaveCount(0)
-  }
 })
 
 Then('both see the draw and receive exactly one ladder point', async ({ page, race }) => {

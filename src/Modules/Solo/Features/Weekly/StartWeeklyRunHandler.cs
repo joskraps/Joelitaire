@@ -46,15 +46,16 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
                 return new WeeklyRunStart(null);
             }
 
-            var board = daily ? await LoadDailyBoardAsync(database, period, ct).ConfigureAwait(false) : VerifiedDeals.Choose(1);
-            var deal = SoloGame.Deal(board, 1, deadline: null, timerMinutes: 10);
+            var board = daily ? await LoadDailyBoardAsync(database, period, ct).ConfigureAwait(false)
+                : await LoadWeeklyBoardAsync(database, period, count, ct).ConfigureAwait(false);
+            var deal = SoloGame.Deal(board, 1, deadline: practice ? null : time.GetUtcNow().AddMinutes(10), timerMinutes: 10);
             var view = deal.Read(now);
             database.Games.Add(new SoloRecord
             {
                 Id = view.Id, OwnerId = owner, RankedPeriodStart = practice ? null : period, IsDaily = daily, Outcome = view.Outcome,
                 DailyAttempt = daily && !practice ? count + 1 : null, DailyPracticeDay = practice ? period : null,
                 State = JsonSerializer.Serialize(deal.Snapshot()), DrawCount = 1, TimerMinutes = 10,
-                Score = view.Score,
+                Score = view.Score, Deadline = view.Deadline,
             });
             await database.SaveChangesAsync(ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
@@ -63,6 +64,22 @@ public sealed class StartWeeklyRunHandler(SoloDb database, TimeProvider time)
             return new WeeklyRunStart(view.Id, daily);
         }, cancellation).ConfigureAwait(false);
     }
+
+    private static async Task<KlondikeBoard> LoadWeeklyBoardAsync(SoloDb database, DateTimeOffset week, int index, CancellationToken ct)
+    {
+        var schedule = await database.WeeklyDealSchedules.FindAsync([week], ct).ConfigureAwait(false);
+        if (schedule is not null)
+            return KlondikeBoard.Restore(JsonSerializer.Deserialize<BoardSnapshot[]>(schedule.Boards)![index]);
+
+        // An in-progress legacy week keeps one assignment policy for all entrants.
+        if (await database.Games.AnyAsync(game => game.RankedPeriodStart == week && !game.IsDaily, ct).ConfigureAwait(false))
+            return VerifiedDeals.Choose(1);
+
+        var boards = VerifiedDeals.ChooseDistinct(1, WeeklyPeriod.AttemptLimit);
+        database.WeeklyDealSchedules.Add(new WeeklyDealSchedule(week, JsonSerializer.Serialize(boards)));
+        return KlondikeBoard.Restore(boards[index]);
+    }
+
     private static async Task<KlondikeBoard> LoadDailyBoardAsync(SoloDb database, DateTimeOffset day, CancellationToken ct)
     {
         var assigned = await database.DailyDeals.FindAsync([day], ct).ConfigureAwait(false);
