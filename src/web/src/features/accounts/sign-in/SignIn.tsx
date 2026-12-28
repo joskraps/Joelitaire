@@ -8,9 +8,12 @@ import type { AppDispatch } from '../../../app/store'
 import { ExternalSignInButton } from '../external/ExternalSignIn'
 import { sessionApi } from '../session/sessionApi'
 import { useAuthenticateMutation } from './signInApi'
+import { useLocation } from 'react-router'
+import { clearSignInDestination, rememberSignInDestination } from '../session/returnTo'
 
 export function SignIn() {
   const dispatch = useDispatch<AppDispatch>()
+  const { pathname, search } = useLocation()
   const [authenticate, { isLoading: signingIn }] = useAuthenticateMutation()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [message, setMessage] = useState('')
@@ -24,6 +27,7 @@ export function SignIn() {
     setMessage('')
     try {
       const session = await authenticate({ mode, credentials }).unwrap()
+      clearSignInDestination()
       setMode('login')
       await dispatch(sessionApi.util.upsertQueryData('getSession', undefined, session))
     } catch (error) {
@@ -45,7 +49,7 @@ export function SignIn() {
           <div className="sign-in-field">
             <div className="sign-in-password-heading">
               <label htmlFor="sign-in-password">Password</label>
-              {!registering && <a href="#forgot-password">Forgot password?</a>}
+              {!registering && <a href="#forgot-password" onClick={() => rememberSignInDestination(pathname + search)}>Forgot password?</a>}
             </div>
             <Input id="sign-in-password" key={mode} name="password" type="password" minLength={12} maxLength={128}
               autoComplete={registering ? 'new-password' : 'current-password'}
@@ -55,7 +59,9 @@ export function SignIn() {
           {registering && <label>Email address<Input name="email" type="email" autoComplete="email" maxLength={256} /></label>}
           {registering && <p className="sign-in-help">Your Joelitaire email cannot be changed once saved.</p>}
           {message && <p role="alert">{message}</p>}
-          <Button variant="primary" className="w-full" disabled={signingIn} type="submit">{registering ? 'Register' : 'Sign in'}</Button>
+          <Button variant="primary" className="w-full" disabled={signingIn} type="submit">
+            {signingIn ? (registering ? 'Creating account…' : 'Signing in…') : registering ? 'Register' : 'Sign in'}
+          </Button>
         </form>
         <div className="sign-in-providers" role="group" aria-label="Other sign-in options">
           <ExternalSignInButton provider="google" />

@@ -106,7 +106,7 @@ Then('a long face-up column stays readable and scrolls vertically', async ({ pag
 
 When('the player starts a timed portrait deal from Home', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 500 })
-  await page.getByRole('link', { name: 'New game' }).tap()
+  await page.getByRole('link', { name: /^(Play Solitaire|New game)$/ }).tap()
   await page.getByRole('checkbox', { name: 'Use a timer' }).check()
   await page.getByRole('button', { name: 'Deal cards' }).tap()
 })

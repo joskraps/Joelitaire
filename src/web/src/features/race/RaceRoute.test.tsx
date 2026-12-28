@@ -108,7 +108,7 @@ test('selects a bot difficulty from Bot Exhibition setup', async () => {
   })))
   renderArea()
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('link', { name: 'Bot Exhibition setup' }))
+  await user.click(await screen.findByRole('link', { name: 'Open Bot Exhibition' }))
   const standard = await screen.findByRole<HTMLInputElement>('radio', { name: 'Standard · 3 seconds per move' })
   expect(standard.checked).toBe(true)
   const quick = screen.getByRole<HTMLInputElement>('radio', { name: 'Quick · 2 seconds per move' })
@@ -242,6 +242,12 @@ test('recovers from an unavailable race and updates the board on a version confl
     expect(board.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await screen.findByRole('button', { name: 'Draw from stock', description: '23 in stock' })
     await user.click(screen.getByRole('button', { name: 'Concede' }))
+    const keepPlaying = screen.getByRole('button', { name: 'Keep playing' })
+    expect(document.activeElement).toBe(keepPlaying)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: 'Confirm concession' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Concede' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm concession' }))
     await screen.findByText('Could not send the move.')
     expect(moves).toEqual([
       { action: 'undo', expectedVersion: 0, commandId: expect.any(String) },

@@ -17,7 +17,7 @@ Then('both Weekly Solo entrants get the same boards by attempt and the clock run
   let previous: string[] | undefined
   for (const attempt of [1, 2]) {
     for (const player of [page, race.guest]) {
-      await player.getByRole('link', { name: 'Weekly Solo ladder' }).click()
+      await player.getByRole('link', { name: 'Open Weekly Solo' }).click()
       await expect(weeklyAttempts(player, 6 - attempt)).toBeVisible()
       await startRankedSolo(player)
     }
@@ -42,7 +42,7 @@ async function finishWeekly(page: Page, score: number) {
 
 When("both players start today's Daily Solo run", async ({ page, race }) => {
   for (const player of [page, race.guest]) {
-    await player.getByRole('link', { name: 'Daily Solo ladder' }).click()
+    await player.getByRole('link', { name: 'Open Daily Solo' }).click()
     await expect(player.getByText(/^3 of 3 attempts remaining/)).toBeVisible()
     await startRankedSolo(player)
   }
@@ -89,7 +89,7 @@ Then('the first player can retry twice and practice after exhausting ranked atte
 })
 
 When('the player concedes a Weekly Solo attempt at zero points', async ({ page }) => {
-  await page.getByRole('link', { name: 'Weekly Solo ladder' }).click()
+  await page.getByRole('link', { name: 'Open Weekly Solo' }).click()
   await expect(weeklyAttempts(page, 5)).toBeVisible()
   await startRankedSolo(page)
   await finishWeekly(page, 0)

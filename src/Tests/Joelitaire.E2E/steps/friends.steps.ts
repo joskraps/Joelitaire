@@ -36,7 +36,7 @@ Then('the friend accepts the invitation and both players open the same room', as
   await expect(race.guest.getByRole('heading', { name: 'Shared-board competition' })).toBeVisible()
   await page.getByRole('button', { name: 'Open room' }).click()
   await expect(page.getByRole('heading', { name: 'Shared-board competition' })).toBeVisible()
-  expect(await page.getByLabel('Share invite code').inputValue()).toBe(await race.guest.getByLabel('Share invite code').inputValue())
+  expect(await page.getByLabel('Invite code').inputValue()).toBe(await race.guest.getByLabel('Invite code').inputValue())
   await expect(page.getByText('Both players connected')).toBeVisible()
   await expect(race.guest.getByText('Both players connected')).toBeVisible()
 })

@@ -139,11 +139,12 @@ test('blocks direct entry when Ranked Race is disabled', async () => {
 
 test('accepts the current ready offer and waits for the opponent', async () => {
   let accepted = false
+  const readyUntil = new Date(Date.now() + 30_000).toISOString()
   server.use(
     http.get('*/api/modes', () => HttpResponse.json({
       ...modes, rankedRace: { enabled: true, released: true, playable: true },
     })),
-    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status: 'ready', offerId: 'offer', accepted })),
+    http.get('*/api/race/ranked/queue', () => HttpResponse.json({ status: 'ready', offerId: 'offer', readyUntil, accepted })),
     http.post('*/api/race/ranked/queue', async ({ request }) => {
       expect(await request.json()).toEqual({ action: 'accept', offerId: 'offer' })
       accepted = true
@@ -155,8 +156,10 @@ test('accepts the current ready offer and waits for the opponent', async () => {
   )
   window.history.replaceState(null, '', '#ranked')
   renderArea()
+  expect((await screen.findByRole('timer', { name: 'Time to accept' })).textContent).toMatch(/\d+ seconds left/)
   await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept match' }))
   await screen.findByText('Waiting for opponent to accept.')
+  expect(screen.queryByRole('timer', { name: 'Time to accept' })).toBeNull()
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Accept match' }).disabled).toBe(true)
 })
 

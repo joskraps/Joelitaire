@@ -11,6 +11,17 @@ import type { ModeAvailability } from '../../home/modesApi'
 import { ExhibitionPlay } from '../ExhibitionPlay'
 import { useChangeRankedQueueMutation, useRankedQueueQuery, useRankedStandingsQuery } from './rankedApi'
 
+function ReadyClock({ readyUntil }: { readyUntil: string }) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(timer)
+  }, [])
+  return <span role="timer" aria-label="Time to accept">
+    {Math.max(0, Math.ceil((Date.parse(readyUntil) - now) / 1000))} seconds left
+  </span>
+}
+
 export function RankedRace({ accountId, route, mode }: { accountId: string; route: string; mode?: ModeAvailability }) {
   if (!mode?.playable) return <main className="page-shell"><PageHeading title="Ranked Race" centered /><p>Ranked Race is currently unavailable.</p></main>
   const id = /^#ranked\/([a-f0-9-]+)$/i.exec(route)?.[1]
@@ -50,7 +61,8 @@ function RankedLobby({ accountId }: { accountId: string }) {
       <Button disabled={isLoading} onClick={() => void update('leave')}>Leave queue</Button>
     </div>}
     {queue?.status === 'ready' && <div className="setup-actions">
-      <p role="status">{queue.accepted ? 'Waiting for opponent to accept.' : 'Match found. Accept within 30 seconds.'}</p>
+      <p role="status">{queue.accepted ? 'Waiting for opponent to accept.' : 'Match found.'}</p>
+      {!queue.accepted && queue.readyUntil && <ReadyClock key={queue.offerId} readyUntil={queue.readyUntil} />}
       <Button variant="primary" disabled={isLoading || queue.accepted} onClick={() => void update('accept')}>Accept match</Button>
       <Button disabled={isLoading} onClick={() => void update('decline')}>Decline match</Button>
     </div>}

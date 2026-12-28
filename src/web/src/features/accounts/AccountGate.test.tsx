@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest'
 import { api } from '../../app/api'
 import { createAppStore } from '../../app/store'
 import { AccountGate } from './AccountGate'
+import { rememberSignInDestination } from './session/returnTo'
 import { PlayerArea } from '../../app/PlayerArea'
 
 const account = { id: 'player-1', username: 'player-one' }
@@ -33,6 +34,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup()
   server.resetHandlers()
+  sessionStorage.removeItem('joelitaire.sign-in-return')
   window.history.replaceState(null, '', window.location.pathname)
 })
 afterAll(() => {
@@ -636,7 +638,7 @@ test('keeps the same app header and profile menu across Home, Bot Exhibition, an
   server.use(http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })))
   signedInHome()
   const user = userEvent.setup()
-  const setup = await screen.findByRole('link', { name: 'Bot Exhibition setup' })
+  const setup = await screen.findByRole('link', { name: 'Open Bot Exhibition' })
   const header = screen.getByRole('banner')
   await user.click(setup)
   await screen.findByRole('heading', { name: 'Bot Exhibition' })
@@ -824,6 +826,23 @@ test('rejects a missing reset link and offers a new request', async () => {
   expect(screen.queryByLabelText('New password')).toBeNull()
   await userEvent.setup().click(screen.getByRole('link', { name: 'Request a new link' }))
   await screen.findByRole('heading', { name: 'Forgot password' })
+})
+
+test('returns to the original room invitation after a provider signs in', async () => {
+  const destination = '/coop?invite=51c31cb1-d6c2-4f13-9131-e4df2370c74b'
+  let signedIn = false
+  server.use(
+    http.get('*/api/account/session', () => signedIn ? HttpResponse.json(account) : new HttpResponse(null, { status: 401 })),
+    http.post('*/api/account/google/complete', () => {
+      signedIn = true
+      return HttpResponse.json({ status: 'signedIn' })
+    }),
+  )
+  rememberSignInDestination(destination)
+  window.history.replaceState(null, '', '#google/complete')
+  view()
+  await screen.findByText('Game for player-1')
+  expect(window.location.hash).toBe('#' + destination)
 })
 
 test('resets using the link token only after matching passwords and returns to sign in', async () => {

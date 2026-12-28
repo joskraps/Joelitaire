@@ -1,16 +1,23 @@
 import { expect } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { createBdd } from 'playwright-bdd'
-import { drawButton, openHistory, readBoard, registerPlayer, test } from './fixtures.js'
+import { drawButton, readBoard, test } from './fixtures.js'
 
 const { When, Then } = createBdd(test)
 
 When('the player creates a co-op room and invites a second player', async ({ page, race }) => {
-  await page.getByRole('link', { name: 'Private co-op rooms' }).click()
+  await page.getByRole('link', { name: 'Open Private co-op' }).click()
   await page.getByRole('button', { name: 'Create private room' }).click()
-  const code = await page.getByLabel('Share invite code').inputValue()
-  await registerPlayer(race.guest)
-  await race.guest.getByRole('link', { name: 'Private co-op rooms' }).click()
-  await race.guest.getByLabel('Invite code').fill(code)
+  const code = await page.getByRole('region', { name: 'Private room' }).getByLabel('Invite code').inputValue()
+  await page.getByText('Share manually', { exact: true }).click()
+  const invitation = await page.getByLabel('Invite link').inputValue()
+  await race.guest.goto(invitation)
+  await race.guest.getByRole('button', { name: 'Create account' }).click()
+  await race.guest.getByLabel('Username').fill('e2e-' + randomUUID())
+  await race.guest.getByLabel('Password').fill('E2e!' + randomUUID())
+  await race.guest.getByRole('button', { name: 'Register', exact: true }).click()
+  await expect(race.guest.getByRole('heading', { name: 'Join your friend' })).toBeVisible()
+  await expect(race.guest.getByLabel('Invite code')).toHaveValue(code)
   await race.guest.getByRole('button', { name: 'Join private room' }).click()
 })
 
@@ -54,7 +61,8 @@ When('both players agree to concede the co-op game', async ({ page, race }) => {
 
 Then('both players see the loss in private co-op history', async ({ page, race }) => {
   for (const player of [page, race.guest]) {
-    await openHistory(player, 'coop-history')
+    await player.getByRole('link', { name: 'View game history' }).click()
+    await expect(player.getByRole('combobox', { name: 'View' })).toHaveValue('coop-history')
     await expect(player.getByRole('cell', { name: 'Loss' })).toBeVisible()
   }
 })

@@ -5,7 +5,7 @@ import { drawButton, goHome, readBoard, test } from './fixtures.js'
 const { When, Then } = createBdd(test)
 
 When('the player starts a verified Draw Three bot race with Quick difficulty and elapsed time', async ({ page }) => {
-  await page.getByRole('link', { name: 'Bot Exhibition setup' }).click()
+  await page.getByRole('link', { name: 'Open Bot Exhibition' }).click()
   await page.getByRole('combobox', { name: /^Draw/ }).selectOption('3')
   await page.getByLabel('Time mode').selectOption({ label: 'Elapsed Time' })
   await page.getByLabel('Guaranteed Solvable').check()
@@ -46,7 +46,7 @@ Then("the bot publishes progress while the player's draw remains unchanged", asy
 
 When('the player returns Home and resumes the bot race', async ({ page }) => {
   await goHome(page)
-  await page.getByRole('link', { name: 'Bot Exhibition setup' }).click()
+  await page.getByRole('link', { name: 'Open Bot Exhibition' }).click()
   await page.getByRole('link', { name: 'Resume bot race' }).click()
 })
 

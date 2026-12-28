@@ -59,6 +59,7 @@ test('shows separate totals and win rates across all three game modes', async ()
   expect(bot.getByText('Draws').nextElementSibling?.textContent).toBe('3')
   expect(bot.getByText('—')).toBeTruthy()
   expect(player.getByText('50%')).toBeTruthy()
+  expect(bot.getByRole('link', { name: 'View Bot Exhibition history' }).getAttribute('href')).toBe('#history?view=bot-history')
 })
 
 test('shows separate current and all-time ranked solo scores, including zero and unavailable values', async () => {

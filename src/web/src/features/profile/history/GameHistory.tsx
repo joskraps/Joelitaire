@@ -9,6 +9,7 @@ import { RankedHistory } from '../../race/ranked/RankedHistory'
 import { CoopHistory } from '../../coop/CoopHistory'
 import { WeeklyHistory } from '../../solo/weekly/WeeklyHistory'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useGetSoloHistoryQuery } from './soloHistoryApi'
 
 import { ExhibitionResults } from './ExhibitionResults'
@@ -16,6 +17,21 @@ import { FastestExhibitionResults } from '../rankings/FastestExhibitionResults'
 import { TopScores } from '../rankings/TopScores'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const histories = {
+  'solo-history': 'Single Player history',
+  'daily-history': 'Daily Solo history',
+  'weekly-history': 'Weekly Solo history',
+  'bot-history': 'Bot Exhibition history',
+  'ranked-history': 'Ranked Race history',
+  'player-history': 'Player Exhibition history',
+  'coop-history': 'Private co-op history',
+  'competition-history': 'Shared-board competition history',
+}
+const rankings = {
+  'solo-scores': 'Single Player top scores',
+  'bot-fastest': 'Bot Exhibition fastest times',
+  'player-fastest': 'Player Exhibition fastest times',
+}
 
 function SoloHistoryTable({ accountId }: { accountId: string }) {
   const [page, setPage] = useState(1)
@@ -50,31 +66,24 @@ function SoloHistoryTable({ accountId }: { accountId: string }) {
 }
 
 export function GameHistory({ accountId }: { accountId: string }) {
-  const [view, setView] = useState('solo-history')
+  const [params, setParams] = useSearchParams()
+  const requestedView = params.get('view') ?? ''
+  const view = Object.hasOwn(histories, requestedView) || Object.hasOwn(rankings, requestedView) ? requestedView : 'solo-history'
 
   return (
     <AccountPage title="Game history" description="Review completed games and personal rankings.">
       <Card className="account-card"><label className="history-selector">
           View
-          <NativeSelect value={view} onChange={(event) => setView(event.target.value)}>
+          <NativeSelect value={view} onChange={(event) => setParams({ view: event.target.value })}>
             <optgroup label="History">
-              <option value="solo-history">Single Player history</option>
-              <option value="daily-history">Daily Solo history</option>
-              <option value="weekly-history">Weekly Solo history</option>
-              <option value="bot-history">Bot Exhibition history</option>
-              <option value="ranked-history">Ranked Race history</option>
-              <option value="player-history">Player Exhibition history</option>
-              <option value="coop-history">Private co-op history</option>
-              <option value="competition-history">Shared-board competition history</option>
+              {Object.entries(histories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </optgroup>
             <optgroup label="Rankings">
-              <option value="solo-scores">Single Player top scores</option>
-              <option value="bot-fastest">Bot Exhibition fastest times</option>
-              <option value="player-fastest">Player Exhibition fastest times</option>
+              {Object.entries(rankings).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </optgroup>
           </NativeSelect>
         </label></Card>
-      <Card className="account-card history-panel">
+      <Card key={view} className="account-card history-panel">
       {view === 'ranked-history' && <RankedHistory accountId={accountId} />}
       {view === 'solo-history' && <SoloHistoryTable accountId={accountId} />}
       {view === 'daily-history' && <WeeklyHistory daily accountId={accountId} />}

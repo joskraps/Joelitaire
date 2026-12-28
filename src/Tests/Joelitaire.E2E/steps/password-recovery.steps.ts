@@ -48,7 +48,7 @@ Given('a player has a confirmed email and two signed-in browsers', async ({ page
 
   await race.guest.goto('/')
   await fillSignIn(race.guest, recovery.username, recovery.oldPassword)
-  await expect(race.guest.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(race.guest.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
 })
 
 When('the player signs out in one browser and resets their password through the emailed link', async ({ page, recovery }) => {
@@ -75,5 +75,5 @@ Then('the player can sign in with the new password', async ({ page, recovery }) 
   await fillSignIn(page, recovery.username, recovery.oldPassword)
   await expect(page.getByText(/Username or password is incorrect/)).toBeVisible()
   await fillSignIn(page, recovery.username, recovery.newPassword)
-  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
 })

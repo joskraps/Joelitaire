@@ -10,7 +10,7 @@ Given('a player registers an account for deletion', async ({ page, recovery }) =
   await page.getByLabel('Username').fill(recovery.username)
   await page.getByLabel('Password', { exact: true }).fill(recovery.oldPassword)
   await page.getByRole('button', { name: 'Register', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
 })
 
 When('the player confirms permanent deletion in Profile', async ({ page, recovery }) => {
@@ -33,6 +33,6 @@ Then('the deleted credentials are rejected and a fresh account can use the same 
   await page.getByLabel('Username').fill(recovery.username)
   await page.getByLabel('Password', { exact: true }).fill(recovery.newPassword)
   await page.getByRole('button', { name: 'Register', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Resume deal' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue playing' })).toHaveCount(0)
 })

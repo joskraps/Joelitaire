@@ -1,4 +1,5 @@
 import { AccountPage } from '@/app/AccountPage'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { LoadingState, RetryState } from '@/components/ui/content-state'
 import { RankedSoloStats } from './RankedSoloStats'
@@ -8,13 +9,14 @@ import type { ModeResults } from './statsApi'
 const percentage = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
 
 const modes = [
-  { id: 'solo', name: 'Single Player', hasDraws: false },
-  { id: 'botExhibition', name: 'Bot Exhibition', hasDraws: true },
-  { id: 'playerExhibition', name: 'Player Exhibition', hasDraws: true },
+  { id: 'solo', name: 'Single Player', history: 'solo-history', hasDraws: false },
+  { id: 'botExhibition', name: 'Bot Exhibition', history: 'bot-history', hasDraws: true },
+  { id: 'playerExhibition', name: 'Player Exhibition', history: 'player-history', hasDraws: true },
 ] as const
 
-function GameResults({ name, result, hasDraws }: {
+function GameResults({ name, history, result, hasDraws }: {
   name: string
+  history: string
   result: Omit<ModeResults, 'draws'> & { draws?: number; abandoned?: number }
   hasDraws: boolean
 }) {
@@ -33,6 +35,7 @@ function GameResults({ name, result, hasDraws }: {
       {metrics.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
     </dl>
     {result.finished === 0 && <p className="account-card-copy mt-auto">No finished games yet.</p>}
+    {result.finished > 0 && <Button variant="ghost" asChild><a href={`#history?view=${history}`} aria-label={`View ${name} history`}>View history</a></Button>}
   </article></Card>
 }
 
@@ -46,9 +49,9 @@ export function PlayerStats({ accountId }: { accountId: string }) {
       <section className="account-section" aria-labelledby="game-results-heading">
         <h2 id="game-results-heading">Game results</h2>
         <div className="account-card-grid">
-          {modes.map(({ id, name, hasDraws }) => <GameResults key={id} name={name} result={currentData[id]} hasDraws={hasDraws} />)}
-          {currentData.privateCoop && <GameResults name="Private co-op" result={currentData.privateCoop} hasDraws={false} />}
-          {currentData.sharedBoardCompetition && <GameResults name="Shared-board competition" result={currentData.sharedBoardCompetition} hasDraws />}
+          {modes.map(({ id, name, history, hasDraws }) => <GameResults key={id} name={name} history={history} result={currentData[id]} hasDraws={hasDraws} />)}
+          {currentData.privateCoop && <GameResults name="Private co-op" history="coop-history" result={currentData.privateCoop} hasDraws={false} />}
+          {currentData.sharedBoardCompetition && <GameResults name="Shared-board competition" history="competition-history" result={currentData.sharedBoardCompetition} hasDraws />}
         </div>
       </section>
       {currentData.rankedSolo && <section className="account-section" aria-labelledby="ranked-solo-heading">

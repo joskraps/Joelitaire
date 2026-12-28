@@ -7,10 +7,10 @@ const accept = (page: Page) => page.getByRole('button', { name: 'Accept match' }
 const raceClock = (page: Page) => page.getByLabel('Race progress').getByText(/^Time remaining /)
 
 When('both players join the ranked queue', async ({ page, race }) => {
-  await page.getByRole('link', { name: 'Ranked Race ladder' }).click()
+  await page.getByRole('link', { name: 'Open Ranked Race' }).click()
   await page.getByRole('button', { name: 'Join ranked queue' }).click()
   await expect(page.getByText('Waiting for an eligible opponent…')).toBeVisible()
-  await race.guest.getByRole('link', { name: 'Ranked Race ladder' }).click()
+  await race.guest.getByRole('link', { name: 'Open Ranked Race' }).click()
   await race.guest.getByRole('button', { name: 'Join ranked queue' }).click()
   await expect(accept(page)).toBeEnabled()
   await expect(accept(race.guest)).toBeEnabled()

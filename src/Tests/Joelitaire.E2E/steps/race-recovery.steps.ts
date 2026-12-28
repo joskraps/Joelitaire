@@ -127,6 +127,7 @@ When('the first player concedes with the same score', async ({ page, race }) => 
     await expect(player.getByText('Your score 0', { exact: true })).toBeVisible()
   }
   await page.getByRole('button', { name: 'Concede', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirm concession' }).click()
   await expect(page.getByText('You conceded', { exact: true })).toBeVisible()
 })
 

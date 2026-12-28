@@ -1,6 +1,6 @@
 import { api } from '@/app/api'
 
-type Badge = {
+export type Badge = {
   id: string
   name: string
   rule: string

@@ -25,7 +25,7 @@ export function DeckAppearance() {
 
   return (
     <section className="account-section" aria-labelledby="appearance-heading">
-      <h2 id="appearance-heading">Appearance</h2>
+      <h2 id="appearance-heading" tabIndex={-1}>Appearance</h2>
       <Card className="account-card deck-settings">
         <div className="deck-settings-label">
           <span id={labelId}>Deck theme</span>

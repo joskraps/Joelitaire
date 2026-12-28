@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Board } from '../gameplay/Board'
 import { GameplayControls } from '../gameplay/GameplayControls'
+import { ConcessionPrompt } from '../gameplay/ConcessionPrompt'
+import { GameResult } from '../gameplay/GameResult'
 import type { Action } from '../gameplay/boardTypes'
 import { exhibitionSnapshot, useLazyReadBotMatchQuery, useMarkPresenceMutation, usePlayBotMatchMutation } from './botMatchApi'
 import type { ExhibitionMatch } from './botMatchApi'
@@ -23,6 +25,7 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
   const [error, setError] = useState('')
   const [moveRejected, setMoveRejected] = useState(false)
   const [pending, setPending] = useState<PendingCommand>()
+  const [conceding, setConceding] = useState(false)
   const sending = useRef(false)
   const [live, setLive] = useState(false)
   const opponent = human ? 'Opponent' : 'Bot'
@@ -153,24 +156,28 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
           <h1>{ranked ? 'Ranked Race' : human ? 'Player Exhibition' : 'Bot Exhibition'}</h1>
           {match?.game && match.winner !== 'void' && <p className="game-score">Your score {match.game.score ?? '—'}</p>}
         </div>
-        {match?.game && match.winner !== 'void' && (
+        {match?.game && !match.winner && (
           <GameplayControls race
-            undoDisabled={isLoading || !!pending || !canPlay || !match.game.canUndo}
-            concedeDisabled={isLoading || !!pending || !canPlay}
+            undoDisabled={isLoading || !!pending || !canPlay || !match.game.canUndo || conceding}
+            concedeDisabled={isLoading || !!pending || !canPlay || conceding}
             onUndo={() => void act({ action: 'undo' })}
-            onConcede={() => void act({ action: 'concede' })}
+            onConcede={() => setConceding(true)}
             clock={<span className="gameplay-mobile-clock" role="timer" aria-label={clockName}>{clockLabel(seconds)}</span>}
           />
         )}
       </div>
+      {conceding && canPlay && <ConcessionPrompt message={human
+        ? 'Concede your run? Your opponent can keep playing.' : 'Concede your run? This ends the race.'}
+        onConfirm={() => { setConceding(false); act({ action: 'concede' }) }} onCancel={() => setConceding(false)} />}
       {error && !match?.game && <p role="alert">{error}</p>}
       {!match ? (error ? <Button onClick={refresh}>Retry race</Button> : <p role="status">Loading race…</p>) : (
         <>
           {match.winner ? (
-            <div className="actions">
-              <p role="status">{match.winner === 'void' ? 'Match voided' : match.winner === 'draw' ? 'Draw' : match.winner === 'player' ? 'You won' : `${opponent} won`}{match.decidedBy && <> · {match.decidedBy}</>}</p>
-              <Button asChild><a href={ranked ? '#ranked' : human ? '#race' : '#race/bot'}>New race</a></Button>
-            </div>
+            <GameResult
+              message={(match.winner === 'void' ? 'Match voided' : match.winner === 'draw' ? 'Draw' : match.winner === 'player' ? 'You won' : `${opponent} won`) + (match.decidedBy ? ` · ${match.decidedBy}` : '')}
+              next={{ href: ranked ? '#ranked' : human ? '#race' : '#race/bot', label: 'New race' }}
+              results={{ href: `#history?view=${ranked ? 'ranked' : human ? 'player' : 'bot'}-history`, label: 'View game history' }}
+            />
           ) : !live && <p role="status">Connecting to live updates…</p>}
           {match.winner === 'void' ? null : waitingForScreens ? <p role="status">Waiting for both game screens to load…</p> : !match.game ? <p role="status">Race starts in {Math.max(0, Math.ceil((start - serverNow) / 1000))}…</p> : (
             <>
@@ -181,11 +188,11 @@ export function ExhibitionPlay({ id, human = false, ranked = false }: { id: stri
                 <span>{opponent} {match.opponentStatus}</span>
                 {match.playerStatus === 'conceded' && <span>You conceded</span>}
               </div>
-              <Board version={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay} onAction={(move) => void act(move)} />
+              {pending && !isLoading && <div className="game-retry actions"><p role="alert">{error}</p><Button onClick={() => void send(pending)}>Retry move</Button></div>}
+              <Board version={match.game.version} game={match.game} disabled={isLoading || !!pending || !canPlay || conceding} onAction={(move) => void act(move)} />
               <p className="feedback" role={error && !moveRejected ? 'alert' : 'status'} data-tone={moveRejected ? 'warning' : undefined}>
-                {isLoading ? 'Sending move…' : error}
+                {isLoading ? 'Sending move…' : pending ? '' : error}
               </p>
-              {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry move</Button>}
             </>
           )}
         </>

@@ -128,12 +128,24 @@ function LinkedProviders({ account, restricted }: { account: Account; restricted
 export function AccountProfile({ account, restricted = false }: { account: Account; restricted?: boolean }) {
   return (
     <AccountPage title="Profile" description="Manage your account details and sign-in security." restricted={restricted}>
+      {!restricted && <nav className="actions" aria-label="Profile sections">
+        {[
+          ['account-details-heading', 'Account details'],
+          ['appearance-heading', 'Appearance'],
+          ['account-security-heading', 'Sign-in and security'],
+          ['delete-account-heading', 'Delete account'],
+        ].map(([id, label]) => <Button key={id} variant="ghost" aria-label={`Go to ${label}`} onClick={() => {
+          const heading = document.getElementById(id)
+          heading?.focus({ preventScroll: true })
+          heading?.scrollIntoView?.({ block: 'start' })
+        }}>{label}</Button>)}
+      </nav>}
       {restricted && <Card className="account-restriction" role="status">
         <strong>Email confirmation required</strong>
         <p className="account-card-copy">Confirm your email before playing or linking a sign-in provider.</p>
       </Card>}
       <section className="account-section" aria-labelledby="account-details-heading">
-        <h2 id="account-details-heading">Account details</h2>
+        <h2 id="account-details-heading" tabIndex={-1}>Account details</h2>
         <div className="account-two-columns">
           <Card asChild className="account-card">
             <section aria-labelledby="account-email-heading">
@@ -151,7 +163,7 @@ export function AccountProfile({ account, restricted = false }: { account: Accou
       </section>
       {!restricted && <DeckAppearance />}
       <section className="account-section" aria-labelledby="account-security-heading">
-        <h2 id="account-security-heading">Sign-in and security</h2>
+        <h2 id="account-security-heading" tabIndex={-1}>Sign-in and security</h2>
         <div className="account-two-columns">
           <Card asChild className="account-card">
             <section aria-labelledby="password-heading">
@@ -163,7 +175,7 @@ export function AccountProfile({ account, restricted = false }: { account: Accou
         </div>
       </section>
       <section className="account-section" aria-labelledby="delete-account-heading">
-        <h2 id="delete-account-heading">Delete account</h2>
+        <h2 id="delete-account-heading" tabIndex={-1}>Delete account</h2>
         <Card asChild className="account-card danger-panel">
           <div><DeleteAccount account={account} /></div>
         </Card>
