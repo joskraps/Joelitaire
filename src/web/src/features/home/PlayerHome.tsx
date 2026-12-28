@@ -38,8 +38,7 @@ export function PlayerHome({ accountId, modes, retryModes }: {
   const hasRankedModes = modes?.dailySolo?.playable || modes?.weeklySolo?.playable || modes?.rankedRace?.playable
 
   return <main className="page-shell home-page">
-    <PageHeading title="Choose a game" back={false}
-      actions={<Button asChild><a href="#history">Game history</a></Button>} />
+    <PageHeading title="Choose a game" back={false} />
     <Card className="home-quick-play">
       <div>
         <h2>{canResume ? 'Your saved deal' : 'Single Player'}</h2>
@@ -54,6 +53,7 @@ export function PlayerHome({ accountId, modes, retryModes }: {
         {retryModes && <Button onClick={retryModes}>Retry modes</Button>}
       </div>
     </Card>
+    <div className="home-history"><Button variant="ghost" asChild><a href="#history">Game history</a></Button></div>
     <div className="home-sections">
       {modes?.sameDealRace.playable && <GameGroup id="solo-games" title="Solo">
         <GameCard title="Bot Exhibition" description="Race a bot on the same deal at your chosen pace." href="#race/bot" />

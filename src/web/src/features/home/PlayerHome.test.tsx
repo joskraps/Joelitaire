@@ -13,6 +13,7 @@ test('opens Home with quick play and hides unavailable modes', async () => {
   expect(screen.queryByRole('region', { name: 'Ranked' })).toBeNull()
   expect(screen.queryByRole('region', { name: 'Play with friends' })).toBeNull()
   await screen.findByRole('link', { name: 'Today’s challenge' })
+  expect(screen.getByRole('main').querySelector('a')?.textContent).toBe('Play Solitaire')
   await userEvent.setup().click(screen.getByRole('link', { name: 'Play Solitaire' }))
   await screen.findByRole('button', { name: 'Deal cards' })
 })
