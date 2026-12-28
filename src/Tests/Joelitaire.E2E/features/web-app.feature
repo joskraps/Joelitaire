@@ -11,3 +11,8 @@ Feature: Installable web app
     Given a player creates an account and signs in
     When the player starts a Draw Three deal from Home
     Then the board stays readable in light and dark mode and remembers the chosen appearance
+    And light and dark illustrated card faces keep their contrast and selection outlines in both appearances
+
+  Scenario: A player uses menus with the keyboard in both appearances
+    Given a player creates an account and signs in
+    Then the home and profile controls have visible keyboard focus in both appearances

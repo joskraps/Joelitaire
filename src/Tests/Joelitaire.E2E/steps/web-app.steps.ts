@@ -1,8 +1,73 @@
-import { expect } from '@playwright/test'
+import { expect, type Locator } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
 import { drawButton, test } from './fixtures.js'
 
 const { Given, Then } = createBdd(test)
+
+function contrast(first: string, second: string) {
+  const luminance = (color: string) => {
+    const channels = color.startsWith('#')
+      ? [1, 3, 5].map(offset => Number.parseInt(color.slice(offset, offset + 2), 16))
+      : color.match(/[\d.]+/g)!.slice(0, 3).map(Number)
+    const [red, green, blue] = channels.map(channel => {
+      const value = channel / 255
+      return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
+    })
+    return .2126 * red + .7152 * green + .0722 * blue
+  }
+  const a = luminance(first)
+  const b = luminance(second)
+  return (Math.max(a, b) + .05) / (Math.min(a, b) + .05)
+}
+
+async function expectFocusOutline(control: Locator, surface: 'inside' | '--background' | '--card') {
+  await expect(control).toBeFocused()
+  await expect(control).toHaveCSS('outline-style', 'solid')
+  await expect(control).toHaveCSS('outline-width', '2px')
+  const colors = await control.evaluate((element, surface) => {
+    const style = getComputedStyle(element)
+    return {
+      outline: style.outlineColor,
+      background: surface === 'inside' ? style.backgroundColor
+        : getComputedStyle(document.documentElement).getPropertyValue(surface).trim(),
+      foreground: style.color,
+    }
+  }, surface)
+  expect(contrast(colors.outline, colors.background)).toBeGreaterThanOrEqual(3)
+  if (surface === 'inside') expect(contrast(colors.foreground, colors.background)).toBeGreaterThanOrEqual(4.5)
+}
+
+Then('the home and profile controls have visible keyboard focus in both appearances', async ({ page }) => {
+  const toggle = page.getByRole('switch', { name: 'Light mode' })
+  const account = page.getByRole('button', { name: 'Account menu' })
+  for (const light of [false, true]) {
+    await page.mouse.move(0, 0)
+    await page.getByRole('link', { name: 'Joelitaire home' }).press('Tab')
+    await expectFocusOutline(toggle, '--card')
+    if (light) await page.keyboard.press('Space')
+    await expect(toggle).toHaveAttribute('aria-checked', String(light))
+    await expectFocusOutline(toggle, '--card')
+    await account.press('ArrowDown')
+    const profile = page.getByRole('menuitem', { name: 'Profile' })
+    await expectFocusOutline(profile, 'inside')
+    await page.keyboard.press('ArrowDown')
+    await expectFocusOutline(page.getByRole('menuitem', { name: 'Your stats' }), 'inside')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Enter')
+    const deck = page.getByRole('button', { name: 'Deck theme Classic' })
+    await deck.press('Enter')
+    const deckMenu = page.getByRole('menu', { name: 'Deck theme' })
+    const focusedDeck = deckMenu.locator('[role="menuitemradio"]:focus')
+    await expectFocusOutline(focusedDeck, 'inside')
+    const firstDeck = await focusedDeck.innerText()
+    await page.keyboard.press('ArrowDown')
+    await expectFocusOutline(focusedDeck, 'inside')
+    await expect(focusedDeck).not.toHaveText(firstDeck)
+    await page.keyboard.press('Escape')
+    await expectFocusOutline(deck, '--card')
+    await page.getByRole('link', { name: 'Joelitaire home' }).click()
+  }
+})
 
 Given('a visitor opens Joelitaire over HTTPS', async ({ page }) => {
   await page.goto('/')
@@ -52,33 +117,69 @@ Then('the board stays readable in light and dark mode and remembers the chosen a
     if (light) await toggle.press('Space')
     await expect(toggle).toHaveAttribute('aria-checked', String(light))
     await expect(stock).toHaveAccessibleDescription('24 in stock')
-    const ratios = await page.getByRole('group', { name: 'Klondike board' }).evaluate(board => {
+    await stock.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await expectFocusOutline(stock, '--background')
+    const { colorScheme, tokens } = await page.getByRole('group', { name: 'Klondike board' }).evaluate(board => {
       const style = getComputedStyle(document.documentElement)
-      const token = (name: string) => style.getPropertyValue(name).trim()
-      const luminance = (color: string) => {
-        const parts = [1, 3, 5].map(offset => Number.parseInt(color.slice(offset, offset + 2), 16) / 255)
-        const [red, green, blue] = parts.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
-        return .2126 * red + .7152 * green + .0722 * blue
-      }
-      const contrast = (first: string, second: string) => {
-        const a = luminance(token(first))
-        const b = luminance(token(second))
-        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05)
-      }
-      return {
-        colorScheme: getComputedStyle(board).colorScheme,
-        edges: contrast('--playing-card-edge', '--background'),
-        slots: contrast('--pile-edge', '--background'),
-        focus: contrast('--ring', '--background'),
-        rank: contrast('--playing-card-ink', '--playing-card'),
-        redSuit: contrast('--playing-card-red', '--playing-card'),
-      }
+      return { colorScheme: getComputedStyle(board).colorScheme, tokens: Object.fromEntries([
+        'background', 'card', 'accent', 'accent-pressed', 'foreground', 'muted-foreground', 'input',
+        'ring', 'warning', 'destructive', 'connection-good', 'selection', 'primary-foreground', 'primary',
+        'primary-hover', 'primary-pressed', 'playing-card-edge', 'pile-edge', 'pile-ink', 'pile-surface',
+        'playing-card-ink', 'playing-card-red', 'playing-card', 'playing-card-mark-dark', 'playing-card-mark-light',
+      ].map(name => [name, style.getPropertyValue('--' + name).trim()])) }
     })
-    expect(ratios.colorScheme).toBe(light ? 'light' : 'dark')
-    for (const ratio of [ratios.edges, ratios.slots, ratios.focus]) expect(ratio).toBeGreaterThanOrEqual(3)
-    for (const ratio of [ratios.rank, ratios.redSuit]) expect(ratio).toBeGreaterThanOrEqual(4.5)
+    expect(colorScheme).toBe(light ? 'light' : 'dark')
+    const check = (first: string, second: string, minimum: number) => {
+      expect(contrast(tokens[first], tokens[second]), `${colorScheme}: ${first} on ${second}`).toBeGreaterThanOrEqual(minimum)
+    }
+    for (const surface of ['background', 'card', 'accent', 'accent-pressed']) {
+      for (const text of ['foreground', 'muted-foreground', 'warning', 'destructive', 'connection-good', 'selection']) {
+        check(text, surface, 4.5)
+      }
+      for (const indicator of ['input', 'ring']) check(indicator, surface, 3)
+    }
+    for (const surface of ['primary', 'primary-hover', 'primary-pressed']) check('primary-foreground', surface, 4.5)
+    for (const edge of ['playing-card-edge', 'pile-edge']) check(edge, 'background', 3)
+    check('pile-edge', 'pile-surface', 3)
+    check('pile-ink', 'pile-surface', 4.5)
+    for (const suit of ['playing-card-ink', 'playing-card-red']) check(suit, 'playing-card', 4.5)
+    check('playing-card-mark-dark', 'playing-card-mark-light', 3)
   }
   await page.reload()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
   await expect(stock).toHaveAccessibleDescription('24 in stock')
+})
+
+Then('light and dark illustrated card faces keep their contrast and selection outlines in both appearances', async ({ page }) => {
+  // Exercise the illustrated face renderer with a test entitlement and no private artwork.
+  await page.route('**/api/account/session', async route => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...await response.json(), supporterPack: true } })
+  })
+  await page.route('**/api/account/deck-themes/**', route => route.fulfill({ status: 404 }))
+  const toggle = page.getByRole('switch', { name: 'Light mode' })
+  const card = page.getByRole('button', { name: /, column [1-7]$/ }).first()
+  for (const theme of ['dust-meridian', 'signal-city']) {
+    await page.evaluate(theme => {
+      localStorage.setItem('joelitaire.deck-theme', theme)
+      localStorage.setItem('joelitaire.color-scheme', 'dark')
+    }, theme)
+    await page.reload()
+    await expect(card.locator('.illustrated-face')).toBeVisible()
+    await card.press('Enter')
+    await expect(card).toHaveAttribute('aria-pressed', 'true')
+    const colors = () => card.evaluate(element => ({
+      paper: getComputedStyle(element).backgroundColor,
+      ink: getComputedStyle(element.querySelector('.face-index')!).color,
+      outline: getComputedStyle(element).boxShadow,
+    }))
+    const dark = await colors()
+    expect(contrast(dark.ink, dark.paper)).toBeGreaterThanOrEqual(4.5)
+    expect(dark.outline.match(/inset/g)).toHaveLength(2)
+    await toggle.press('Space')
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await expect(card).toHaveAttribute('aria-pressed', 'true')
+    expect(await colors()).toEqual(dark)
+  }
 })

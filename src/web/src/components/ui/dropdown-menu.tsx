@@ -2,13 +2,15 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/cn'
 
+const dropdownItemClass = 'cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-highlighted:outline-2 data-highlighted:outline-solid data-highlighted:-outline-offset-2 data-highlighted:outline-ring'
+
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
 export const DropdownMenuRadioGroup = Menu.RadioGroup
 
 export function DropdownMenuRadioItem({ className, ...props }: ComponentProps<typeof Menu.RadioItem>) {
   return <Menu.RadioItem className={cn(
-    'cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent',
+    dropdownItemClass,
     className,
   )} {...props} />
 }
@@ -29,7 +31,7 @@ export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof
 
 export function DropdownMenuItem({ className, ...props }: ComponentProps<typeof Menu.Item>) {
   return <Menu.Item className={cn(
-    'block cursor-pointer rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent data-disabled:cursor-default data-disabled:text-disabled-foreground',
+    'block data-disabled:cursor-default data-disabled:text-disabled-foreground', dropdownItemClass,
     className,
   )} {...props} />
 }
