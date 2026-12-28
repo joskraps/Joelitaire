@@ -1,9 +1,13 @@
 name: Tests
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
   merge_group:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -75,7 +79,11 @@ jobs:
         run: |
           npm --prefix src/web ci
           npm --prefix src/Tests/Joelitaire.E2E ci
-          npm --prefix src/Tests/Joelitaire.E2E exec -- playwright install --with-deps chromium webkit
+          browsers=(chromium)
+          if [[ "$JOELITAIRE_E2E_PASSWORD_RECOVERY" != "true" ]]; then
+            browsers+=(webkit)
+          fi
+          npm --prefix src/Tests/Joelitaire.E2E exec -- playwright install --with-deps "${browsers[@]}"
       - name: Trust the local HTTPS certificate
         run: |
           tls_directory="${XDG_DATA_HOME:-$HOME/.local/share}/Joelitaire/https"
