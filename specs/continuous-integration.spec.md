@@ -8,4 +8,4 @@ Browser tests use isolated Aspire stacks for gameplay and password recovery. Gam
 
 The Full test suite check passes only if every suite succeeds. Require that check and a pull request for merges into main in GitHub repository settings.
 
-Verify that pushing an update to an open pull request targeting main creates one full workflow run on the pull request, and that the required check retains its name and depends on every suite.
+Verify that pushing an update to an open pull request targeting main creates one full workflow run on the pull request and cancels any superseded run for that pull request. Confirm that the required check retains its name and depends on every suite, and that password recovery runs using Chromium.
