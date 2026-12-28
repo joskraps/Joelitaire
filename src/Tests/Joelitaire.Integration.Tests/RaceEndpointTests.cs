@@ -88,7 +88,18 @@ public sealed class RaceEndpointTests(ApiFixture fixture)
         var paired = await (await second.PostAsJsonAsync(queue, new { action = "accept", offerId })).JsonAsync();
         var match = "/api/race/ranked/" + paired.GetProperty("matchId").GetGuid() + "/match";
 
+        await first.PostAsJsonAsync(match + "/presence", new { }).StatusAsync(HttpStatusCode.NoContent);
+        var waitingForScreen = await (await first.GetAsync(match)).JsonAsync();
+        Assert.Equal(JsonValueKind.Null, waitingForScreen.GetProperty("startsAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, waitingForScreen.GetProperty("game").ValueKind);
+        await first.PostAsJsonAsync(match + "/actions", new { commandId = Guid.NewGuid(), expectedVersion = 0, action = "draw" })
+            .StatusAsync(HttpStatusCode.Conflict);
+        await second.PostAsJsonAsync(match + "/presence", new { }).StatusAsync(HttpStatusCode.NoContent);
         await WaitForBoardAsync(first, match);
+        var revealed = await (await second.GetAsync(match)).JsonAsync();
+        var start = revealed.GetProperty("startsAt").GetDateTimeOffset();
+        Assert.Equal(start, revealed.GetProperty("clockStartedAt").GetDateTimeOffset());
+        Assert.Equal(start.AddMinutes(10), revealed.GetProperty("deadline").GetDateTimeOffset());
         await ConcedeAsync(first, match);
         await ConcedeAsync(second, match);
         var standings = await (await first.GetAsync("/api/race/ranked/standings")).JsonAsync();

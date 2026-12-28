@@ -59,6 +59,24 @@ public sealed class RankedRaceTests
 
         var matches = OpenStore();
 
+        async Task<DateTimeOffset> LoadScreens(Guid id, string a, string b)
+        {
+            var waiting = await matches.ReadAsync(a, id, ct, ranked: true);
+            Assert.Null(waiting!.StartsAt);
+            Assert.Null(waiting.Game);
+            Assert.Null(waiting.Deadline);
+            var earlyDraw = new BotMatchCommand(Guid.NewGuid(), "draw", 0, null, null, null);
+            Assert.False((await matches.HandleAsync(a, id, earlyDraw, ct, ranked: true)).Accepted);
+            Assert.Null((await matches.HandleAsync(a, id, null, ct, ranked: true)).View!.StartsAt);
+            var scheduled = (await matches.HandleAsync(b, id, null, ct, ranked: true)).View!;
+            var start = clock.Now.AddSeconds(3);
+            Assert.Equal(start, scheduled.StartsAt);
+            Assert.Null(scheduled.Game);
+            Assert.Equal(start.AddMinutes(10), scheduled.Deadline);
+            Assert.Equal(start, (await matches.HandleAsync(a, id, null, ct, ranked: true)).View!.StartsAt);
+            return start;
+        }
+
         async Task Settle(Guid id, string a, string b, string winner = "draw")
         {
             var left = await matches.ReadAsync(a, id, ct, ranked: true);
@@ -138,6 +156,14 @@ public sealed class RankedRaceTests
                     Assert.Null(entry.Score);
                 }
                 Assert.Empty((await history.Handle(new("outsider", 1), ct)).Games);
+
+                var missingScreen = await Pair("slow", "ready");
+                Assert.Null((await matches.HandleAsync("ready", missingScreen, null, ct, ranked: true)).View!.StartsAt);
+                clock.Now = clock.Now.AddSeconds(30);
+                await matches.AdvanceAsync(ct, exhibition: false, ranked: true);
+                var voidedMatch = await matches.ReadAsync("slow", missingScreen, ct, ranked: true);
+                Assert.Equal("void", voidedMatch!.Winner);
+                Assert.Null(voidedMatch.Game);
                 return;
             }
 
@@ -153,6 +179,7 @@ public sealed class RankedRaceTests
                 var id = await Pair("first", "second");
                 Assert.Null(await matches.ReadAsync("first", id, ct));
                 Assert.Null(await matches.ReadAsync("outsider", id, ct, ranked: true));
+                await LoadScreens(id, "first", "second");
                 clock.Now = clock.Now.AddSeconds(4);
                 if (round == 0)
                 {
@@ -166,6 +193,7 @@ public sealed class RankedRaceTests
                 await Settle(id, "first", "second", round == 0 ? "opponent" : "draw");
             }
 
+            clock.Now = Monday.AddSeconds(-4);
             await Change("first");
             Assert.Equal("waiting", (await Change("second")).Status);
             // The oldest eligible player is paired with the third player despite the cap.
@@ -173,6 +201,7 @@ public sealed class RankedRaceTests
             await Change("first", "accept", third.OfferId);
             var next = await Change("third", "accept", third.OfferId);
             var crossing = Assert.IsType<Guid>(next.MatchId);
+            var startsAt = await LoadScreens(crossing, "first", "third");
             var room = await db.Rooms.AsNoTracking().SingleAsync(room => room.Id == crossing, ct);
             Assert.Equal("first", room.HostId);
             Assert.Equal("third", room.GuestId);
@@ -191,7 +220,7 @@ public sealed class RankedRaceTests
             var recovered = await matches.ReadAsync("first", crossing, ct, ranked: true);
             Assert.Equal(room.StartsAt, recovered!.StartsAt);
             Assert.Equal(committed.View!.Deadline, recovered.Deadline);
-            Assert.Equal(clock.Now.AddMinutes(10), recovered.Deadline);
+            Assert.Equal(startsAt.AddMinutes(10), recovered.Deadline);
             Assert.Equal(23, recovered.Game!.StockCount);
             Assert.Equal(1, recovered.Game.Version);
             Assert.True((await matches.HandleAsync("first", crossing, draw, ct, ranked: true)).Accepted);

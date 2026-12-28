@@ -56,6 +56,8 @@ public sealed class WeeklySoloTests
             db.ChangeTracker.Clear();
         }
 
+        Task<SoloRecord> Read(Guid id) => db.Games.AsNoTracking().SingleAsync(game => game.Id == id, ct);
+
         try
         {
             await db.Database.MigrateAsync(ct);
@@ -64,13 +66,27 @@ public sealed class WeeklySoloTests
             var first = Assert.IsType<Guid>(starts[0]);
             Assert.Equal(first, starts[1]);
             Assert.Single(await db.Games.ToListAsync(ct));
+            var original = await Read(first);
+            Assert.Equal(clock.Now.AddMinutes(10), original.Deadline);
             await Finish(first, null, "void");
 
-            foreach (var score in new long[] { 2008, 50, -10, 2050, 4 })
+            var restored = (await Start("player"))!.Value;
+            Assert.Equal(original.Restore().Snapshot().Board.Stock, (await Read(restored)).Restore().Snapshot().Board.Stock);
+            await Finish(restored, 2008);
+            var second = (await Start("player"))!.Value;
+            var secondBoard = (await Read(second)).Restore().Snapshot().Board;
+            Assert.NotEqual(original.Restore().Snapshot().Board.Stock, secondBoard.Stock);
+            await Finish(second, 50);
+            foreach (var score in new long[] { -10, 2050, 4 })
                 await Finish((await Start("player"))!.Value, score);
             Assert.Null(await Start("player"));
 
-            await Finish((await Start("tied"))!.Value, 2050);
+            var tiedFirst = (await Start("tied"))!.Value;
+            Assert.Equal(original.State, (await Read(tiedFirst)).State);
+            await Finish(tiedFirst, 2050);
+            var tiedSecond = (await Start("tied"))!.Value;
+            Assert.Equal(secondBoard.Stock, (await Read(tiedSecond)).Restore().Snapshot().Board.Stock);
+            await Finish(tiedSecond, 50);
             await Finish((await Start("third"))!.Value, 1200);
             var crossing = (await Start("crossing"))!.Value;
             clock.Now = Monday;

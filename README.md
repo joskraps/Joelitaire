@@ -6,6 +6,8 @@ Gameplay clocks start on the first legal card move or stock action. In [two-play
 
 The signed-in Home dashboard includes personal scores and ranks for the current UTC period and all time in Daily and Weekly Solo. [Home spec](specs/player-home.spec.md)
 
+Weekly Solo gives entrants the same five verified deals in attempt order. Starting a ranked solo run reveals the board and starts its timer. In Ranked Race, the shared timer starts when the board is revealed after both game screens have loaded. [Solo ladder rules](specs/single-player-ladder.spec.md) · [Ranked Race rules](specs/ranked-race.spec.md)
+
 Open **Profile → Appearance** to choose Classic or preview the thirty illustrated decks. The [supporter pack](specs/deck-themes.spec.md) unlocks the illustrated decks for the account. The browser remembers the deck selection. During deployment, the Accounts migration grants the pack to the existing `joskraps2` account. It skips the grant if that account does not exist yet.
 
 Use the sun switch in the header to turn [Light mode](specs/web-app.spec.md#light-and-dark-appearance) on or off. The browser remembers the setting separately from the deck theme.

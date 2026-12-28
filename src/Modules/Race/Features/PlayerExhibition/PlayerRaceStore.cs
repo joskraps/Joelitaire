@@ -21,7 +21,7 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
     }
 
     private static Task<RaceRoom?> FindRoomAsync(IQueryable<RaceRoom> rooms, string player, Guid id,
-        CancellationToken cancellation, bool ranked) => rooms.SingleOrDefaultAsync(item => item.Id == id && item.IsRanked == ranked && item.StartsAt != null &&
+        CancellationToken cancellation, bool ranked) => rooms.SingleOrDefaultAsync(item => item.Id == id && item.IsRanked == ranked && (ranked || item.StartsAt != null) &&
             (item.HostId == player || item.GuestId == player), cancellation);
 
     public Task<(PlayerRaceView? View, bool Accepted)> HandleAsync(string player, Guid id, BotMatchCommand? command, CancellationToken cancellation, bool ranked = false, GameplayCommandMeasurement? measurement = null) =>
@@ -66,6 +66,24 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                         settled = true;
                     }
                     return (PlayerRaceView.Void(room, now), false);
+                }
+                if (room.StartsAt is null)
+                {
+                    if (room.NextUpdateAt <= now)
+                        room.VoidRankedMatch(now);
+                    else if (command is null && room.AcknowledgeScreen(host, now))
+                    {
+                        var start = now.AddSeconds(3);
+                        if (await RankedMatchmaking.CountPairAsync(db, room.HostId, room.GuestId!, start, operationToken) >= 3)
+                            room.VoidRankedMatch(now);
+                        else
+                            room.ScheduleRankedStart(start);
+                    }
+
+                    await db.SaveChangesAsync(operationToken);
+                    settled = room.CompletedAt is not null;
+                    changed = settled || room.StartsAt is not null;
+                    return (settled ? PlayerRaceView.Void(room, now) : PlayerRaceView.Read(room, match, host, now), command is null);
                 }
                 var reconnecting = room.IsDisconnected(host, now);
                 var updateDue = room.NextUpdateAt <= now;
@@ -151,7 +169,7 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                 if (room is null)
                     return false;
 
-                var match = Restore(room);
+                var match = room.StartsAt is null ? null : Restore(room);
                 if (match is null) room.VoidRankedMatch(receipt.At);
                 var expired = match is null ? 0 : Advance(room, match, receipt.At);
                 if (match is not null) room.SaveMatch(match, receipt.At);
