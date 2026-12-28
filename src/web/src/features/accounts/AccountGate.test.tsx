@@ -785,8 +785,7 @@ test('shows a server round-trip measurement in the shared footer', async () => {
   view()
   const footer = screen.getByRole('contentinfo')
   expect(within(footer).getByText('Measuring…')).toBeTruthy()
-  await within(footer).findByText(/^\d+ ms$/)
-  expect(within(footer).getByRole('img', { name: /^(Good|Fair|Slow) connection$/ })).toBeTruthy()
+  await within(footer).findByText(/^\d+ ms \((Good|Fair|Slow)\)$/)
 })
 
 test('reports a failed server latency measurement', async () => {
