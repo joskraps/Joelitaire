@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useMeasureServerLatencyMutation } from './serverStatusApi'
 
 const probeInterval = 10_000
-const dotColor = { Good: 'bg-connection-good', Fair: 'bg-ring', Slow: 'bg-destructive' }
+const dotColor = { Good: 'bg-connection-good', Fair: 'bg-warning', Slow: 'bg-destructive' }
 
 export function ServerLatency() {
   const [measure] = useMeasureServerLatencyMutation()
@@ -36,10 +36,10 @@ export function ServerLatency() {
   return (
     <span className="inline-flex items-center gap-1.5">
       {quality && (
-        <span role="img" aria-label={quality + ' connection'} className={'size-2 rounded-full ' + dotColor[quality]} />
+        <span aria-hidden="true" className={'size-2 rounded-full ' + dotColor[quality]} />
       )}
       Server latency <span className="font-medium tabular-nums text-foreground">
-        {latency === undefined ? 'Measuring…' : latency === null ? 'Unavailable' : `${latency} ms`}
+        {latency === undefined ? 'Measuring…' : latency === null ? 'Unavailable' : `${latency} ms (${quality})`}
       </span>
     </span>
   )
