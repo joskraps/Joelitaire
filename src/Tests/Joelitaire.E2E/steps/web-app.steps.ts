@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
-import { test } from './fixtures.js'
+import { drawButton, test } from './fixtures.js'
 
 const { Given, Then } = createBdd(test)
 
@@ -42,4 +42,43 @@ Then('public support and privacy information is available before sign-in', async
   await page.getByRole('navigation', { name: 'Account information' }).getByRole('link', { name: 'Privacy' }).click()
   await expect(page.getByRole('heading', { name: 'Privacy', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Keeping and deleting information' })).toBeVisible()
+})
+
+Then('the board stays readable in light and dark mode and remembers the chosen appearance', async ({ page }) => {
+  const toggle = page.getByRole('switch', { name: 'Light mode' })
+  const stock = drawButton(page)
+  await expect(stock).toHaveAccessibleDescription('24 in stock')
+  for (const light of [false, true]) {
+    if (light) await toggle.press('Space')
+    await expect(toggle).toHaveAttribute('aria-checked', String(light))
+    await expect(stock).toHaveAccessibleDescription('24 in stock')
+    const ratios = await page.getByRole('group', { name: 'Klondike board' }).evaluate(board => {
+      const style = getComputedStyle(document.documentElement)
+      const token = (name: string) => style.getPropertyValue(name).trim()
+      const luminance = (color: string) => {
+        const parts = [1, 3, 5].map(offset => Number.parseInt(color.slice(offset, offset + 2), 16) / 255)
+        const [red, green, blue] = parts.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        return .2126 * red + .7152 * green + .0722 * blue
+      }
+      const contrast = (first: string, second: string) => {
+        const a = luminance(token(first))
+        const b = luminance(token(second))
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05)
+      }
+      return {
+        colorScheme: getComputedStyle(board).colorScheme,
+        edges: contrast('--playing-card-edge', '--background'),
+        slots: contrast('--pile-edge', '--background'),
+        focus: contrast('--ring', '--background'),
+        rank: contrast('--playing-card-ink', '--playing-card'),
+        redSuit: contrast('--playing-card-red', '--playing-card'),
+      }
+    })
+    expect(ratios.colorScheme).toBe(light ? 'light' : 'dark')
+    for (const ratio of [ratios.edges, ratios.slots, ratios.focus]) expect(ratio).toBeGreaterThanOrEqual(3)
+    for (const ratio of [ratios.rank, ratios.redSuit]) expect(ratio).toBeGreaterThanOrEqual(4.5)
+  }
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-checked', 'true')
+  await expect(stock).toHaveAccessibleDescription('24 in stock')
 })
