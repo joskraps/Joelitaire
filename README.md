@@ -196,7 +196,7 @@ On GitHub, protect `main` by requiring a pull request and the **Full test suite*
 
 ## Build and test
 
-For feature changes, run the affected tests locally. GitHub Actions runs the complete suites on push and on pull requests targeting `main`.
+For feature changes, run the affected tests locally. GitHub Actions runs the complete suites on pull requests targeting `main`, pushes to `main`, and merge queue checks.
 
 ```powershell
 dotnet build Joelitaire.slnx
