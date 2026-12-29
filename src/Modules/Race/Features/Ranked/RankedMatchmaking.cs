@@ -6,6 +6,9 @@ namespace Joelitaire.Modules.Race;
 
 public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
 {
+    internal const int DailyOpponentLimit = 3;
+    private const int ReadyCheckSeconds = 30;
+
     public async Task<RankedQueueStatus> ReadAsync(string player, CancellationToken ct)
     {
         var match = await ActiveMatchAsync(player, ct).ConfigureAwait(false);
@@ -55,7 +58,7 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
             var waiting = queue.Where(item => item.OfferId is null && item.CooldownUntil is null).ToList();
             if (waiting.Count >= 2)
             {
-                var day = RankedPeriod.Day(now.AddSeconds(3));
+                var day = RankedPeriod.Day(now.AddSeconds(RaceTiming.StartCountdownSeconds));
                 var tomorrow = day.AddDays(1);
                 var counts = await db.Rooms.Where(room => room.IsRanked && room.StartsAt >= day &&
                         room.StartsAt < tomorrow && (room.RankedWinner == null || room.RankedWinner != "void"))
@@ -67,11 +70,11 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
                 {
                     var first = waiting[i];
                     var secondIndex = waiting.FindIndex(i + 1, candidate =>
-                        pairCounts.GetValueOrDefault(Pair(first.PlayerId, candidate.PlayerId)) < 3);
+                        pairCounts.GetValueOrDefault(Pair(first.PlayerId, candidate.PlayerId)) < DailyOpponentLimit);
                     if (secondIndex < 0) continue;
                     var second = waiting[secondIndex];
                     first.OfferId = second.OfferId = Guid.NewGuid();
-                    first.ReadyUntil = second.ReadyUntil = now.AddSeconds(30);
+                    first.ReadyUntil = second.ReadyUntil = now.AddSeconds(ReadyCheckSeconds);
                     offered.Add(first.JoinedAt);
                     offered.Add(second.JoinedAt);
                     waiting.RemoveAt(secondIndex);
@@ -119,8 +122,8 @@ public sealed class RankedMatchmaking(RaceDb db, TimeProvider time)
         if (!opponent.Accepted) return null;
 
         // Recheck against the actual start day if the accept arrived across midnight.
-        var played = await CountPairAsync(db, entry.PlayerId, opponent.PlayerId, now.AddSeconds(3), ct).ConfigureAwait(false);
-        if (played >= 3)
+        var played = await CountPairAsync(db, entry.PlayerId, opponent.PlayerId, now.AddSeconds(RaceTiming.StartCountdownSeconds), ct).ConfigureAwait(false);
+        if (played >= DailyOpponentLimit)
         {
             entry.Requeue();
             opponent.Requeue();

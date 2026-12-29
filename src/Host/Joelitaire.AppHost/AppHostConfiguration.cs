@@ -1,5 +1,14 @@
+using System.Globalization;
+
 internal static class AppHostConfiguration
 {
+    private const int DefaultLocalWebPort = 5174;
+    private const int BrowserTestsWebPort = 5175;
+    private const int PasswordRecoveryInboxPort = 18026;
+    private const string EmailConfirmationOrigin = "Accounts:EmailConfirmation:Origin";
+    private static readonly string[] PreviewModes =
+        ["RankedRace", "PrivateCoop", "SharedBoardCompetition", "DailySolo", "WeeklySolo", "SameDealRace"];
+
     internal static void Configure(IDistributedApplicationBuilder builder, string tlsDirectory)
     {
         var certificate = Path.Combine(tlsDirectory, "joelitaire.pem");
@@ -10,6 +19,7 @@ internal static class AppHostConfiguration
         var browserTests = bool.TryParse(builder.Configuration["BrowserTests:Enabled"], out var enabled) && enabled;
         var passwordRecoveryTests = browserTests &&
             bool.TryParse(builder.Configuration["BrowserTests:PasswordRecovery"], out var recovery) && recovery;
+        var webPort = browserTests ? BrowserTestsWebPort : ReadLocalWebPort(builder.Configuration["LocalWeb:Port"]);
         var volume = builder.Configuration["Storage:SqlVolume"] ?? "joelitaire-sql-data";
         var sql = builder.AddSqlServer("sql");
         if (!browserTests)
@@ -19,7 +29,7 @@ internal static class AppHostConfiguration
 
         var mail = builder.AddContainer("mail", "axllent/mailpit", "v1.27.8")
             .WithEndpoint(name: "smtp", targetPort: 1025)
-            .WithHttpEndpoint(name: "inbox", targetPort: 8025, port: passwordRecoveryTests ? 18026 : null);
+            .WithHttpEndpoint(name: "inbox", targetPort: 8025, port: passwordRecoveryTests ? PasswordRecoveryInboxPort : null);
 
         var migrator = builder.AddProject<Projects.Joelitaire_DbMigrator>("db-migrator")
             .WithReference(database)
@@ -30,12 +40,6 @@ internal static class AppHostConfiguration
             ? builder.AddProject<Projects.Joelitaire_Api>("api", launchProfileName: null).WithHttpsEndpoint()
             : builder.AddProject<Projects.Joelitaire_Api>("api");
         api
-            .WithEnvironment("GameModes__RankedRace", browserTests ? "true" : builder.Configuration["GameModes:RankedRace"] ?? "false")
-            .WithEnvironment("GameModes__PrivateCoop", browserTests ? "true" : builder.Configuration["GameModes:PrivateCoop"] ?? "false")
-            .WithEnvironment("GameModes__SharedBoardCompetition", browserTests ? "true" : builder.Configuration["GameModes:SharedBoardCompetition"] ?? "false")
-            .WithEnvironment("GameModes__DailySolo", browserTests ? "true" : builder.Configuration["GameModes:DailySolo"] ?? "false")
-            .WithEnvironment("GameModes__WeeklySolo", browserTests ? "true" : builder.Configuration["GameModes:WeeklySolo"] ?? "false")
-            .WithEnvironment("GameModes__SameDealRace", browserTests ? "true" : builder.Configuration["GameModes:SameDealRace"] ?? "false")
             .WithEnvironment("Kestrel__Certificates__Default__Path", certificate)
             .WithEnvironment("Kestrel__Certificates__Default__KeyPath", privateKey)
             .WithReference(database)
@@ -48,18 +52,53 @@ internal static class AppHostConfiguration
             .WaitForCompletion(migrator)
             .WithHttpHealthCheck("/health", endpointName: "https");
 
+        ConfigureApiProfile(builder, api, browserTests, passwordRecoveryTests, webPort);
+
         if (builder.Configuration["DatabaseOptions:MigrationsAssembly"] is { Length: > 0 } migrationsAssembly)
         {
             migrator.WithEnvironment("DatabaseOptions__MigrationsAssembly", migrationsAssembly);
             api.WithEnvironment("DatabaseOptions__MigrationsAssembly", migrationsAssembly);
         }
 
+        if (!browserTests)
+            builder.AddLocalMetrics(api);
+
+        builder.AddJavaScriptApp("web", "../../web")
+            .WithHttpsEndpoint(port: webPort, targetPort: webPort, isProxied: false)
+            .WithEnvironment("JOELITAIRE_WEB_PORT", webPort.ToString(CultureInfo.InvariantCulture))
+            .WithReference(api)
+            .WithEnvironment("API_PROXY_TARGET", api.GetEndpoint("https"))
+            .WithEnvironment("JOELITAIRE_TLS_CERT", certificate)
+            .WithEnvironment("JOELITAIRE_TLS_KEY", privateKey)
+            .WaitFor(api);
+    }
+
+    private static int ReadLocalWebPort(string? value)
+    {
+        if (value is null)
+            return DefaultLocalWebPort;
+        if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
+            throw new InvalidOperationException("LocalWeb:Port must be an integer between 1 and 65535.");
+        return port;
+    }
+
+    private static void ConfigureApiProfile(IDistributedApplicationBuilder builder, IResourceBuilder<ProjectResource> api,
+        bool browserTests, bool passwordRecoveryTests, int webPort)
+    {
+        foreach (var mode in PreviewModes)
+            api.WithEnvironment($"GameModes__{mode}", browserTests ? "true" : builder.Configuration[$"GameModes:{mode}"] ?? "false");
+
+        var confirmationKey = EmailConfirmationOrigin.Replace(":", "__", StringComparison.Ordinal);
         if (browserTests)
         {
             api.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
                 .WithEnvironment("GameModes__Solo", "true")
                 .WithEnvironment("AbuseProtection__RegistrationPermitLimit", "100")
-                .WithEnvironment("Accounts__EmailConfirmation__Origin", passwordRecoveryTests ? "https://localhost:5175" : "");
+                .WithEnvironment(confirmationKey, passwordRecoveryTests ? $"https://localhost:{webPort}" : "");
+        }
+        else if (builder.ExecutionContext.IsRunMode && builder.Configuration[EmailConfirmationOrigin] is { Length: > 0 } confirmationOrigin)
+        {
+            api.WithEnvironment(confirmationKey, confirmationOrigin);
         }
 
         if (builder.ExecutionContext.IsRunMode &&
@@ -67,21 +106,5 @@ internal static class AppHostConfiguration
         {
             api.WithEnvironment("RaceLobbyPreview", "true");
         }
-
-        if (!browserTests && builder.ExecutionContext.IsRunMode && builder.Configuration["Accounts:EmailConfirmation:Origin"] is { Length: > 0 } confirmationOrigin)
-            api.WithEnvironment("Accounts__EmailConfirmation__Origin", confirmationOrigin);
-
-        if (!browserTests)
-            builder.AddLocalMetrics(api);
-
-        var webPort = browserTests ? 5175 : 5174;
-        builder.AddJavaScriptApp("web", "../../web")
-            .WithHttpsEndpoint(port: webPort, targetPort: webPort, isProxied: false)
-            .WithEnvironment("JOELITAIRE_WEB_PORT", webPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
-            .WithReference(api)
-            .WithEnvironment("API_PROXY_TARGET", api.GetEndpoint("https"))
-            .WithEnvironment("JOELITAIRE_TLS_CERT", certificate)
-            .WithEnvironment("JOELITAIRE_TLS_KEY", privateKey)
-            .WaitFor(api);
     }
 }

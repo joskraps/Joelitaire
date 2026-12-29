@@ -73,8 +73,8 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                         room.VoidRankedMatch(now);
                     else if (command is null && room.AcknowledgeScreen(host, now))
                     {
-                        var start = now.AddSeconds(3);
-                        if (await RankedMatchmaking.CountPairAsync(db, room.HostId, room.GuestId!, start, operationToken) >= 3)
+                        var start = now.AddSeconds(RaceTiming.StartCountdownSeconds);
+                        if (await RankedMatchmaking.CountPairAsync(db, room.HostId, room.GuestId!, start, operationToken) >= RankedMatchmaking.DailyOpponentLimit)
                             room.VoidRankedMatch(now);
                         else
                             room.ScheduleRankedStart(start);

@@ -78,6 +78,7 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `GameModes:PrivateCoop`, `GameModes:SharedBoardCompetition`, `GameModes:DailySolo`, `GameModes:WeeklySolo`, `GameModes:RankedRace`, `GameModes:SameDealRace` | AppHost for local Aspire, API for a standalone deployment | These previews default to off. Same-Deal Race enables both Exhibition modes locally. A standalone API also needs `RaceLobbyPreview=true` to release the Exhibition routes. |
 | `GameModes:Solo` | API | Regular Single Player is enabled by default. The API checks availability on game routes. |
 | `Storage:SqlVolume` | AppHost | Select the Docker volume for SQL Server. |
+| `LocalWeb:Port` | AppHost | Override the ordinary local web HTTPS port. Defaults to `5174`. The isolated browser test profile uses `5175`. |
 | `ConnectionStrings:joelitaire`, `ConnectionStrings:cache` | API | SQL Server and Redis connections. Aspire supplies both locally. |
 | `ConnectionStrings:joelitaire` | DbMigrator | SQL Server connection with schema-change permissions. Aspire supplies it locally. |
 | `DatabaseOptions:MigrationsAssembly` | AppHost for a shared local override, API and DbMigrator for standalone deployments | Shared migration assembly, defaulting to `Joelitaire.Migrations.SqlServer`. |
@@ -201,6 +202,12 @@ On GitHub, protect `main` by requiring a pull request and the **Full test suite*
 ## Build and test
 
 For feature changes, run the affected tests locally. GitHub Actions runs the complete suites on pull requests targeting `main`, pushes to `main`, and merge queue checks.
+
+The .NET build checks handwritten module and host C# for unused imports and requires imports outside namespaces. To fix both rules locally, run:
+
+```powershell
+dotnet format style Joelitaire.slnx --diagnostics IDE0005 IDE0065 --include src/Modules/ src/Host/ --exclude src/Host/Joelitaire.Migrations.SqlServer/
+```
 
 ```powershell
 dotnet build Joelitaire.slnx

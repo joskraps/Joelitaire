@@ -37,12 +37,38 @@ public sealed class AppHostConfigurationTests
         var builder = NewBuilder();
         builder.Configuration["BrowserTests:Enabled"] = "true";
         builder.Configuration["BrowserTests:PasswordRecovery"] = "true";
+        builder.Configuration["LocalWeb:Port"] = "5274";
         AppHostConfiguration.Configure(builder, files.DirectoryPath);
 
         var mail = builder.Resources.Single(resource => resource.Name == "mail");
         Assert.Contains(mail.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Name == "inbox" && endpoint.Port == 18026);
+        var web = builder.Resources.Single(resource => resource.Name == "web");
+        Assert.Contains(web.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 5175 && endpoint.TargetPort == 5175);
     }
 
+    [Fact]
+    public void Local_web_port_override_changes_the_listening_port()
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration["LocalWeb:Port"] = "5274";
+        AppHostConfiguration.Configure(builder, files.DirectoryPath);
+        var web = builder.Resources.Single(resource => resource.Name == "web");
+        Assert.Contains(web.Annotations.OfType<EndpointAnnotation>(), endpoint => endpoint.Port == 5274 && endpoint.TargetPort == 5274);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("65536")]
+    [InlineData("invalid")]
+    public void Local_web_port_must_be_valid(string port)
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration["LocalWeb:Port"] = port;
+        var failure = Assert.Throws<InvalidOperationException>(() => AppHostConfiguration.Configure(builder, files.DirectoryPath));
+        Assert.Contains("LocalWeb:Port", failure.Message);
+    }
     [Fact]
     public void Local_start_requires_a_certificate_and_key()
     {

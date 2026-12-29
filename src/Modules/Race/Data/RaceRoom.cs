@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Joelitaire.Modules.Gameplay;
 
 namespace Joelitaire.Modules.Race;
 
@@ -32,7 +31,7 @@ internal sealed class RaceRoom
 
     public void Begin(DateTimeOffset now)
     {
-        StartsAt = now.AddSeconds(3);
+        StartsAt = now.AddSeconds(RaceTiming.StartCountdownSeconds);
         HostContact = GuestContact = StartsAt;
         var deal = ExhibitionDeals.Choose(DrawCount, GuaranteedSolvable);
         SaveMatch(new(new(deal.Copy(), DrawCount), new(deal.Copy(), DrawCount), null, null, clockStartsOnPlay: true), now);
@@ -74,7 +73,7 @@ internal sealed class RaceRoom
         NextUpdateAt = null;
     }
 
-    public bool IsDisconnected(bool host, DateTimeOffset now) => StartsAt != null && LastContact(host).AddSeconds(15) <= now;
+    public bool IsDisconnected(bool host, DateTimeOffset now) => StartsAt != null && LastContact(host).AddSeconds(RaceTiming.DisconnectedAfterSeconds) <= now;
 
     public void Contact(bool host, DateTimeOffset now)
     {
@@ -124,13 +123,13 @@ internal sealed class RaceRoom
     {
         if (run.EndedAt is not null)
             return null;
-        var lostAt = LastContact(host).AddSeconds(15);
-        return lostAt > now ? lostAt : lostAt.AddSeconds(60);
+        var lostAt = LastContact(host).AddSeconds(RaceTiming.DisconnectedAfterSeconds);
+        return lostAt > now ? lostAt : lostAt.AddSeconds(RaceTiming.ReconnectGraceSeconds);
     }
 
     private static void AdvanceRun(RaceRun run, DateTimeOffset contact, DateTimeOffset now, DateTimeOffset? deadline)
     {
-        var forfeit = contact.AddSeconds(75);
+        var forfeit = contact.AddSeconds(RaceTiming.ForfeitAfterSeconds);
         if (deadline is { } end && end <= now && end <= forfeit)
             run.End("timedOut", end);
         else if (forfeit <= now)

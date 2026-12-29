@@ -25,6 +25,12 @@ See the [foundation expansion spec](foundations.spec.md) for the approved infras
 - Within backend projects, group files by concern or use case. Keep module registration at the module root, data models with the owning module, and endpoint handlers, validators, and contracts near their feature. Place standalone types in named files. Closely related implementation details may stay together.
 - Keep existing EF Core migration IDs and history tables when moving projects so the existing SQL Server data remains usable. Use a stable named Aspire data volume. Existing checkouts can select their prior volume via `Storage:SqlVolume`.
 
+### Backend maintenance
+
+Handwritten C# in Modules and Hosts must compile without unused imports or imports inside namespaces. Enforce these rules through the SDK build, including the required CI suite. Keep historical SQL Server migrations, generated sources, Foundations, and test code outside this lint scope.
+
+Keep operator configuration at the host boundary. Aspire's local web port can be overridden through `LocalWeb:Port` and defaults to 5174. Browser test profiles retain their isolated endpoints. Resolve the browser origin from the same port used for its endpoint. Share protocol timing values within their owning multiplayer module, with the reconnect forfeit deadline derived from the disconnect threshold and grace period.
+
 
 ## Server authority
 

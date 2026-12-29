@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0.302 AS build
 WORKDIR /source
 ARG TARGETARCH
-COPY global.json .
+COPY global.json .editorconfig ./
 COPY licenses/nuget-runtime-notices.txt licenses/
 COPY deploy/docker/verify-dotnet-release-dependencies.sh /source/verify-dotnet-release-dependencies.sh
 COPY src/Directory.Build.props src/
