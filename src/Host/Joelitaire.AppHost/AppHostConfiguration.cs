@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Configuration;
 
 internal static class AppHostConfiguration
 {
@@ -16,9 +17,11 @@ internal static class AppHostConfiguration
         if (builder.ExecutionContext.IsRunMode && (!File.Exists(certificate) || !File.Exists(privateKey)))
             throw new InvalidOperationException("Run scripts/setup-local-https.ps1 before starting the app locally.");
 
-        var browserTests = bool.TryParse(builder.Configuration["BrowserTests:Enabled"], out var enabled) && enabled;
-        var passwordRecoveryTests = browserTests &&
-            bool.TryParse(builder.Configuration["BrowserTests:PasswordRecovery"], out var recovery) && recovery;
+        var browserTests = ReadFlag(builder.Configuration, "BrowserTests:Enabled");
+        var passwordRecovery = ReadFlag(builder.Configuration, "BrowserTests:PasswordRecovery");
+        var passwordRecoveryTests = browserTests && passwordRecovery;
+        var previewModes = PreviewModes.ToDictionary(mode => mode,
+            mode => ReadFlag(builder.Configuration, $"GameModes:{mode}"));
         var webPort = browserTests ? BrowserTestsWebPort : ReadLocalWebPort(builder.Configuration["LocalWeb:Port"]);
         var volume = builder.Configuration["Storage:SqlVolume"] ?? "joelitaire-sql-data";
         var sql = builder.AddSqlServer("sql");
@@ -52,7 +55,7 @@ internal static class AppHostConfiguration
             .WaitForCompletion(migrator)
             .WithHttpHealthCheck("/health", endpointName: "https");
 
-        ConfigureApiProfile(builder, api, browserTests, passwordRecoveryTests, webPort);
+        ConfigureApiProfile(builder, api, browserTests, passwordRecoveryTests, webPort, previewModes);
 
         if (builder.Configuration["DatabaseOptions:MigrationsAssembly"] is { Length: > 0 } migrationsAssembly)
         {
@@ -73,6 +76,16 @@ internal static class AppHostConfiguration
             .WaitFor(api);
     }
 
+    private static bool ReadFlag(IConfiguration configuration, string key)
+    {
+        var value = configuration[key];
+        if (value is null)
+            return false;
+        if (!bool.TryParse(value, out var enabled))
+            throw new InvalidOperationException($"{key} must be true or false.");
+        return enabled;
+    }
+
     private static int ReadLocalWebPort(string? value)
     {
         if (value is null)
@@ -83,10 +96,10 @@ internal static class AppHostConfiguration
     }
 
     private static void ConfigureApiProfile(IDistributedApplicationBuilder builder, IResourceBuilder<ProjectResource> api,
-        bool browserTests, bool passwordRecoveryTests, int webPort)
+        bool browserTests, bool passwordRecoveryTests, int webPort, IReadOnlyDictionary<string, bool> previewModes)
     {
-        foreach (var mode in PreviewModes)
-            api.WithEnvironment($"GameModes__{mode}", browserTests ? "true" : builder.Configuration[$"GameModes:{mode}"] ?? "false");
+        foreach (var (mode, enabled) in previewModes)
+            api.WithEnvironment($"GameModes__{mode}", browserTests || enabled ? "true" : "false");
 
         var confirmationKey = EmailConfirmationOrigin.Replace(":", "__", StringComparison.Ordinal);
         if (browserTests)
@@ -102,7 +115,7 @@ internal static class AppHostConfiguration
         }
 
         if (builder.ExecutionContext.IsRunMode &&
-            (browserTests || (bool.TryParse(builder.Configuration["GameModes:SameDealRace"], out var racePreview) && racePreview)))
+            (browserTests || previewModes["SameDealRace"]))
         {
             api.WithEnvironment("RaceLobbyPreview", "true");
         }

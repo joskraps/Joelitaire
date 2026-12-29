@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 using Xunit;
@@ -19,6 +20,23 @@ namespace Joelitaire.Foundations.Tests;
 
 public sealed class MailAndTelemetryTests
 {
+    [Theory]
+    [InlineData("Mail:Host", " ")]
+    [InlineData("Mail:Port", "0")]
+    [InlineData("Mail:Port", "65536")]
+    [InlineData("Mail:From", "<>")]
+    public async Task Invalid_smtp_settings_fail_on_host_start(string key, string value)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration[key] = value;
+        builder.Services.AddJoelitaireMail(builder.Configuration);
+        await using var app = builder.Build();
+
+        var failure = await Assert.ThrowsAsync<OptionsValidationException>(() => app.StartAsync());
+        Assert.Contains(key, failure.Message);
+    }
+
     [Fact]
     public async Task Smtp_service_sends_an_html_message_to_the_configured_server()
     {

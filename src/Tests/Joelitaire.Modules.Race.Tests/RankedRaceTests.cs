@@ -55,7 +55,7 @@ public sealed class RankedRaceTests
         }
 
         PlayerRaceStore OpenStore() => new(app.Services.GetRequiredService<IServiceScopeFactory>(), clock,
-            app.Services.GetRequiredService<RealtimePublisher>(), app.Services.GetRequiredService<ILogger<PlayerRaceStore>>());
+            new PlayerRaceNotifications(app.Services.GetRequiredService<RealtimePublisher>()), app.Services.GetRequiredService<ILogger<PlayerRaceStore>>());
 
         var matches = OpenStore();
 

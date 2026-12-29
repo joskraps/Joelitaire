@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class RankedQueueWorker(IServiceScopeFactory scopes, GameModeAvailability modes,
+internal sealed class RankedQueueWorker(TimeProvider time, IServiceScopeFactory scopes, GameModeAvailability modes,
     ILogger<RankedQueueWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2), time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             if (!modes.Get(GameMode.RankedRace).Playable) continue;
