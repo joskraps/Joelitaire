@@ -1,0 +1,10 @@
+root = true
+
+[src/{Modules,Host}/**/*.cs]
+dotnet_diagnostic.IDE0005.severity = error
+dotnet_diagnostic.IDE0065.severity = error
+csharp_using_directive_placement = outside_namespace
+
+[src/Host/Joelitaire.Migrations.SqlServer/**/*.cs]
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.IDE0065.severity = none

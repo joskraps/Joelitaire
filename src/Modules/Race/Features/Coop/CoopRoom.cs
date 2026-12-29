@@ -5,6 +5,7 @@ namespace Joelitaire.Modules.Race;
 
 internal sealed class CoopRoom
 {
+    private const int DisconnectedTurnSeconds = 15;
     public Guid Id { get; init; } = Guid.NewGuid();
     public required string HostId { get; init; }
     public string? GuestId { get; set; }
@@ -38,7 +39,7 @@ internal sealed class CoopRoom
     internal bool HasPlayer(string player) => HostId == player || GuestId == player;
     internal KlondikeBoard? Board() => BoardState is null ? null :
         KlondikeBoard.Restore(JsonSerializer.Deserialize<BoardSnapshot>(BoardState)!);
-    internal bool IsConnected(bool host, DateTimeOffset now) => (host ? HostContact : GuestContact)?.AddSeconds(15) > now;
+    internal bool IsConnected(bool host, DateTimeOffset now) => (host ? HostContact : GuestContact)?.AddSeconds(RaceTiming.DisconnectedAfterSeconds) > now;
 
     internal void Contact(bool host, DateTimeOffset now)
     {
@@ -51,8 +52,8 @@ internal sealed class CoopRoom
     internal void Advance(DateTimeOffset now)
     {
         if (Status != "playing") return;
-        var hostExpired = HostContact!.Value.AddSeconds(75) <= now;
-        var guestExpired = GuestContact!.Value.AddSeconds(75) <= now;
+        var hostExpired = HostContact!.Value.AddSeconds(RaceTiming.ForfeitAfterSeconds) <= now;
+        var guestExpired = GuestContact!.Value.AddSeconds(RaceTiming.ForfeitAfterSeconds) <= now;
         if (hostExpired || guestExpired)
         {
             if (Competitive)
@@ -65,7 +66,7 @@ internal sealed class CoopRoom
             return;
         }
 
-        if (!IsConnected(HostTurn, now) && TurnStartedAt!.Value.AddSeconds(15) <= now)
+        if (!IsConnected(HostTurn, now) && TurnStartedAt!.Value.AddSeconds(DisconnectedTurnSeconds) <= now)
         {
             ConsecutivePasses = 0;
             NextTurn(now);
@@ -208,10 +209,10 @@ internal sealed class CoopRoom
 
     private void ScheduleCheck()
     {
-        var contact = (HostTurn ? HostContact : GuestContact)!.Value.AddSeconds(15);
-        var turn = TurnStartedAt!.Value.AddSeconds(15);
+        var contact = (HostTurn ? HostContact : GuestContact)!.Value.AddSeconds(RaceTiming.DisconnectedAfterSeconds);
+        var turn = TurnStartedAt!.Value.AddSeconds(DisconnectedTurnSeconds);
         var passAt = contact > turn ? contact : turn;
-        NextCheckAt = new[] { HostContact!.Value.AddSeconds(75), GuestContact!.Value.AddSeconds(75), passAt }.Min();
+        NextCheckAt = new[] { HostContact!.Value.AddSeconds(RaceTiming.ForfeitAfterSeconds), GuestContact!.Value.AddSeconds(RaceTiming.ForfeitAfterSeconds), passAt }.Min();
     }
 
     private void Finish(string status, DateTimeOffset now)

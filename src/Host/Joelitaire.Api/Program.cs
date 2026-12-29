@@ -4,8 +4,6 @@ using Joelitaire.Foundations.Jobs;
 using Joelitaire.Foundations.Mailing;
 using Joelitaire.Foundations.Persistence;
 using Joelitaire.Foundations.Security;
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Joelitaire.Foundations.Web;
 using Joelitaire.Modules.Accounts;
 using Joelitaire.Modules.Profile;
@@ -25,13 +23,7 @@ builder.Services.AddJoelitaireCache(builder.Configuration, builder.Environment.E
 builder.Services.AddJoelitaireEventing(builder.Configuration);
 builder.Services.AddJoelitaireJobs(builder.Configuration);
 builder.Services.AddJoelitaireMail(builder.Configuration);
-builder.Services.AddHealthChecks().AddCheck<DatabaseMigrationsHealthCheck>("database-migrations")
-    .AddAsyncCheck("sql", async cancellation =>
-{
-    await using var connection = new SqlConnection(builder.Configuration.GetConnectionString("joelitaire"));
-    await connection.OpenAsync(cancellation);
-    return HealthCheckResult.Healthy();
-});
+builder.AddApiHealthChecks();
 PlayerSecurity.AddSecurity(builder);
 builder.AddJoelitaireModules(new AccountsModule(), new SoloModule(), new RaceModule(), new ProfileModule(), new StatusModule());
 

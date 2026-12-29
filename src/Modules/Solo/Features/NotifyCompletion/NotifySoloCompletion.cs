@@ -1,7 +1,6 @@
 using Joelitaire.Foundations.Eventing.Abstractions;
 using Joelitaire.Foundations.Shared;
 using Joelitaire.Foundations.Web;
-using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Solo;
 

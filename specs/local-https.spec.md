@@ -1,6 +1,6 @@
 # Local HTTPS
 
-Aspire starts the API over HTTPS and exposes Vite directly at https://localhost:5174. Vite forwards same-origin /api requests to the API's HTTPS endpoint. The isolated e2e profile exposes Vite at https://localhost:5175. Aspire waits for the SQL Server DbMigrator to complete before starting the API. [Database migrations spec](database-migrations.spec.md)
+Aspire starts the API over HTTPS and exposes Vite directly at https://localhost:5174 by default. Set `LocalWeb__Port` in the AppHost shell to override the local port. Update any registered local OAuth callback and explicit email origin to match a custom port. Vite forwards same-origin /api requests to the API's HTTPS endpoint. The isolated e2e profile exposes Vite at https://localhost:5175. Aspire waits for the SQL Server DbMigrator to complete before starting the API. [Database migrations spec](database-migrations.spec.md)
 
 Set up a trusted current-user development certificate with SANs for localhost and loopback. Keep the certificate and key outside the repository. Vite validates TLS to the API and fails clearly if its configured port is occupied. AppHost does not bind port 443.
 
