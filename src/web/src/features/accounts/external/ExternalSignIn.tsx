@@ -1,5 +1,5 @@
 import { hasHttpStatus, postPrivateAccountData } from '@/app/request'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -9,10 +9,12 @@ import type { AppDispatch } from '../../../app/store'
 import { sessionApi } from '../session/sessionApi'
 import { useCompleteExternalLoginMutation, useGetLoginProvidersQuery } from './externalApi'
 import type { LoginProvider } from './externalApi'
+import { clearSignInDestination, rememberSignInDestination, signInDestination } from '../session/returnTo'
 
 const providerNames = { google: 'Google', amazon: 'Amazon', apple: 'Apple' }
 
 export function ExternalSignInButton({ provider, link = false }: { provider: LoginProvider; link?: boolean }) {
+  const { pathname, search } = useLocation()
   const { data } = useGetLoginProvidersQuery()
   if (!data) return null
   const name = providerNames[provider]
@@ -21,7 +23,7 @@ export function ExternalSignInButton({ provider, link = false }: { provider: Log
   if (!href) return null
   return (
     <Button asChild>
-      <a href={href}>
+      <a href={href} onClick={() => { if (!link) rememberSignInDestination(pathname + search) }}>
         {link ? `Link ${name} account` : `Continue with ${name}`}
       </a>
     </Button>
@@ -43,7 +45,9 @@ export function ExternalSignInResult({ route, provider }: { route: string; provi
 
   const openAccount = useCallback(async (destination: '#home' | '#profile') => {
     await dispatch(sessionApi.endpoints.getSession.initiate(undefined, { forceRefetch: true, subscribe: false }))
-    void navigate('/' + destination.slice(1), { replace: true })
+    const next = destination === '#profile' ? '/profile' : signInDestination()
+    clearSignInDestination()
+    void navigate(next, { replace: true })
   }, [dispatch, navigate])
 
   useEffect(() => {
@@ -81,8 +85,8 @@ export function ExternalSignInResult({ route, provider }: { route: string; provi
 
   return (
     <main className="page-shell">
-      <div className="table-header"><h1>{name} sign-in</h1></div>
-      <section className="welcome">
+      <section className="sign-in-panel account-entry-panel">
+        <h1>{name} sign-in</h1>
         {step && (
           <form className="account-form" onSubmit={(event) => void submit(event)}>
             {provider !== 'google' && step === 'chooseUsername' && <p>Already have an account? <a className="underline" href="#home">Sign in to link {name}</a> from Profile.</p>}
@@ -103,7 +107,7 @@ export function ExternalSignInResult({ route, provider }: { route: string; provi
           </form>
         )}
         {error ? <p role="alert">{error}</p> : !step && <p role="status">Finishing {name} sign-in…</p>}
-        <Button asChild><a href="#home">{step ? 'Cancel' : 'Return to Joelitaire'}</a></Button>
+        <Button asChild><a href={`#${signInDestination()}`}>{step ? 'Cancel' : 'Return to Joelitaire'}</a></Button>
       </section>
     </main>
   )

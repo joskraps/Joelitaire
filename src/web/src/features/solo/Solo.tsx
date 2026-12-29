@@ -9,6 +9,8 @@ import type { Action } from '../gameplay/boardTypes'
 import type { AppDispatch } from '../../app/store'
 import { Board } from '../gameplay/Board'
 import { GameplayControls } from '../gameplay/GameplayControls'
+import { ConcessionPrompt } from '../gameplay/ConcessionPrompt'
+import { GameResult } from '../gameplay/GameResult'
 import { GameSetup } from './GameSetup'
 import { GameClock } from './GameClock'
 import { BadgeEarnedNotice } from '../profile/achievements/BadgeEarnedNotice'
@@ -139,10 +141,10 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
               : game.timerMinutes != null && <span role="timer" aria-label="Time remaining">{game.timerMinutes}:00</span>}
           />
         )}
-        {!hostedMode && !active && !configuring && (game || expired) && <Button variant="primary" disabled={busy || !!pending} onClick={() => setConfiguring(true)}>New deal</Button>}
+        {!hostedMode && expired && !configuring && <Button variant="primary" onClick={() => setConfiguring(true)}>New deal</Button>}
       </div>}
 
-      {hostedMode && <div className="actions my-3">
+      {hostedMode && (!game || active) && <div className="actions my-3">
         <Button asChild><a href={`#${hostedMode}`}>{challengeGameId ? 'Solo Challenges' : 'Ranked standings'}</a></Button>
         {!game && isFetching && <p role="status">Loading your run…</p>}
         {!game && error && !expired && <Button onClick={() => void refetch()}>Retry {challengeGameId ? 'challenge' : 'ranked run'}</Button>}
@@ -160,28 +162,29 @@ export function Solo({ accountId, newDeal = false, onDealStarted, weeklyGameId, 
       )}
 
       {conceding && active && (
-        <section className="notice concession-notice" aria-label="Confirm concession">
-          <p>{game?.dailyPractice ? 'End this practice deal?' : 'Concede this deal? It will count as a loss.'}</p>
-          <div className="actions">
-            <Button disabled={busy || !!pending} onClick={() => act({ action: 'concede' })}>Confirm concession</Button>
-            <Button disabled={busy} onClick={() => setConceding(false)}>Keep playing</Button>
-          </div>
-        </section>
+        <ConcessionPrompt message={game?.dailyPractice ? 'End this practice deal?' : 'Concede this deal? It will count as a loss.'}
+          disabled={busy || !!pending} onConfirm={() => act({ action: 'concede' })} onCancel={() => setConceding(false)} />
       )}
 
+      {pending && !busy && <div className="game-retry actions"><p role="alert">{message?.text}</p><Button onClick={() => send(pending)}>Retry move</Button></div>}
       {game && !expired && !configuring && (
         <>
-          {game.outcome !== 'inProgress' && <p className="notice" role="status">{game.outcome === 'won' ? (game.challenge ? 'Challenge cleared.' : 'You won this deal.') : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}</p>}
+          {game.outcome !== 'inProgress' && <GameResult
+            message={game.outcome === 'won' ? (game.challenge ? 'Challenge cleared.' : 'You won this deal.') : game.timedOut ? 'Time ran out.' : 'You conceded this deal.'}
+            next={hostedMode ? { href: `#${hostedMode}`, label: challengeGameId ? 'Solo Challenges' : 'Ranked standings' }
+              : { onClick: () => setConfiguring(true), label: 'New deal' }}
+            results={challengeGameId ? { href: '#achievements', label: 'Achievements' } :
+              { href: `#history?view=${hostedMode ?? 'solo'}-history`, label: 'View game history' }}
+          />}
           {game.outcome === 'won' && game.id === wonGameId && <BadgeEarnedNotice accountId={accountId} gameId={game.id} />}
           <Board key={game.id} version={game.version} game={game} allowRecycle={game.challenge?.allowRecycle}
             disabled={busy || !!pending || !active || conceding} onAction={act} />
         </>
       )}
 
-      {pending && !busy && <Button onClick={() => send(pending)}>Retry move</Button>}
       <p className={showSetup ? "feedback setup-shell" : "feedback"} role={message?.blocking || expired ? 'alert' : 'status'}
         data-tone={message && !message.blocking ? 'warning' : undefined}>
-        {busy && active ? 'Sending move…' : message?.text ?? (expired ? 'This saved deal is unavailable. Start a new deal to play again.' : '')}
+        {busy && active ? 'Sending move…' : pending ? '' : message?.text ?? (expired ? 'This saved deal is unavailable. Start a new deal to play again.' : '')}
       </p>
     </main>
   )

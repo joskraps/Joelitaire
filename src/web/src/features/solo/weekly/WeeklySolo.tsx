@@ -83,7 +83,7 @@ function WeeklyOverview({ accountId, daily, title }: { accountId: string; daily:
                 <p>Completed runs score at least 1,000 points.</p>
               </div>}
               <div className="setup-actions">
-                {overview.activeGameId ? <Button asChild><a href={`#${overview.activeIsDaily ? 'daily' : 'weekly'}/${overview.activeGameId}`}>Resume ranked run</a></Button>
+                {overview.activeGameId ? <Button variant="primary" asChild><a href={`#${overview.activeIsDaily ? 'daily' : 'weekly'}/${overview.activeGameId}`}>Resume ranked run</a></Button>
                   : <Button variant="primary" disabled={!overview.attemptsRemaining || isLoading} onClick={() => void begin()}>{isLoading ? 'Starting run…' : 'Start ranked run'}</Button>}
                 {practiceAvailable && (overview.practiceGameId
                   ? <Button asChild><a href={`#daily/${overview.practiceGameId}`}>Resume unranked practice</a></Button>

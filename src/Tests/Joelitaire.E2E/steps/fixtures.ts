@@ -63,7 +63,7 @@ export async function registerPlayer(page: Page) {
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password').fill('E2e!' + randomUUID())
   await page.getByRole('button', { name: 'Register', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'New game' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
   return username
 }
 

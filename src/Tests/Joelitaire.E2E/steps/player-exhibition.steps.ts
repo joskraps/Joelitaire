@@ -3,7 +3,7 @@ import { createBdd } from 'playwright-bdd'
 import { drawButton, readBoard, readTableau, registerPlayer, test } from './fixtures.js'
 
 const { Given, When, Then } = createBdd(test)
-const lobby = (page: Page) => page.getByRole('link', { name: 'Player Exhibition lobby' })
+const lobby = (page: Page) => page.getByRole('link', { name: 'Open Player Exhibition' })
 
 Given('two players create accounts and sign in separately', async ({ page, race }) => {
   await registerPlayer(page)
@@ -13,10 +13,10 @@ Given('two players create accounts and sign in separately', async ({ page, race 
 When('the host creates a Player Exhibition room and the guest joins by invite code', async ({ page, race }) => {
   await lobby(page).click()
   await page.getByRole('button', { name: 'Create race room' }).click()
-  const code = page.getByRole('region', { name: 'Race lobby' }).locator('code')
-  await expect(code).toHaveText(/^[a-f0-9-]{36}$/i)
+  const code = page.getByRole('region', { name: 'Race lobby' }).getByLabel('Invite code')
+  await expect(code).toHaveValue(/^[a-f0-9-]{36}$/i)
   await lobby(race.guest).click()
-  await race.guest.getByRole('textbox', { name: 'Invite code' }).fill(await code.innerText())
+  await race.guest.getByRole('textbox', { name: 'Invite code' }).fill(await code.inputValue())
   await race.guest.getByRole('button', { name: 'Join race room' }).click()
   for (const player of [page, race.guest]) {
     await expect(player.getByText('Two players connected to the room.')).toBeVisible()

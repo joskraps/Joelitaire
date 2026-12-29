@@ -6,6 +6,7 @@ import type { FormEvent } from 'react'
 import { useDispatch } from 'react-redux'
 import type { AppDispatch } from '../../../app/store'
 import { sessionApi } from '../session/sessionApi'
+import { signInDestination } from '../session/returnTo'
 
 export function PasswordRecovery({ resetting, search }: { resetting: boolean; search: string }) {
   const dispatch = useDispatch<AppDispatch>()
@@ -55,7 +56,7 @@ export function PasswordRecovery({ resetting, search }: { resetting: boolean; se
 
   return (
     <main className="page-shell">
-      <section className="welcome">
+      <section className="sign-in-panel account-entry-panel">
         <h1>{resetting ? 'Reset password' : 'Forgot password'}</h1>
         {invalidLink ? <p role="alert">This link is invalid or expired. Request a new link.</p>
           : state === 'done' ? <p role="status">{resetting
@@ -76,7 +77,7 @@ export function PasswordRecovery({ resetting, search }: { resetting: boolean; se
           </form>}
         {error && <p role="alert">{error}</p>}
         {resetting && state !== 'done' && <Button asChild><a href="#forgot-password">Request a new link</a></Button>}
-        <Button asChild><a href="#/">Back to sign in</a></Button>
+        <Button asChild><a href={`#${signInDestination()}`}>Back to sign in</a></Button>
       </section>
     </main>
   )

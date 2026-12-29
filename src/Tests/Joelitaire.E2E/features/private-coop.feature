@@ -1,5 +1,5 @@
 Feature: Private two-player co-op
-  Scenario: Two players share turns and settle a cooperative game
+  Scenario: A guest follows an invite through registration, shares turns, and sees the result
     Given a player creates an account and signs in
     When the player creates a co-op room and invites a second player
     Then both players ready up and the host starts their shared board

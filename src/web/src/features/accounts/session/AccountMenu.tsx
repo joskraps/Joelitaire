@@ -43,6 +43,7 @@ export function AccountMenu({ account }: { account: Account }) {
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><a href="#profile" aria-current={pathname === '/profile' ? 'page' : undefined}>Profile</a></DropdownMenuItem>
           <DropdownMenuItem asChild><a href="#stats" aria-current={pathname === '/stats' ? 'page' : undefined}>Your stats</a></DropdownMenuItem>
+          <DropdownMenuItem asChild><a href="#history" aria-current={pathname === '/history' ? 'page' : undefined}>Game history</a></DropdownMenuItem>
           <DropdownMenuItem asChild><a href="#achievements" aria-current={pathname === '/achievements' ? 'page' : undefined}>Achievements</a></DropdownMenuItem>
           {(!account.confirmationRequired || account.emailConfirmed) && <DropdownMenuItem asChild><a href="#friends" aria-current={pathname === '/friends' ? 'page' : undefined}>Friends</a></DropdownMenuItem>}
           <DropdownMenuSeparator />

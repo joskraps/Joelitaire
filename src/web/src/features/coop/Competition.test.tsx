@@ -31,7 +31,7 @@ test('competition opens independently and presents individual scores and a resul
   )
   renderArea()
   const user = userEvent.setup()
-  await user.click(await screen.findByRole('link', { name: 'Competition rooms' }))
+  await user.click(await screen.findByRole('link', { name: 'Open Shared-board competition' }))
   await user.click(await screen.findByRole('link', { name: /Resume room/ }))
   await screen.findByRole('heading', { name: 'Shared-board competition' })
   expect((await screen.findByText('15')).textContent).toBe('15')

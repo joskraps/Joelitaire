@@ -5,11 +5,11 @@ import { drawButton, openHistory, registerPlayer, test } from './fixtures.js'
 const { When, Then } = createBdd(test)
 
 When('two players join a shared-board competition', async ({ page, race }) => {
-  await page.getByRole('link', { name: 'Competition rooms' }).click()
+  await page.getByRole('link', { name: 'Open Shared-board competition' }).click()
   await page.getByRole('button', { name: 'Create private room' }).click()
-  const code = await page.getByLabel('Share invite code').inputValue()
+  const code = await page.getByRole('region', { name: 'Private room' }).getByLabel('Invite code').inputValue()
   await registerPlayer(race.guest)
-  await race.guest.getByRole('link', { name: 'Competition rooms' }).click()
+  await race.guest.getByRole('link', { name: 'Open Shared-board competition' }).click()
   await race.guest.getByLabel('Invite code').fill(code)
   await race.guest.getByRole('button', { name: 'Join private room' }).click()
   await page.getByRole('button', { name: 'Ready', exact: true }).click()

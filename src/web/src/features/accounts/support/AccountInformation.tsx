@@ -4,7 +4,7 @@ export function AccountInformation({ privacy }: { privacy: boolean }) {
   const { data, isFetching, isError } = useGetSupportQuery()
   return (
     <main className="page-shell">
-      <article className="mx-auto grid max-w-2xl gap-5 rounded-xl border bg-card p-6 text-card-foreground">
+      <article className="mx-auto grid max-w-2xl gap-5 rounded-xl border border-border bg-card p-6 text-card-foreground">
         <h1 className="text-2xl font-semibold">{privacy ? 'Privacy' : 'Support'}</h1>
         {privacy ? <>
           <p>Joelitaire uses your account information to provide and protect the game service.</p>

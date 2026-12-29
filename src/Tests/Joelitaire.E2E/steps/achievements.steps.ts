@@ -15,6 +15,9 @@ Then('all badges are locked and there are no leaderboard awards', async ({ page 
   await expect(page.getByRole('contentinfo').getByRole('link', { name: /^Earned achievements:/ })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Leaderboard awards' })).toBeVisible()
   await expect(page.getByText('Place in the top three', { exact: false })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Next milestones' })).toBeVisible()
+  await expect(page.getByRole('article', { name: 'Ten Wins', exact: true })).toHaveCount(0)
+  await page.getByText('Show all badges', { exact: true }).click()
   for (const name of ['First Win', 'Triple Draw', 'Beat the Clock', 'Ten Wins', 'Fifty Wins',
     'Daily Clear', 'Weekly Clear', 'Bot Race Win', 'Bot Race Clear', 'Player Race Win', 'Player Race Clear',
     'Ranked Race Win', 'Ranked Race Clear', 'Better Together', 'In Sync', 'Dynamic Duo', 'Team Player', 'First Challenger', 'Foundation Finisher', 'Tactical Victory', 'Board Champion', 'First Challenge', 'Foundation Builder', 'One Pass',

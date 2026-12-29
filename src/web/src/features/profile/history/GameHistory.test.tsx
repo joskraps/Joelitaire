@@ -47,6 +47,7 @@ test('shows Daily and Weekly Solo results with independent pagination', async ()
   await screen.findByRole('cell', { name: 'Timed out' })
 
   await user.selectOptions(view, 'weekly-history')
+  expect(window.location.hash).toBe('#/history?view=weekly-history')
   const weekly = within(await screen.findByRole('table'))
   expect(weekly.getByRole('columnheader', { name: 'Week (UTC)' })).toBeTruthy()
   expect(weekly.getByRole('cell', { name: 'Conceded' })).toBeTruthy()

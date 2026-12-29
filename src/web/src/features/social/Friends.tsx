@@ -69,8 +69,8 @@ export function Friends({ accountId }: { accountId: string }) {
     return feedback?.area === area && <p role={feedback.error ? 'alert' : 'status'} className="text-sm">{feedback.text}</p>
   }
 
-  return <AccountPage title="Friends" description="Connect with other players and invite them to private games.">
-    <Card asChild className="account-card">
+  const searchFirst = !invites.some(invite => invite.incoming || invite.status === "accepted") && !requests.some(request => request.status === "incoming")
+  const searchPanel = <Card key="search" asChild className="account-card">
       <section aria-labelledby="friend-search-heading">
         <h2 id="friend-search-heading">Find a player</h2>
         <form className="friend-search" onSubmit={event => { event.preventDefault(); if (!searching && username.trim()) void find() }}>
@@ -85,10 +85,8 @@ export function Friends({ accountId }: { accountId: string }) {
         {feedbackFor('search')}
       </section>
     </Card>
-    {isError && <RetryState message="Could not load friends." action="Retry" onRetry={() => void refetch()} />}
-    {!social && !isError && <LoadingState message="Loading friends…" />}
-    {social && <>
-      <div className="account-two-columns">
+
+  const inbox = social && <div key="inbox" className="account-two-columns">
         <Card asChild className="account-card"><section aria-labelledby="game-invites">
           <h2 id="game-invites">Game invitations</h2>
           {feedbackFor('invitations')}
@@ -120,6 +118,12 @@ export function Friends({ accountId }: { accountId: string }) {
           </div>}
         </section></Card>
       </div>
+
+  return <AccountPage title="Friends" description="Connect with other players and invite them to private games.">
+    {isError && <RetryState message="Could not load friends." action="Retry" onRetry={() => void refetch()} />}
+    {!social && !isError && <LoadingState message="Loading friends…" />}
+    {searchFirst ? [searchPanel, inbox] : [inbox, searchPanel]}
+    {social && (
       <section aria-labelledby="friends-list" className="account-section">
         <h2 id="friends-list">Your friends</h2>
         {feedbackFor('friends')}
@@ -128,7 +132,7 @@ export function Friends({ accountId }: { accountId: string }) {
             onInvite={mode => void send(friend.id, mode)} onRemove={() => void update(friend.id, 'remove')} />)}
         </div>}
       </section>
-    </>}
+    )}
   </AccountPage>
 }
 

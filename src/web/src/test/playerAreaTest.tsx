@@ -23,6 +23,7 @@ export function setupPlayerAreaTest() {
     http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })),
     http.get('*/api/profile/top-scores', () => HttpResponse.json([])),
     http.get('*/api/profile/placement-awards', () => HttpResponse.json([])),
+    http.get('*/api/profile/achievements', () => HttpResponse.json([])),
     http.get('*/api/social/', () => HttpResponse.json({ friends: [], invitations: [], availableModes: [] })),
     http.post('*/api/social/presence', () => new HttpResponse(null, { status: 204 })),
     http.get('*/api/modes', () => HttpResponse.json(modes)),

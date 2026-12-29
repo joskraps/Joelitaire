@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Card } from '@/components/ui/card'
 import { PageHeading } from '@/components/ui/page-heading'
+import { inviteCode, RoomInvitation } from '@/components/ui/room-invitation'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useChangeRaceRoomMutation, useLazyRaceRoomQuery } from './raceApi'
@@ -12,11 +13,9 @@ import type { LobbyConnection, RaceRoom, RaceSettings } from './raceApi'
 import { qualityLabel, useConnectionQuality } from './useConnectionQuality'
 import { useLobbyUpdates } from './useLobbyUpdates'
 
-const inviteFormat = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
-
-export function RaceLobby({ roomId }: { roomId?: string }) {
+export function RaceLobby({ roomId, invitation }: { roomId?: string; invitation: string }) {
   const navigate = useNavigate()
-  const [invite, setInvite] = useState('')
+  const [invite, setInvite] = useState(invitation)
   const [room, setRoom] = useState<RaceRoom>()
   const [error, setError] = useState('')
   const [readRoom, read] = useLazyRaceRoomQuery()
@@ -70,28 +69,31 @@ export function RaceLobby({ roomId }: { roomId?: string }) {
       <div className="setup-shell">
         {error && <p role="alert" className="text-sm">{error}</p>}
         {!roomId ? <>
-          <Card asChild className="setup-panel"><section>
-            <div className="setup-panel-heading"><h2>Create a room</h2><p>Share the invite code with your opponent.</p></div>
+          {!invitation && <Card asChild className="setup-panel"><section>
+            <div className="setup-panel-heading"><h2>Create a room</h2><p>Share an invite link with a friend.</p></div>
             <div className="setup-actions"><Button variant="primary" disabled={change.isLoading} onClick={() => void submit('', 'POST')}>Create race room</Button></div>
-          </section></Card>
+          </section></Card>}
           <Card asChild className="setup-panel"><form onSubmit={(event) => {
             event.preventDefault()
-            if (inviteFormat.test(invite.trim())) void submit(`${invite.trim()}/join`, 'POST')
+            if (inviteCode(invite.trim())) void submit(`${invite.trim()}/join`, 'POST')
             else setError('Enter a valid race invite code.')
           }}>
-            <div className="setup-panel-heading"><h2>Join a room</h2></div>
+            <div className="setup-panel-heading"><h2>{invitation ? 'Join your friend' : 'Join a room'}</h2></div>
             <label className="setup-field">Invite code <Input value={invite} onChange={(event) => setInvite(event.target.value)} required disabled={change.isLoading} /></label>
-            <div className="setup-actions"><Button disabled={change.isLoading}>Join race room</Button></div>
+            <div className="setup-actions"><Button variant={invitation ? 'primary' : 'outline'} disabled={change.isLoading}>Join race room</Button></div>
           </form></Card>
         </> : room?.id === roomId ? (
           <Card asChild className="setup-panel">
             <section aria-label="Race lobby">
-              <div className="setup-panel-heading"><h2>Race lobby</h2><p className="setup-room-code">Invite code <code>{room.id}</code></p></div>
+              <div className="setup-panel-heading"><h2>Race lobby</h2></div>
+              {room.isHost && <RoomInvitation mode="race" id={room.id} />}
               <div className="setup-room-status">
                 <p role="status">{room.guestJoined ? 'Two players connected to the room.' : 'Waiting for a second player.'}</p>
                 <p>Host connection {qualityLabel(connection?.hostMilliseconds)}</p>
                 {room.guestJoined && <p>Guest connection {qualityLabel(connection?.guestMilliseconds)}</p>}
                 <p>Host {room.hostReady ? 'ready' : 'not ready'} · Guest {room.guestReady ? 'ready' : 'not ready'}</p>
+                {room.guestJoined && (room.isHost ? room.hostReady && !room.guestReady : room.guestReady && !room.hostReady) &&
+                  <p role="status">Waiting for your friend to ready up.</p>}
               </div>
               {room.isHost ? (
                 <form className="setup-form border-t border-border pt-4" key={room.revision} onSubmit={saveSettings}>

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { RoomInvitation } from '@/components/ui/room-invitation'
 import { Input } from '@/components/ui/input'
 import { PageHeading } from '@/components/ui/page-heading'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -8,6 +9,7 @@ import { api } from '@/app/api'
 import { hasHttpStatus } from '@/app/request'
 import { Board } from '../gameplay/Board'
 import { GameplayHelp } from '../gameplay/GameplayHelp'
+import { GameResult } from '../gameplay/GameResult'
 import { useCoopActionMutation, useCoopPresenceMutation, useLazyReadCoopQuery } from './coopApi'
 import type { CoopAction, CoopCommand, CoopRoom } from './coopApi'
 
@@ -81,6 +83,7 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
   const partner = competitive ? 'Opponent' : 'Partner'
   const preparing = !room || room.status === 'lobby'
   const title = competitive ? 'Shared-board competition' : 'Private co-op'
+  const mode = competitive ? 'competition' : 'coop'
   return <main className={preparing ? 'page-shell' : 'page-shell game-page'}>
     {preparing ? <PageHeading title={title} description="Share the invite code and ready up to begin." centered
       actions={<Button asChild><a href={competitive ? '#competition' : '#coop'}>Rooms</a></Button>} /> : <div className="table-header">
@@ -91,15 +94,18 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
         </p>}
         {competitive && room?.game && <p className="game-score">You <strong>{room.yourScore}</strong> · Opponent <strong>{room.opponentScore}</strong></p>}
       </div>
-      <Button asChild><a href={competitive ? '#competition' : '#coop'}>Rooms</a></Button>
+      {room?.status === 'playing' && <Button asChild><a href={`#${mode}`}>Rooms</a></Button>}
     </div>}
     {!room && <p role="status">Loading room…</p>}
     {room?.status === 'lobby' && <div className="setup-shell"><Card asChild className="setup-panel"><section aria-label="Private room">
       <div className="setup-panel-heading"><h2>Private room</h2></div>
-      <label className="setup-field">Share invite code <Input readOnly value={room.id} onFocus={event => event.currentTarget.select()} /></label>
+      {room.isHost ? <RoomInvitation mode={mode} id={room.id} /> :
+        <label className="setup-field">Invite code <Input readOnly value={room.id} /></label>}
       <div className="setup-room-status">
         <p role="status">{room.guestJoined ? 'Both players connected' : 'Waiting for a second player.'}</p>
         <p>Host {room.hostReady ? 'ready' : 'not ready'} · Guest {room.guestReady ? 'ready' : 'not ready'}</p>
+        {room.guestJoined && (room.isHost ? room.hostReady && !room.guestReady : room.guestReady && !room.hostReady) &&
+          <p role="status">Waiting for your friend to ready up.</p>}
       </div>
       <div className="setup-actions">
         <Button variant={room.hostReady && room.guestReady ? 'outline' : 'primary'} disabled={busy} onClick={() => play({ action: (room.isHost ? room.hostReady : room.guestReady) ? 'unready' : 'ready' })}>
@@ -125,13 +131,15 @@ export function CoopPlay({ id, competitive = false }: { id: string; competitive?
       <div className="actions"><Button disabled={busy} onClick={() => play({ action: 'leave' })}>Confirm leave</Button>
         <Button disabled={busy} onClick={() => setLeaving(false)}>Stay</Button></div>
     </section>}
-    {room && room.status !== 'playing' && room.status !== 'lobby' && <p role="status" className="notice">
-      {room.status === 'won' ? (competitive ? 'You won!' : 'You completed the board together!') : room.status === 'lost' ? (competitive ? 'You lost.' : 'Both players conceded.') : room.status === 'draw' ? 'Draw.' :
+    {room && room.status !== 'playing' && room.status !== 'lobby' && <GameResult
+      message={room.status === 'won' ? (competitive ? 'You won!' : 'You completed the board together!') : room.status === 'lost' ? (competitive ? 'You lost.' : 'Both players conceded.') : room.status === 'draw' ? 'Draw.' :
         room.status === 'abandoned' ? 'Game abandoned.' : 'Room closed.'}
-    </p>}
-    {room?.game && <Board game={room.game} version={room.version} manualFlip disabled={room.status !== 'playing' || !room.yourTurn || busy || leaving} onAction={play} />}
+      next={{ href: `#${mode}`, label: 'Back to rooms' }}
+      results={{ href: `#history?view=${mode}-history`, label: 'View game history' }}
+    />}
     {error && <p role="alert">{error}</p>}
     {pending && !isLoading && <Button onClick={() => void send(pending)}>Retry action</Button>}
+    {room?.game && <Board game={room.game} version={room.version} manualFlip disabled={room.status !== 'playing' || !room.yourTurn || busy || leaving} onAction={play} />}
     {!room && error && <Button onClick={() => { setError(''); refresh() }}>Retry room</Button>}
   </main>
 }

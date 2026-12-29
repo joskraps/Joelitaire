@@ -3,6 +3,8 @@ import type { ModeAvailability } from '../home/modesApi'
 import { ExhibitionPlay } from './ExhibitionPlay'
 import { BotExhibitionSetup } from './BotExhibitionSetup'
 import { RaceLobby } from './RaceLobby'
+import { inviteCode } from '@/components/ui/room-invitation'
+import { useSearchParams } from 'react-router'
 
 export function RaceRoute({ accountId, route, mode, isError }: {
   accountId: string
@@ -10,6 +12,8 @@ export function RaceRoute({ accountId, route, mode, isError }: {
   mode: ModeAvailability | undefined
   isError: boolean
 }) {
+  const [params] = useSearchParams()
+  const invitation = inviteCode(params.get('invite'))
   if (isError || !mode?.playable) {
     return (
       <main className="page-shell">
@@ -29,5 +33,5 @@ export function RaceRoute({ accountId, route, mode, isError }: {
   if (route === '#race/bot') {
     return <BotExhibitionSetup key={accountId} accountId={accountId} />
   }
-  return <RaceLobby key={accountId} roomId={route.startsWith('#race/') ? route.slice(6) : undefined} />
+  return <RaceLobby key={accountId + invitation} invitation={invitation} roomId={route.startsWith('#race/') ? route.slice(6) : undefined} />
 }
