@@ -76,7 +76,7 @@ public sealed class RaceCommandReceiptTests
                 db.Rooms.Add(room);
                 await db.SaveChangesAsync(ct);
                 clock.Now = clock.Now.AddSeconds(4);
-                PlayerRaceStore Open() => new(scopes, clock, app.Services.GetRequiredService<RealtimePublisher>(),
+                PlayerRaceStore Open() => new(scopes, clock, new PlayerRaceNotifications(app.Services.GetRequiredService<RealtimePublisher>()),
                     app.Services.GetRequiredService<ILogger<PlayerRaceStore>>());
 
                 var first = await Observe(metric => Open().HandleAsync(player, room.Id, command, ct, measurement: metric));

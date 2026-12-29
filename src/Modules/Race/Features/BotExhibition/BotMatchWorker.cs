@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class BotMatchWorker(BotMatchStore matches, RealtimePublisher realtime, GameModeAvailability modes,
+internal sealed class BotMatchWorker(TimeProvider time, BotMatchStore matches, RealtimePublisher realtime, GameModeAvailability modes,
     ILogger<BotMatchWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200), time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             if (!modes.Get(GameMode.SameDealRace).Playable)

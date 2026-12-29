@@ -1,11 +1,10 @@
-using Microsoft.Extensions.Logging;
-using Joelitaire.Foundations.Web;
 using Joelitaire.Modules.Gameplay;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider time, RealtimePublisher realtime, ILogger<PlayerRaceStore> logger)
+internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider time, PlayerRaceNotifications notifications, ILogger<PlayerRaceStore> logger)
 {
     private readonly RaceReceiptQueue receiptQueue = new(time);
 
@@ -47,6 +46,7 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
             async Task<(PlayerRaceView? View, bool Accepted)> ApplyAsync()
             {
                 // The receipt transaction may retry with a fresh change tracker.
+                changed = false;
                 settled = false;
                 recovered = false;
                 expired = 0;
@@ -122,18 +122,14 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                 if (command is null)
                 {
                     var result = await ApplyAsync();
-                    RecordCommitted();
-                    if (changed && room is not null)
-                        await PublishAsync(room, Restore(room), now);
+                    await NotifyCommittedAsync();
                     return result;
                 }
 
                 var (view, accepted, replay) = await RaceCommandReceipt.ExecuteAsync(
                     db, id, player, command, ApplyAsync, operationToken);
                 if (measurement is not null) measurement.Outcome = replay ? "replay" : accepted ? "applied" : rejected;
-                if (!replay) RecordCommitted();
-                if (!replay && changed && room is not null)
-                    await PublishAsync(room, Restore(room), now);
+                if (!replay) await NotifyCommittedAsync();
                 return (view, accepted);
             }
             catch (DbUpdateConcurrencyException)
@@ -142,13 +138,18 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                 logger.LogWarning("Room {RoomId} changed before receipt {ReceiptSequence} could commit.", id, receipt.Sequence);
                 return (await ReadAsync(player, id, operationToken, ranked), false);
             }
-            void RecordCommitted()
+            async Task NotifyCommittedAsync()
             {
                 if (room is null) return;
-                if (settled) RaceTelemetry.Settle(room, Restore(room), time);
-                if (!ranked) return;
-                if (recovered) RaceTelemetry.Reconnect("reconnected");
-                for (var index = 0; index < expired; index++) RaceTelemetry.Reconnect("grace_expired");
+                var match = settled || changed ? Restore(room) : null;
+                if (settled) RaceTelemetry.Settle(room, match, time);
+                if (ranked)
+                {
+                    if (recovered) RaceTelemetry.Reconnect("reconnected");
+                    for (var index = 0; index < expired; index++) RaceTelemetry.Reconnect("grace_expired");
+                }
+                // Publish within the room queue so later receipts cannot overtake this update.
+                if (changed) await notifications.PublishAsync(room, match, now);
             }
         });
 
@@ -177,7 +178,7 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
                 RaceTelemetry.Settle(room, match, time);
                 if (room.IsRanked)
                     for (var index = 0; index < expired; index++) RaceTelemetry.Reconnect("grace_expired");
-                await PublishAsync(room, match, receipt.At);
+                await notifications.PublishAsync(room, match, receipt.At);
                 return true;
             });
     }
@@ -200,14 +201,6 @@ internal sealed class PlayerRaceStore(IServiceScopeFactory scopes, TimeProvider 
             logger.LogWarning(error, "Could not recover ranked race {RoomId}.", room.Id);
             return null;
         }
-    }
-
-    private async Task PublishAsync(RaceRoom room, PlayerRaceMatch? match, DateTimeOffset now)
-    {
-        await realtime.PublishAsync(room.HostId, new(Guid.NewGuid(), "race.player", match is null ? PlayerRaceView.Void(room, now) : PlayerRaceView.Read(room, match, true, now)),
-            CancellationToken.None);
-        await realtime.PublishAsync(room.GuestId!, new(Guid.NewGuid(), "race.player", match is null ? PlayerRaceView.Void(room, now) : PlayerRaceView.Read(room, match, false, now)),
-            CancellationToken.None);
     }
 
     private Task<T> Enqueue<T>(Guid id, CancellationToken cancellation,

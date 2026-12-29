@@ -31,6 +31,11 @@ Handwritten C# in Modules and Hosts must compile without unused imports or impor
 
 Keep operator configuration at the host boundary. Aspire's local web port can be overridden through `LocalWeb:Port` and defaults to 5174. Browser test profiles retain their isolated endpoints. Resolve the browser origin from the same port used for its endpoint. Share protocol timing values within their owning multiplayer module, with the reconnect forfeit deadline derived from the disconnect threshold and grace period.
 
+Keep friendship and invitation writes on the same per-relationship transaction boundary. An accepted invitation and its room must commit together. Keep race notifications downstream of the committed transition and inside the ordered room queue. Receipt replays do not emit another update. Hosted polling and game deadlines use the injected TimeProvider.
+
+Reject malformed AppHost browser-test and preview flags before composing resources. Validate SMTP host, port, and sender at API startup. Omitted values retain their existing defaults. Startup errors identify the invalid configuration key.
+
+
 
 ## Server authority
 

@@ -4,11 +4,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class CoopWorker(IServiceScopeFactory scopes, ILogger<CoopWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
+internal sealed class CoopWorker(TimeProvider time, IServiceScopeFactory scopes, ILogger<CoopWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1), time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try

@@ -15,7 +15,12 @@ public sealed class RaceModule : IWebModule
         builder.Services.AddScoped<RaceAchievements>();
         builder.Services.AddScoped<RacePlacementAwards>();
         builder.Services.AddScoped<CoopStore>();
-        builder.Services.AddScoped<SocialStore>();
+        builder.Services.AddScoped<FriendshipStore>();
+        builder.Services.AddScoped<GameInvitationStore>();
+        builder.Services.AddScoped<SocialOverviewReader>();
+        builder.Services.AddScoped<SocialPresenceStore>();
+        builder.Services.AddScoped<SocialGameModes>();
+        builder.Services.AddScoped<SocialRelationshipTransaction>();
         builder.Services.AddHostedService<SocialRetentionWorker>();
         builder.Services.AddHostedService<CoopWorker>();
         builder.Services.AddMemoryCache();
@@ -23,6 +28,7 @@ public sealed class RaceModule : IWebModule
         builder.Services.AddHostedService<RankedQueueWorker>();
         builder.Services.AddSingleton<BotMatchStore>();
         builder.Services.AddHostedService<BotMatchWorker>();
+        builder.Services.AddSingleton<PlayerRaceNotifications>();
         builder.Services.AddSingleton<PlayerRaceStore>();
         builder.Services.AddHostedService<PlayerRaceWorker>();
     }

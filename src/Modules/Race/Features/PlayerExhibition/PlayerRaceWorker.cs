@@ -5,12 +5,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class PlayerRaceWorker(PlayerRaceStore store, GameModeAvailability modes, ILogger<PlayerRaceWorker> logger, AccountDeletionBarrier barrier)
+internal sealed class PlayerRaceWorker(TimeProvider time, PlayerRaceStore store, GameModeAvailability modes, ILogger<PlayerRaceWorker> logger, AccountDeletionBarrier barrier)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250), time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             var exhibition = modes.Get(GameMode.SameDealRace).Playable;

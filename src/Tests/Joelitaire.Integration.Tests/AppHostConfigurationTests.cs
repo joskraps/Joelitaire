@@ -69,6 +69,22 @@ public sealed class AppHostConfigurationTests
         var failure = Assert.Throws<InvalidOperationException>(() => AppHostConfiguration.Configure(builder, files.DirectoryPath));
         Assert.Contains("LocalWeb:Port", failure.Message);
     }
+
+    [Theory]
+    [InlineData("BrowserTests:Enabled")]
+    [InlineData("BrowserTests:PasswordRecovery")]
+    [InlineData("GameModes:SameDealRace")]
+    [InlineData("GameModes:WeeklySolo")]
+    public void Malformed_flags_fail_before_resources_are_added(string key)
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration[key] = "invalid";
+        var failure = Assert.Throws<InvalidOperationException>(() => AppHostConfiguration.Configure(builder, files.DirectoryPath));
+        Assert.Contains(key, failure.Message);
+        Assert.DoesNotContain(builder.Resources, resource => resource.Name == "api");
+    }
+
     [Fact]
     public void Local_start_requires_a_certificate_and_key()
     {
