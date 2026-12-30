@@ -14,10 +14,10 @@ spec:
   {{- end }}
   tls:
     - hosts:
-        - {{ required "ingress.host is required" .Values.ingress.host | quote }}
+        - {{ include "joelitaire.ingressHost" . | quote }}
       secretName: {{ required "ingress.tlsSecret is required" .Values.ingress.tlsSecret | quote }}
   rules:
-    - host: {{ .Values.ingress.host | quote }}
+    - host: {{ include "joelitaire.ingressHost" . | quote }}
       http:
         paths:
           - path: /api

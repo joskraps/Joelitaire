@@ -12,6 +12,7 @@ ingress:
 
 api:
   runtimeSecret: ""
+  secretKeys: []
   dataProtectionClaim: ""
   deckArtworkClaim: ""
   env:
@@ -49,3 +50,18 @@ migration:
       memory: 128Mi
     limits:
       memory: 512Mi
+
+networkPolicy:
+  enabled: true
+  ingressFrom: []
+  dnsTo:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  sqlTo: []
+  redisTo: []
+  redisPort: 6379
+  apiAdditionalEgress: []

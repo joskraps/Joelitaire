@@ -158,7 +158,7 @@ dotnet user-secrets set 'Authentication:Amazon:ClientId' '<client-id>' --project
 dotnet user-secrets set 'Authentication:Amazon:ClientSecret' '<client-secret>' --project src/Host/Joelitaire.Api
 ```
 
-Choose **Continue with Amazon** to sign in or create an account. Existing players open Profile, sign in recently if necessary, and select **Link Amazon account**. Google, Amazon and Apple can all be linked to the same Joelitaire account, even when the providers have different email addresses. Link status appears in Profile. The Joelitaire email is independent of provider emails and cannot be changed once assigned. Amazon supplies only the provider account identifier. Set and confirm your email in Profile if required. For Docker and Helm, supply `Authentication__Amazon__Enabled`, `Authentication__Amazon__Origin`, `Authentication__Amazon__ClientId` and `Authentication__Amazon__ClientSecret` through the API environment and secret configuration. In Helm place the flag, origin and client ID in `api.env`, and put `Authentication__Amazon__ClientSecret` in the Secret referenced by `api.runtimeSecret`. Disable Amazon by setting its flag to `false`. Live credential and release verification remains deferred until the production provider is selected. See [Login with Amazon](specs/accounts.spec.md#login-with-amazon).
+Choose **Continue with Amazon** to sign in or create an account. Existing players open Profile, sign in recently if necessary, and select **Link Amazon account**. Google, Amazon and Apple can all be linked to the same Joelitaire account, even when the providers have different email addresses. Link status appears in Profile. The Joelitaire email is independent of provider emails and cannot be changed once assigned. Amazon supplies only the provider account identifier. Set and confirm your email in Profile if required. For Docker and Helm, supply `Authentication__Amazon__Enabled`, `Authentication__Amazon__Origin`, `Authentication__Amazon__ClientId` and `Authentication__Amazon__ClientSecret` through the API environment and secret configuration. In Helm place the flag, origin and client ID in `api.env`, and add `Authentication__Amazon__ClientSecret` to both `api.secretKeys` and the Secret referenced by `api.runtimeSecret`. Disable Amazon by setting its flag to `false`. Live credential and release verification remains deferred until the production provider is selected. See [Login with Amazon](specs/accounts.spec.md#login-with-amazon).
 
 #### Apple
 
@@ -173,7 +173,7 @@ dotnet user-secrets set 'Authentication:Apple:KeyId' '<key-id>' --project src/Ho
 dotnet user-secrets set 'Authentication:Apple:PrivateKey' (Get-Content -Raw '<path-to-AuthKey.p8>') --project src/Host/Joelitaire.Api
 ```
 
-For Docker and Helm, supply `Authentication__Apple__Enabled`, `Authentication__Apple__Origin`, `Authentication__Apple__ClientId`, `Authentication__Apple__TeamId`, `Authentication__Apple__KeyId` and `Authentication__Apple__PrivateKey` to the API using the existing environment and secret configuration. In Helm place the non-secret settings in `api.env` and `Authentication__Apple__PrivateKey` in the Secret referenced by `api.runtimeSecret`. Keep the key and persistent ASP.NET Data Protection key storage available for revocation of linked Apple authorizations. The API accepts PEM with literal newlines or escaped `\n` sequences. Keep the flag off until the registered origin and real credential flow have been verified.
+For Docker and Helm, supply `Authentication__Apple__Enabled`, `Authentication__Apple__Origin`, `Authentication__Apple__ClientId`, `Authentication__Apple__TeamId`, `Authentication__Apple__KeyId` and `Authentication__Apple__PrivateKey` to the API using the existing environment and secret configuration. In Helm place the non-secret settings in `api.env` and add `Authentication__Apple__PrivateKey` to both `api.secretKeys` and the Secret referenced by `api.runtimeSecret`. Keep the key and persistent ASP.NET Data Protection key storage available for revocation of linked Apple authorizations. The API accepts PEM with literal newlines or escaped `\n` sequences. Keep the flag off until the registered origin and real credential flow have been verified.
 
 Choose **Continue with Apple** to sign in or register. Existing players can sign in, open Profile, and choose **Link Apple account** alongside Google and Amazon. Apple supplies a provider identity and a protected refresh token for revocation on deletion. Assign and confirm a separate Joelitaire email in Profile when required. If players choose to use an Apple private relay address for Joelitaire email, register your outbound email sources with Apple before release. See [Sign in with Apple](specs/accounts.spec.md#sign-in-with-apple).
 
@@ -354,7 +354,7 @@ Keep Ranked Race on a single API instance until the deployment has one ordering 
 
 The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. Docker builds and Helm manifests are in the repository-root `deploy/` directory. Run release builds, deployment and environment verification manually. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
 
-Build from the repository root with a Linux Docker engine. Replace the registry and tag with the release's immutable registry tag; use the same release for all three images.
+Build from the repository root with a Linux Docker engine. Use the same immutable release tag for all three images. The Dockerfiles pin base-image manifests by digest. Refresh the tag and digest together after reviewing the upstream release, then rebuild and smoke-test all three images.
 
 ```powershell
 docker build -f deploy/docker/web.Dockerfile -t registry.example.com/joelitaire-web:release-1 .
@@ -369,18 +369,23 @@ Create the target namespace and provision these resources in it before running H
 
 | Resource | Required contents |
 |---|---|
-| Runtime Secret | `ConnectionStrings__joelitaire`, `ConnectionStrings__cache`, `Auth__SigningKey`, optional SMTP and OAuth credentials |
+| Runtime Secret | `ConnectionStrings__joelitaire`, `ConnectionStrings__cache`, `Auth__SigningKey`, optional SMTP and OAuth credentials named in `api.secretKeys` |
 | Migration Secret | `ConnectionStrings__joelitaire` with schema-change permissions for the same database |
 | Data Protection PVC | ReadWriteOnce persistent storage writable by UID/GID 1654, with appropriate encryption at rest and access controls |
 | TLS Secret | TLS certificate and private key for the public ingress hostname |
 | Registry pull Secret | Use for private images when the cluster has no managed registry pull identity. Reference it using `imagePullSecrets` in values. |
 
-Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. The chart reads required connection strings and the signing key from the runtime Secret. Keep those values out of `api.env`. For staging, configure the public HTTPS origin for email confirmation and each enabled sign-in provider, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. The chart reads required connection strings and the signing key from the runtime Secret. List each configured SMTP or OAuth credential key under `api.secretKeys`. Each listed key must exist in the same Secret. Move server signing material and SMTP passwords out of `api.env` before upgrading. The chart sets API `AllowedHosts` and the health probe Host header to the exact `ingress.host` value. For staging, configure the public HTTPS origin for email confirmation and each enabled sign-in provider, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+
+NetworkPolicies are enabled by default. Replace the example `networkPolicy.ingressFrom`, `sqlTo`, and `redisTo` peers. Use the controller's namespace and pod labels for ingress, and private IP ranges or pod selectors for dependencies. Check `dnsTo` against your cluster DNS. The API needs egress for any enabled OAuth, SMTP, or telemetry integration. Add only the required destinations and ports to `apiAdditionalEgress`. The migration Job gets its own DNS and SQL policy before the Helm hook starts. Use a CNI with NetworkPolicy enforcement. If you disable chart policies because another system manages them, verify that equivalent policies already cover all three workloads.
 
 To enable Amazon and Apple for a registered production origin, extend the environment-specific Helm values with the provider identifiers. Supply `Authentication__Amazon__ClientSecret` and `Authentication__Apple__PrivateKey` in the existing runtime Secret through your secret management tooling.
 
 ```yaml
 api:
+  secretKeys:
+    - Authentication__Amazon__ClientSecret
+    - Authentication__Apple__PrivateKey
   env:
     Authentication__Amazon__Enabled: "true"
     Authentication__Amazon__Origin: "https://solitaire.example.com"
@@ -435,6 +440,7 @@ subnet=$(az network vnet subnet show --resource-group "$rg" --vnet-name joelitai
 az acr create --resource-group "$rg" --name "$registry" --sku Basic --role-assignment-mode rbac
 az aks create --resource-group "$rg" --name "$cluster" --node-count 2 \
   --enable-managed-identity --network-plugin azure --network-plugin-mode overlay \
+  --network-dataplane cilium \
   --vnet-subnet-id "$subnet" --attach-acr "$registry" --generate-ssh-keys
 az aks get-credentials --resource-group "$rg" --name "$cluster"
 kubectl config current-context
@@ -468,7 +474,7 @@ The example uses ACR's registry-wide RBAC mode so AKS can attach it directly. Fo
    <cache>.<region>.redis.azure.net:10000,password=<access-key>,ssl=true
    ```
 
-4. From a pod in the cluster, verify that both service hostnames resolve to their private addresses and that the SQL and Redis ports are reachable. Keep the SQL administrator credential separate from the deployment credentials.
+4. Record the SQL and Redis private endpoint IPs. Set the Azure SQL connection policy to **Proxy** for the chart's SQL TCP 1433 rule, and verify from the cluster that both service hostnames resolve to private addresses and accept connections on the expected ports. Keep the SQL administrator credential separate from the deployment credentials.
 
 #### 3. Build and push the release images
 
@@ -562,6 +568,8 @@ kubectl -n traefik get pods -l app.kubernetes.io/name=traefik -o wide
 Use the actual ingress source IPs seen by the API for `Web__TrustedProxies__0`, `Web__TrustedProxies__1`, and subsequent entries. With direct Traefik pod-to-API routing, use the Traefik pod IPs. Refresh the entries after ingress pods are replaced and verify HTTPS origin handling before resuming traffic.
 
 ```bash
+sql_private_ip='<sql-private-endpoint-ip>'
+redis_private_ip='<redis-private-endpoint-ip>'
 cat > azure-values.yaml <<YAML
 images:
   web: $acr_host/joelitaire-web:$tag
@@ -584,10 +592,25 @@ api:
     Support__OperatorName: "<operator-name>"
 migration:
   secret: joelitaire-migration
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: traefik
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+  sqlTo:
+    - ipBlock:
+        cidr: $sql_private_ip/32
+  redisTo:
+    - ipBlock:
+        cidr: $redis_private_ip/32
+  redisPort: 10000
 YAML
 ```
 
-Replace the placeholders and add any other ingress source IPs before deploying. AKS pulls the private images with its kubelet identity, so this example leaves `imagePullSecrets` empty. Configure an external SMTP service and any [sign-in providers](#external-sign-in-providers) before enabling email confirmation or those providers. Verify the chosen outbound SMTP port from the cluster.
+Replace the placeholders and add any other ingress source IPs before deploying. AKS pulls the private images with its kubelet identity, so this example leaves `imagePullSecrets` empty. Configure an external SMTP service and any [sign-in providers](#external-sign-in-providers) before enabling them. Add their credential keys under `api.secretKeys` and their approved network destinations to `networkPolicy.apiAdditionalEgress`. For providers with changing IP addresses, use a supported FQDN-aware egress policy or an approved egress proxy. Verify SMTP, OAuth, and telemetry connectivity from the API pod.
 
 #### 6. Deploy, verify, and rehearse recovery
 
@@ -601,7 +624,63 @@ kubectl -n joelitaire rollout status deployment/joelitaire-web
 curl --fail --silent --show-error "https://$site/" >/dev/null
 ```
 
-The Helm hook runs DbMigrator before installing or updating the workloads. After the first successful migration, add the API database principal to `JoelitaireApiRuntime` before assigning any administrators. Follow the [administrator access procedure](#administrator-access). If the hook fails, inspect `kubectl -n joelitaire logs job/joelitaire-migrate`. To test API health directly, run `kubectl -n joelitaire port-forward svc/joelitaire-api 8080:80` and request `http://localhost:8080/health` from another terminal. Then sign in through the public hostname, save and resume a game after restarting the API, and verify live multiplayer events and any email or OAuth flows you enabled. Rehearse SQL point-in-time restore and keep the Helm values, signing key, and Data Protection volume recoverable. Before an incompatible migration, follow the backup and downtime steps in [Docker images and Helm](#docker-images-and-helm). [Production verification](specs/production-deployment.spec.md#verification)
+The Helm hook runs DbMigrator before installing or updating the workloads. After the first successful migration, add the API database principal to `JoelitaireApiRuntime` before assigning any administrators. Follow the [administrator access procedure](#administrator-access). If the hook fails, inspect `kubectl -n joelitaire logs job/joelitaire-migrate`. To test API health directly, run `kubectl -n joelitaire port-forward svc/joelitaire-api 8080:80` and request `curl --fail -H "Host: $site" http://localhost:8080/health` from another terminal. Then sign in through the public hostname, save and resume a game after restarting the API, and verify live multiplayer events and any email or OAuth flows you enabled. Rehearse SQL point-in-time restore and keep the Helm values, signing key, and Data Protection volume recoverable. Before an incompatible migration, follow the backup and downtime steps in [Docker images and Helm](#docker-images-and-helm). [Production verification](specs/production-deployment.spec.md#verification)
+
+### Verify Azure security controls
+
+Complete these checks against staging, then repeat them against the target cluster before opening production traffic. Record the Azure resource IDs, release, date, and pass or fail status. Keep connection strings, key contents, and Secret payloads out of the evidence.
+
+#### SQL runtime least privilege
+
+1. Verify the API's runtime Secret and migration Secret use different identities for the same database. From a private SQL client, connect as the API SQL identity using its actual deployment credentials. Run the following read-only check in the Joelitaire database.
+
+   ```sql
+   SELECT DB_NAME() AS TargetDatabase,
+          USER_NAME() AS DatabaseUser,
+          IS_ROLEMEMBER(N'JoelitaireApiRuntime') AS RuntimeRestrictionRole,
+          IS_ROLEMEMBER(N'JoelitaireAdminOperator') AS AdminOperatorRole,
+          IS_ROLEMEMBER(N'db_owner') AS DatabaseOwner,
+          IS_ROLEMEMBER(N'db_ddladmin') AS DdlAdmin,
+          HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'CREATE TABLE') AS CanCreateTable,
+          HAS_PERMS_BY_NAME(N'dbo', N'SCHEMA', N'ALTER') AS CanAlterDbo,
+          HAS_PERMS_BY_NAME(N'dbo.AspNetUsers', N'OBJECT', N'SELECT') AS CanReadUsers,
+          COALESCE(HAS_PERMS_BY_NAME(N'dbo.AspNetUserRoles', N'OBJECT', N'INSERT'), 0) AS CanGrantRole,
+          COALESCE(HAS_PERMS_BY_NAME(N'dbo.AspNetUserRoles', N'OBJECT', N'DELETE'), 0) AS CanRevokeRole,
+          COALESCE(HAS_PERMS_BY_NAME(N'dbo.SetJoelitaireAdministrator', N'OBJECT', N'EXECUTE'), 0) AS CanRunAdminCommand;
+   ```
+
+2. Require `RuntimeRestrictionRole` and `CanReadUsers` to be 1. Require the operator, owner, DDL, and role-modification columns to be 0. As a DBA, confirm the protected objects exist and inspect inherited grants, including group memberships and any direct grants. Compare the deployed permissions with what the API needs for gameplay, Identity, eventing, and Hangfire. The example data reader and writer roles are database-wide. Narrow them to the required schemas or objects if your environment requires finer control, then repeat the smoke tests. [SQL Server effective permissions](https://learn.microsoft.com/en-us/sql/t-sql/functions/has-perms-by-name-transact-sql)
+3. Run a sign-in, saved-game write and resume, and background job using the deployed runtime identity. Verify that the migration Job reaches the same database with its separate credential. In staging, use the runtime credential to invoke the admin command and verify SQL denies execution before any role change.
+
+#### Kubernetes Secret encryption
+
+Check the AKS security profile without reading any Kubernetes Secret values.
+
+```bash
+az aks show --resource-group "$rg" --name "$cluster"   --query 'securityProfile.{kms:azureKeyVaultKms,envelope:kubernetesResourceObjectEncryptionProfile}' -o json
+```
+
+Compare the result with the current AKS KMS documentation for the selected platform-managed or customer-managed mode. Confirm the configured Kubernetes-object or Key Vault KMS encryption is enabled. Azure storage encryption is a separate layer. For customer-managed keys, verify the expected vault and key, rotation, and cluster identity access. After enabling or rotating KMS, follow the platform procedure for existing objects and validate Secret reads and writes in staging without dumping their content. If the profile lacks the configured KMS mode, record Kubernetes-object encryption as pending. [Configure and verify AKS KMS](https://learn.microsoft.com/en-us/azure/aks/kms-data-encryption)
+
+#### Data Protection key-ring encryption and recovery
+
+Check the disk backing the key claim. These commands assume the Azure Disk CSI storage class in this guide. If you use another storage provider, record its equivalent encryption settings and backup protection.
+
+```bash
+pv="$(kubectl -n joelitaire get pvc joelitaire-keys -o jsonpath='{.spec.volumeName}')"
+disk_id="$(kubectl get pv "$pv" -o jsonpath='{.spec.csi.volumeHandle}')"
+az disk show --ids "$disk_id"   --query '{encryptionType:encryption.type,diskEncryptionSetId:encryption.diskEncryptionSetId}' -o json
+```
+
+Confirm the expected disk encryption type, disk encryption set if applicable, and equivalent protection on snapshots and backups. The chart persists the key ring on the mounted volume. If policy requires the key files themselves to be encrypted, record that control separately and configure a supported ASP.NET Core key encryptor before launch. Verify the configured encryptor and a newly generated protected key without displaying key XML. Retain access to old encryption keys during rotation and recovery. In staging, issue an email confirmation or recovery link, replace the API pod, and redeem the link. Repeat after restoring a test copy of the key claim. [Azure managed disk encryption](https://learn.microsoft.com/en-us/azure/virtual-machines/disk-encryption) · [ASP.NET Core Data Protection key encryption](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/implementation/key-encryption-at-rest)
+
+#### Post-deployment checklist
+
+- Record image digests, verify all three containers run as their configured UID and GID, and check that the root filesystem is read-only. Confirm writes still work in `/tmp` and for the API key claim.
+- Confirm the ingress hostname serves the site and API, an unexpected Host header is rejected by the API, and all readiness and liveness probes pass.
+- With policies enforced, verify traffic reaches the workloads from the ingress. Confirm an unrelated pod cannot reach either workload. Test DNS, SQL, Redis and enabled integrations from the actual API pod, and confirm an unapproved egress destination is blocked.
+- On a staging install and upgrade, verify the network policy exists before the migration Job and a failed migration blocks the release. Verify SQL permissions using the deployed identities.
+- Confirm HTTPS, long-lived SSE and WebSocket connections, email recovery where enabled, continued access to the key claim across a restart, and restore from encrypted backup. Record both encryption checks independently.
 
 ### Deploy custom decks and artwork
 

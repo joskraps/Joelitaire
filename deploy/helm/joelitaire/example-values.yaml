@@ -11,3 +11,19 @@ api:
   dataProtectionClaim: joelitaire-keys
 migration:
   secret: joelitaire-migration
+
+# Replace the example peer addresses and ingress labels with the deployment's values.
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/component: controller
+  sqlTo:
+    - ipBlock:
+        cidr: 192.0.2.10/32
+  redisTo:
+    - ipBlock:
+        cidr: 192.0.2.11/32

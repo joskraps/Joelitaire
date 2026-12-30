@@ -1,0 +1,86 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $policy := .Values.networkPolicy }}
+{{- $ingress := $policy.ingressFrom }}
+{{- $dns := $policy.dnsTo }}
+{{- $sql := $policy.sqlTo }}
+{{- $redis := $policy.redisTo }}
+{{- range $name, $peers := dict "ingressFrom" $ingress "dnsTo" $dns "sqlTo" $sql "redisTo" $redis }}
+{{- if not $peers }}
+{{- fail (printf "networkPolicy.%s must specify at least one peer" $name) }}
+{{- end }}
+{{- range $peer := $peers }}
+{{- if not $peer }}
+{{- fail (printf "networkPolicy.%s must not contain an empty peer" $name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- range $component := list "web" "api" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "joelitaire.name" $ }}-{{ $component }}
+  labels:
+    {{- include "joelitaire.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "joelitaire.labels" $ | nindent 6 }}
+      app.kubernetes.io/component: {{ $component }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- toYaml $ingress | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+  {{- if eq $component "web" }}
+  egress: []
+  {{- else }}
+  egress:
+    - to:
+        {{- toYaml $dns | nindent 8 }}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        {{- toYaml $sql | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 1433}
+    - to:
+        {{- toYaml $redis | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: {{ $policy.redisPort }}}
+    {{- with $policy.apiAdditionalEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "joelitaire.name" . }}-migrate
+  labels:
+    {{- include "joelitaire.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "-10"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "joelitaire.labels" . | nindent 6 }}
+      app.kubernetes.io/component: migration
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        {{- toYaml $dns | nindent 8 }}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        {{- toYaml $sql | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 1433}
+{{- end }}
