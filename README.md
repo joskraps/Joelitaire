@@ -459,7 +459,7 @@ done
 
 #### 4. Configure public HTTPS and persistent key storage
 
-Install a Kubernetes Ingress controller. This example uses Traefik with the Kubernetes Ingress provider and an Azure public IP. Pin a reviewed Traefik chart version before installing.
+Install a Kubernetes Ingress controller. This example uses Traefik with the Kubernetes Ingress provider and an Azure public IP. The example pins Traefik chart version 43.4.0.
 
 ```bash
 node_rg="$(az aks show --resource-group "$rg" --name "$cluster" --query nodeResourceGroup -o tsv)"
@@ -468,7 +468,8 @@ az network public-ip create --resource-group "$node_rg" --name joelitaire-ingres
 
 cat > traefik-azure.yaml <<'YAML'
 service:
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
   annotations:
     service.beta.kubernetes.io/azure-pip-name: joelitaire-ingress
     service.beta.kubernetes.io/azure-load-balancer-tcp-idle-timeout: "30"
@@ -491,8 +492,7 @@ YAML
 
 helm repo add traefik https://traefik.github.io/charts
 helm repo update
-helm search repo traefik/traefik --versions
-helm upgrade --install traefik traefik/traefik --version '<reviewed-chart-version>' \
+helm upgrade --install traefik traefik/traefik --version 43.4.0 \
   --namespace traefik --create-namespace -f traefik-azure.yaml --wait
 kubectl -n traefik get service traefik
 az network public-ip show --resource-group "$node_rg" --name joelitaire-ingress --query ipAddress -o tsv
