@@ -44,17 +44,17 @@ export function IllustratedCardFace({ card, deck, red, symbol, index }: {
           <span key={`${x}-${y}`} className="face-pip" data-large={pips.length === 1 || undefined}
             data-inverted={y > 50 || undefined} style={{ left: `${x}%`, top: `${y}%` }}>{symbol}</span>
         ))}
-        {row !== undefined && (
-          <span className="face-art-window">
-            <span className="face-art-cell">
-              <img key={src} className="face-illustration" src={src} alt="" draggable={false}
-                style={{ left: `${-100 * spriteColumns[card.suit]}%`, top: `${-100 * row}%` }}
-                onLoad={event => { event.currentTarget.dataset.ready = '' }}
-                onError={event => { event.currentTarget.hidden = true }} />
-            </span>
-          </span>
-        )}
       </span>
+      {row !== undefined && (
+        <span className="face-art-window">
+          <span className="face-art-cell">
+            <img key={src} className="face-illustration" src={src} alt="" draggable={false}
+              style={{ left: `${-100 * spriteColumns[card.suit]}%`, top: `${-100 * row}%` }}
+              onLoad={event => { event.currentTarget.dataset.ready = '' }}
+              onError={event => { event.currentTarget.hidden = true }} />
+          </span>
+        </span>
+      )}
       <span className="face-index face-index-bottom">{index}</span>
     </span>
   )
