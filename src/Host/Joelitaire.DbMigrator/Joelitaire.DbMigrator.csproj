@@ -6,7 +6,12 @@
   <ItemGroup>
     <ProjectReference Include="../Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
     <ProjectReference Include="../../Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
-    <Content Include="../Joelitaire.Api/appsettings*.json" Link="%(Filename)%(Extension)"
+    <Content Include="../Joelitaire.Api/appsettings.json;../Joelitaire.Api/appsettings.Development.json" Link="%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../LocalConfiguration.cs" Link="LocalConfiguration.cs" />
+    <None Update="appsettings.Local.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>

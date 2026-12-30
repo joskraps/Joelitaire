@@ -35,7 +35,11 @@ Keep friendship and invitation writes on the same per-relationship transaction b
 
 Reject malformed AppHost browser-test and preview flags before composing resources. Validate SMTP host, port, and sender at API startup. Omitted values retain their existing defaults. Startup errors identify the invalid configuration key.
 
+### Configuration sources
 
+AppHost and API load checked-in defaults and environment-specific JSON, then the optional ignored `appsettings.Local.json`. User secrets, environment variables, and command-line settings retain higher priority. DbMigrator uses its own local file and gets the shared base defaults without copying the API local file. Local overrides are excluded from publish output. The setup script creates complete local defaults for a new checkout and preserves files already present.
+
+AppHost JSON owns local resource settings, including the web and observability ports, container image tags, the SQL volume, and preview flags. Aspire constructs resource references, generated connection strings, and browser-test overrides. Modules read their operator settings from the API configuration. Verify precedence with conflicting JSON and environment settings and verify that default Aspire resource endpoints still match the local profile.
 
 ## Server authority
 

@@ -71,7 +71,17 @@ Keep the local service ports free. Aspire persists SQL data in the `joelitaire-s
 
 ## Configuration
 
-API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json), with local overrides in [appsettings.Development.json](src/Host/Joelitaire.Api/appsettings.Development.json). Use .NET user secrets for local credentials and your deployment secret store for production. Environment variables use `__` in place of `:`. Set options on the project that owns them.
+Run `pwsh -File scripts/setup-local-configuration.ps1` to seed ignored `appsettings.Local.json` files for AppHost, API, and DbMigrator. The script preserves existing files. Each file starts with the project's configurable nonsecret defaults, including API development overrides. The checked-in [AppHost defaults](src/Host/Joelitaire.AppHost/appsettings.json) and [API defaults](src/Host/Joelitaire.Api/appsettings.json) also work without local files. DbMigrator shares the API's checked-in migration default and has its own local overrides.
+
+| Source | What belongs there |
+| --- | --- |
+| `appsettings.json` and `appsettings.Development.json` | Shared defaults. Use AppHost JSON for the local web port, SQL volume, preview flags, Mailpit image, and observability ports and images. Use API JSON for feature settings, SMTP defaults, support contact, deck artwork directory, logging, and cache. |
+| Ignored `appsettings.Local.json` | Personal overrides for the owning project. For example, set AppHost's `LocalWeb.Port` or the API's `DeckArtwork.Directory`. Remove a key to inherit future changes to its checked-in default. |
+| User secrets or deployment secret environment variables | Signing key, SQL or Redis connection strings containing credentials, OAuth credentials, Apple private key, and SMTP credentials. |
+| Environment variables | Per-run and deployment overrides, such as `LocalWeb__Port`, `BrowserTests__Enabled`, and production origins or SMTP endpoints. Environment variables use `__` in place of `:`. |
+| Aspire-generated environment variables | Connection strings for managed SQL and Redis, Mailpit host and port, TLS file paths, frontend API proxy target, and isolated browser-test settings. Set their inputs on AppHost when available. Aspire passes the resolved values to each child process. |
+
+For application settings, later sources take precedence in this order: base JSON, environment-specific JSON, local JSON, user secrets in Development, environment variables, then command-line settings where supported. DbMigrator reserves its command line for migration commands. Local JSON is excluded from published output.
 
 | Setting | Where to set it | Purpose |
 |---|---|---|
@@ -79,6 +89,10 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `GameModes:Solo` | API | Regular Single Player is enabled by default. The API checks availability on game routes. |
 | `Storage:SqlVolume` | AppHost | Select the Docker volume for SQL Server. |
 | `LocalWeb:Port` | AppHost | Override the ordinary local web HTTPS port. Defaults to `5174`. The isolated browser test profile uses `5175`. Browser test and preview flags accept `true` or `false`. |
+| `LocalMail:Image`, `LocalMail:Tag` | AppHost | Set the Mailpit image and tag. Defaults to `axllent/mailpit:v1.27.8`. |
+| `LocalMetrics:Prometheus:Image`, `LocalMetrics:Prometheus:Tag`, `LocalMetrics:Prometheus:Port` | AppHost | Set the local Prometheus image and host port. Defaults to `prom/prometheus:v3.5.1` on `19090`. |
+| `LocalMetrics:Grafana:Image`, `LocalMetrics:Grafana:Tag`, `LocalMetrics:Grafana:Port` | AppHost | Set the local Grafana image and host port. Defaults to `grafana/grafana:12.3.1` on `13000`. |
+| `BrowserTests:Enabled`, `BrowserTests:PasswordRecovery` | AppHost | Both default to `false`. The test runner supplies these as environment variables to select the isolated profile. |
 | `ConnectionStrings:joelitaire`, `ConnectionStrings:cache` | API | SQL Server and Redis connections. Aspire supplies both locally. |
 | `ConnectionStrings:joelitaire` | DbMigrator | SQL Server connection with schema-change permissions. Aspire supplies it locally. |
 | `DatabaseOptions:MigrationsAssembly` | AppHost for a shared local override, API and DbMigrator for standalone deployments | Shared migration assembly, defaulting to `Joelitaire.Migrations.SqlServer`. |
@@ -94,7 +108,7 @@ API defaults are in [appsettings.json](src/Host/Joelitaire.Api/appsettings.json)
 | `Web:AllowedOrigins`, `Web:TrustedProxies`, `Web:Cultures` | API | Allowed frontend origins, trusted reverse proxies, and supported cultures. The default culture is `en-US`. |
 | `Serilog`, `OpenTelemetryOptions` | API | Log levels and sinks, telemetry enablement, metrics and tracing, meter names, and OTLP exporters. |
 
-To enable a preview across local restarts, save its flag in the **AppHost** user-secrets store and restart Aspire. Set it to `false` to disable it again.
+To enable a preview across local restarts, edit the flag in the ignored **AppHost** `appsettings.Local.json` or save it in the AppHost user-secrets store and restart Aspire. Set it to `false` to disable it again.
 
 ```powershell
 dotnet user-secrets set 'GameModes:DailySolo' 'true' --project src/Host/Joelitaire.AppHost
