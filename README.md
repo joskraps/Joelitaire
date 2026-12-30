@@ -292,6 +292,10 @@ Remove-Item Env:JOELITAIRE_E2E_PASSWORD_RECOVERY
 
 Stop the isolated AppHost and remove `BrowserTests__PasswordRecovery` from the launch shell before running regular gameplay E2E tests again.
 
+### CodeQL analysis
+
+The [CodeQL workflow](.github/workflows/codeql.yml) scans C# and JavaScript/TypeScript in separate jobs on pull requests to main, pushes to main, and merge groups. It also runs weekly and can be started manually in Actions. Review findings in GitHub's **Security → Code scanning** view. The required **Full test suite** check continues to report the backend, frontend, and browser test suites. [GitHub CodeQL advanced setup](https://docs.github.com/en/code-security/how-tos/scan-code-for-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
+
 ### Backend coverage
 
 Run `pwsh -File scripts/test-backend-coverage.ps1` with `JOELITAIRE_SQL_TEST_CONNECTION` set to a SQL Server login that can create and drop disposable test databases. The script merges unit and integration reports and enforces **95% line coverage** across handwritten backend modules, foundations, and hosts. Migration files, generated code, and test code are outside that calculation. Add `-ReportOnly` to inspect a coverage run without enforcing the threshold. Open the merged HTML report from the path printed by the script.
@@ -343,9 +347,9 @@ Create the target namespace and provision these resources in it before running H
 | Migration Secret | `ConnectionStrings__joelitaire` with schema-change permissions for the same database |
 | Data Protection PVC | ReadWriteOnce persistent storage writable by UID/GID 1654, with appropriate encryption at rest and access controls |
 | TLS Secret | TLS certificate and private key for the public ingress hostname |
-| Registry pull Secret | Required only for private images. Reference it using `imagePullSecrets` in values. |
+| Registry pull Secret | Use for private images when the cluster has no managed registry pull identity. Reference it using `imagePullSecrets` in values. |
 
-Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. Explicit environment values override matching keys supplied by the runtime Secret. For staging, configure the public HTTPS origin for email confirmation and each enabled sign-in provider, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
+Copy [example-values.yaml](deploy/helm/joelitaire/example-values.yaml) to an environment-specific values file. Replace image references, secret names, key claim, public hostname and ingress class. The API's non-secret settings go under `api.env`, using .NET double-underscore names. The chart reads required connection strings and the signing key from the runtime Secret. Keep those values out of `api.env`. For staging, configure the public HTTPS origin for email confirmation and each enabled sign-in provider, and configure `Web__TrustedProxies__0` and subsequent indices with the actual ingress proxy IP addresses. Supply an environment-specific cache prefix for any shared Redis instance. Configure the ingress to redirect HTTP to HTTPS, support WebSocket upgrades, disable buffering for SSE and allow long-lived event streams. Controller-specific annotations belong in your environment values.
 
 To enable Amazon and Apple for a registered production origin, extend the environment-specific Helm values with the provider identifiers. Supply `Authentication__Amazon__ClientSecret` and `Authentication__Apple__PrivateKey` in the existing runtime Secret through your secret management tooling.
 
@@ -375,6 +379,203 @@ kubectl -n joelitaire rollout status deployment/joelitaire-web
 A pre-install or pre-upgrade migration Job must succeed before Helm updates the application. On a new environment, create the database first. A failed Job is retained for inspection with `kubectl -n joelitaire logs job/joelitaire-migrate`. For incompatible migrations, including the shared scoring cutover, take a verified backup and scale the API to zero before upgrading. Helm rollback only restores workload configuration and images; confirm schema compatibility before rolling back or restore the database from a verified backup under the maintenance procedure.
 
 One API replica is enforced by the initial chart. Web replicas can scale independently. Keep the signing key and externally provisioned Data Protection claim across release upgrades and reinstalls. The chart leaves preview modes off unless explicitly enabled. The staging smoke and recovery tests in the deployment spec must pass before registration opens.
+
+### Deploy to Azure
+
+This walkthrough uses Azure Kubernetes Service (AKS), private Azure Container Registry (ACR), Azure SQL Database, and Azure Managed Redis. It deploys the existing Helm chart with one API replica and one public HTTPS hostname. Run it first in a staging resource group. You need Azure CLI, Bash, Helm, kubectl, a DNS zone you can edit, a certificate for the chosen hostname, and permission to create Azure resources and assign registry pull access.
+
+#### 1. Create the network, registry, and cluster
+
+Run these commands from the repository root. Replace the subscription, registry name, and public hostname. Choose a region that offers your required SKUs and adjust the example address ranges to avoid overlap with any connected networks.
+
+```bash
+az login
+az account set --subscription '<subscription-id>'
+
+rg=joelitaire-staging
+region=eastus2
+registry='<globally-unique-acr-name>'
+cluster=joelitaire-staging
+site='staging.solitaire.example.com'
+
+az group create --name "$rg" --location "$region"
+az network vnet create --resource-group "$rg" --name joelitaire-vnet \
+  --address-prefixes 10.42.0.0/16 --subnet-name aks --subnet-prefixes 10.42.0.0/22
+az network vnet subnet create --resource-group "$rg" --vnet-name joelitaire-vnet \
+  --name private-endpoints --address-prefixes 10.42.4.0/24
+subnet=$(az network vnet subnet show --resource-group "$rg" --vnet-name joelitaire-vnet \
+  --name aks --query id -o tsv)
+
+az acr create --resource-group "$rg" --name "$registry" --sku Basic --role-assignment-mode rbac
+az aks create --resource-group "$rg" --name "$cluster" --node-count 2 \
+  --enable-managed-identity --network-plugin azure --network-plugin-mode overlay \
+  --vnet-subnet-id "$subnet" --attach-acr "$registry" --generate-ssh-keys
+az aks get-credentials --resource-group "$rg" --name "$cluster"
+kubectl config current-context
+kubectl create namespace joelitaire
+```
+
+The example uses ACR's registry-wide RBAC mode so AKS can attach it directly. For an existing ABAC-enabled registry, assign the repository-reader role to the AKS kubelet identity instead. [AKS to ACR integration](https://learn.microsoft.com/en-us/azure/aks/cluster-container-registry-integration)
+
+#### 2. Provision private SQL and Redis
+
+1. In the Azure portal, create an **Azure SQL Database** named `joelitaire` on a logical server in the same region. Under networking, create a private endpoint in `joelitaire-vnet/private-endpoints`, integrate it with the `privatelink.database.windows.net` private DNS zone linked to the VNet, and disable public access. Use a SQL client on a connected network to administer the database. [Azure SQL private endpoint](https://learn.microsoft.com/en-us/azure/azure-sql/database/private-endpoint-overview)
+2. Connect as the provisioning administrator to the `joelitaire` database. Create two contained users with separate passwords from your secret store. These grants give the migration Job database-wide DDL rights and give the API data read/write access, including to the Hangfire schema. Use the target database's normal server hostname in both connection strings so TLS validation and private DNS work. [Azure SQL database users](https://learn.microsoft.com/en-us/azure/azure-sql/database/logins-create-manage)
+
+   ```sql
+   CREATE USER [joelitaire_migrator] WITH PASSWORD = '<migration-password>';
+   CREATE USER [joelitaire_api] WITH PASSWORD = '<runtime-password>';
+   ALTER ROLE db_owner ADD MEMBER [joelitaire_migrator];
+   ALTER ROLE db_datareader ADD MEMBER [joelitaire_api];
+   ALTER ROLE db_datawriter ADD MEMBER [joelitaire_api];
+   ```
+
+   Use this shape for each connection string with its corresponding credentials. Quote or escape password delimiters according to SQL client connection-string rules.
+
+   ```text
+   Server=tcp:<server>.database.windows.net,1433;Database=joelitaire;User ID=<user>;Password=<password>;Encrypt=True;TrustServerCertificate=False
+   ```
+
+3. Create **Azure Managed Redis**. Under networking, add a private endpoint in the same private-endpoint subnet, link the suggested private DNS zone to the VNet, and disable public access. Enable access-key authentication for this deployment and store the key in your secret store. The current chart supplies a StackExchange.Redis connection string. Use the portal's normal cache hostname and TLS port `10000`. [Azure Managed Redis private networking](https://learn.microsoft.com/en-us/azure/redis/private-link)
+
+   ```text
+   <cache>.<region>.redis.azure.net:10000,password=<access-key>,ssl=true
+   ```
+
+4. From a pod in the cluster, verify that both service hostnames resolve to their private addresses and that the SQL and Redis ports are reachable. Keep the SQL administrator credential separate from the deployment credentials.
+
+#### 3. Build and push the release images
+
+Use one immutable tag for all three images. Run from a clean checkout of the release commit. This example uses a Git commit tag and builds in ACR, so Docker is unnecessary on the deployment workstation.
+
+```bash
+tag="$(git rev-parse --short=12 HEAD)"
+acr_host="$(az acr show --resource-group "$rg" --name "$registry" --query loginServer -o tsv)"
+for image in web api migrator; do
+  az acr build --registry "$registry" --platform linux/amd64 \
+    --file "deploy/docker/$image.Dockerfile" --image "joelitaire-$image:$tag" . || exit 1
+done
+```
+
+#### 4. Configure public HTTPS and persistent key storage
+
+Install a Kubernetes Ingress controller. This example uses Traefik with the Kubernetes Ingress provider and an Azure public IP. Pin a reviewed Traefik chart version before installing.
+
+```bash
+node_rg="$(az aks show --resource-group "$rg" --name "$cluster" --query nodeResourceGroup -o tsv)"
+az network public-ip create --resource-group "$node_rg" --name joelitaire-ingress \
+  --sku Standard --allocation-method Static
+
+cat > traefik-azure.yaml <<'YAML'
+service:
+  type: LoadBalancer
+  annotations:
+    service.beta.kubernetes.io/azure-pip-name: joelitaire-ingress
+    service.beta.kubernetes.io/azure-load-balancer-tcp-idle-timeout: "30"
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+ingressClass:
+  enabled: true
+  isDefaultClass: false
+providers:
+  kubernetesIngress:
+    enabled: true
+    strictPrefixMatching: true
+YAML
+
+helm repo add traefik https://traefik.github.io/charts
+helm repo update
+helm search repo traefik/traefik --versions
+helm upgrade --install traefik traefik/traefik --version '<reviewed-chart-version>' \
+  --namespace traefik --create-namespace -f traefik-azure.yaml --wait
+kubectl -n traefik get service traefik
+az network public-ip show --resource-group "$node_rg" --name joelitaire-ingress --query ipAddress -o tsv
+```
+
+Point the hostname's DNS A record to the returned address. Use a certificate valid for `$site`, with its full chain in the PEM file. Track its renewal and update the TLS Secret before expiry. [Traefik Kubernetes configuration](https://doc.traefik.io/traefik/setup/kubernetes/)
+
+```bash
+kubectl -n joelitaire create secret tls joelitaire-tls \
+  --cert=/secure/fullchain.pem --key=/secure/privkey.pem
+
+kubectl apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: joelitaire-keys
+  namespace: joelitaire
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 1Gi
+YAML
+```
+
+The disk claim can stay pending until the first API pod is scheduled. Keep the claim across releases and include it in your backup procedure. The chart mounts it with group ID 1654. [AKS Azure Disk storage](https://learn.microsoft.com/en-us/azure/aks/azure-disk-volume)
+
+#### 5. Create Secrets and set Helm values
+
+Populate two protected environment files outside the checkout from your secret store, with one `KEY=value` per line. The runtime file contains `ConnectionStrings__joelitaire` for the API user, `ConnectionStrings__cache`, and `Auth__SigningKey` as the Base64 encoding of at least 32 random bytes. Reuse the signing key across releases. Include SMTP or OAuth credentials here when needed. The migration file contains only `ConnectionStrings__joelitaire` for the migration user.
+
+```bash
+kubectl -n joelitaire create secret generic joelitaire-runtime \
+  --from-env-file=/secure/joelitaire-runtime.env
+kubectl -n joelitaire create secret generic joelitaire-migration \
+  --from-env-file=/secure/joelitaire-migration.env
+kubectl -n traefik get pods -l app.kubernetes.io/name=traefik -o wide
+```
+
+Use the actual ingress source IPs seen by the API for `Web__TrustedProxies__0`, `Web__TrustedProxies__1`, and subsequent entries. With direct Traefik pod-to-API routing, use the Traefik pod IPs. Refresh the entries after ingress pods are replaced and verify HTTPS origin handling before resuming traffic.
+
+```bash
+cat > azure-values.yaml <<YAML
+images:
+  web: $acr_host/joelitaire-web:$tag
+  api: $acr_host/joelitaire-api:$tag
+  migrator: $acr_host/joelitaire-migrator:$tag
+ingress:
+  className: traefik
+  host: $site
+  tlsSecret: joelitaire-tls
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+api:
+  runtimeSecret: joelitaire-runtime
+  dataProtectionClaim: joelitaire-keys
+  env:
+    Web__TrustedProxies__0: "<actual-ingress-source-ip>"
+    Cache__Prefix: "joelitaire:staging:"
+    Support__Email: "<support-mailbox>"
+    Support__OperatorName: "<operator-name>"
+migration:
+  secret: joelitaire-migration
+YAML
+```
+
+Replace the placeholders and add any other ingress source IPs before deploying. AKS pulls the private images with its kubelet identity, so this example leaves `imagePullSecrets` empty. Configure an external SMTP service and any [sign-in providers](#external-sign-in-providers) before enabling email confirmation or those providers. Verify the chosen outbound SMTP port from the cluster.
+
+#### 6. Deploy, verify, and rehearse recovery
+
+```bash
+helm lint deploy/helm/joelitaire -f azure-values.yaml
+helm template joelitaire deploy/helm/joelitaire --namespace joelitaire -f azure-values.yaml
+helm upgrade --install joelitaire deploy/helm/joelitaire --namespace joelitaire \
+  -f azure-values.yaml --wait --timeout 15m
+kubectl -n joelitaire rollout status deployment/joelitaire-api
+kubectl -n joelitaire rollout status deployment/joelitaire-web
+curl --fail --silent --show-error "https://$site/" >/dev/null
+```
+
+The Helm hook runs DbMigrator before installing or updating the workloads. If the hook fails, inspect `kubectl -n joelitaire logs job/joelitaire-migrate`. To test API health directly, run `kubectl -n joelitaire port-forward svc/joelitaire-api 8080:80` and request `http://localhost:8080/health` from another terminal. Then sign in through the public hostname, save and resume a game after restarting the API, and verify live multiplayer events and any email or OAuth flows you enabled. Rehearse SQL point-in-time restore and keep the Helm values, signing key, and Data Protection volume recoverable. Before an incompatible migration, follow the backup and downtime steps in [Docker images and Helm](#docker-images-and-helm). [Production verification](specs/production-deployment.spec.md#verification)
 
 ### Deploy custom decks and artwork
 

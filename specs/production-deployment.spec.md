@@ -8,6 +8,8 @@ Include the reviewed third-party dependency notices in release artifacts. The AP
 
 Deploy with the Helm chart under deploy/helm/joelitaire. An existing Kubernetes cluster supplies an ingress controller, TLS secret, SQL Server, Redis, runtime and migration Secrets, and a persistent volume claim for the API's Data Protection keys. No cloud-specific resource or storage class is required.
 
+The [Azure deployment walkthrough](../README.md#deploy-to-azure) uses AKS, a private Azure Container Registry, Azure SQL Database, and Azure Managed Redis. Use private endpoints for the database and cache, then verify migrations, ingress streaming, and recovery in staging before production. Azure provisioning and release commands are operator actions.
+
 Supporter artwork uses a separate private volume, mounted read-only by the API. Follow the [custom deck deployment procedure](../README.md#deploy-custom-decks-and-artwork) to register, pack, provision, and verify each release's deck artwork.
 
 - Route /api to the API and all other paths to the static web service under one HTTPS host. The ingress controller must support unbuffered SSE, WebSocket upgrades and long-lived connections. Configure its trusted proxy addresses on the API.
