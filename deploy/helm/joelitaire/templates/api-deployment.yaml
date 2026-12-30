@@ -36,9 +36,6 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          envFrom:
-            - secretRef:
-                name: {{ required "api.runtimeSecret is required" .Values.api.runtimeSecret | quote }}
           env:
             {{- range $key := list "ConnectionStrings__joelitaire" "ConnectionStrings__cache" "Auth__SigningKey" }}
             - name: {{ $key }}
@@ -47,12 +44,30 @@ spec:
                   name: {{ $.Values.api.runtimeSecret | quote }}
                   key: {{ $key }}
             {{- end }}
+            {{- $integrationKeys := list "Authentication__Google__ClientId" "Authentication__Google__ClientSecret" "Authentication__Amazon__ClientId" "Authentication__Amazon__ClientSecret" "Authentication__Apple__ClientId" "Authentication__Apple__TeamId" "Authentication__Apple__KeyId" "Authentication__Apple__PrivateKey" "Mail__Username" "Mail__Password" }}
+            {{- $secretKeys := .Values.api.secretKeys | default (list) }}
+            {{- range $key := $secretKeys | uniq }}
+            {{- if not (has $key $integrationKeys) }}
+            {{- fail (printf "Unsupported api.secretKeys entry: %s" $key) }}
+            {{- end }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.api.runtimeSecret | quote }}
+                  key: {{ $key }}
+            {{- end }}
+            - name: AllowedHosts
+              value: {{ include "joelitaire.ingressHost" . | quote }}
             - name: ASPNETCORE_ENVIRONMENT
               value: Production
             - name: HOME
               value: /home/app
+            {{- $reserved := list "connectionstrings__joelitaire" "connectionstrings__cache" "auth__signingkey" "aspnetcore_environment" "home" "allowedhosts" "authentication__google__clientsecret" "authentication__amazon__clientsecret" "authentication__apple__privatekey" "mail__password" }}
+            {{- range $key := $secretKeys }}
+            {{- $reserved = append $reserved (lower $key) }}
+            {{- end }}
             {{- range $key, $value := .Values.api.env }}
-            {{- if has $key (list "ConnectionStrings__joelitaire" "ConnectionStrings__cache" "Auth__SigningKey" "ASPNETCORE_ENVIRONMENT" "HOME") }}
+            {{- if has (lower $key) $reserved }}
             {{- fail (printf "api.env must not override %s" $key) }}
             {{- end }}
             - name: {{ $key }}
@@ -62,19 +77,30 @@ spec:
             httpGet:
               path: /health
               port: http
+              httpHeaders:
+                - name: Host
+                  value: {{ include "joelitaire.ingressHost" . | quote }}
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /alive
               port: http
+              httpHeaders:
+                - name: Host
+                  value: {{ include "joelitaire.ingressHost" . | quote }}
             periodSeconds: 10
           startupProbe:
             httpGet:
               path: /alive
               port: http
+              httpHeaders:
+                - name: Host
+                  value: {{ include "joelitaire.ingressHost" . | quote }}
             failureThreshold: 30
             periodSeconds: 5
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
             - name: keys
               mountPath: /home/app/.aspnet/DataProtection-Keys
             {{- if .Values.api.deckArtworkClaim }}
@@ -83,12 +109,15 @@ spec:
               readOnly: true
             {{- end }}
           securityContext:
+            readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
           resources:
             {{- toYaml .Values.api.resources | nindent 12 }}
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: keys
           persistentVolumeClaim:
             claimName: {{ required "api.dataProtectionClaim is required" .Values.api.dataProtectionClaim | quote }}

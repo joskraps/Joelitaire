@@ -2,4 +2,4 @@ apiVersion: v2
 name: joelitaire
 description: Joelitaire web, API and database migration workloads
 type: application
-version: 0.1.0
+version: 0.2.0

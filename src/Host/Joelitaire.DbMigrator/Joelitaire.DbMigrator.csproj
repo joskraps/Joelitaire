@@ -7,8 +7,10 @@
     <InternalsVisibleTo Include="Joelitaire.Integration.Tests" />
     <ProjectReference Include="../Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
     <ProjectReference Include="../../Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
-    <Content Include="../Joelitaire.Api/appsettings.json;../Joelitaire.Api/appsettings.Development.json" Link="%(Filename)%(Extension)"
+    <Content Include="../Joelitaire.Api/appsettings.json" Link="%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../Joelitaire.Api/appsettings.Development.json" Condition="Exists('../Joelitaire.Api/appsettings.Development.json')"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../LocalConfiguration.cs" Link="LocalConfiguration.cs" />

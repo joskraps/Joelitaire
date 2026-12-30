@@ -18,6 +18,14 @@ Supporter artwork uses a separate private volume, mounted read-only by the API. 
 - Keep the signing key and Data Protection keys stable through pod replacement. The key claim is provisioned separately and survives chart uninstall.
 - Keep preview game modes disabled by default. Set enabling flags explicitly for staging or release.
 
+## Container and network controls
+
+Pin all Docker build and runtime bases to multi-platform image digests. Each Kubernetes container runs as a non-root UID and GID with a read-only root filesystem and writable temporary storage. The API has a writable Data Protection volume. The chart passes only named Secret keys to each workload and enforces the ingress hostname in the API and its probes.
+
+The chart requires ingress peers and SQL and Redis egress peers when NetworkPolicies are enabled. The web accepts traffic from the configured ingress and has no outbound rules. The API accepts ingress traffic and can reach DNS, SQL, Redis, and explicitly configured integration destinations. The migration hook installs its own DNS and SQL policy before its Job can run and removes the policy after a successful migration. Validate policy enforcement in staging on the chosen CNI.
+
+Before opening production traffic, verify the deployed SQL runtime identity lacks schema and admin-management privileges. Verify AKS Kubernetes-object KMS settings and check encryption and recovery of the persistent Data Protection storage separately. See the [Azure verification steps](../README.md#verify-azure-security-controls).
+
 ## Verification
 
 Build all three images. Lint and template the chart with example values. Check separate credentials, required TLS and secret references, single API replica, ingress paths and hook ordering. Deploy to a disposable Kubernetes namespace with real dependencies, verify application sign-in and a saved game, restart the API and resume the game, and verify a deliberate migration failure blocks the release. Verify email confirmation and password reset links through a pod restart and live multiplayer events through the selected ingress before public rollout. Rehearse a backup restore and an application rollback against a compatible database.

@@ -46,6 +46,11 @@ src/Host/Joelitaire.Api/deck-artwork
 **/values.local.yaml
 **/values.production.yaml
 **/values.staging.yaml
+**/azure-values.yaml
+**/traefik-azure.yaml
+**/environment-values.yaml
+**/joelitaire-runtime.env
+**/joelitaire-migration.env
 **/kubeconfig
 **/.kube
 
