@@ -1,6 +1,6 @@
 namespace Joelitaire.Modules.Accounts;
 
-internal sealed record AmazonLoginSettings(Uri? Origin) : SubjectLoginSettings(Origin, Provider, TemporaryScheme, "amazon")
+internal sealed record AmazonLoginSettings(Uri? Origin, string TokenInfoEndpoint) : SubjectLoginSettings(Origin, Provider, TemporaryScheme, "amazon")
 {
     internal const string Provider = "Amazon";
     internal const string TemporaryScheme = "Joelitaire.Amazon.External";

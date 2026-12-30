@@ -123,19 +123,27 @@ dotnet run --project src/Host/Joelitaire.AppHost
 
 ### External sign-in providers
 
-Set provider flags on the **API** and restart it to apply changes. Use .NET user secrets for local credentials and your deployment secret store for staging and production. Environment variable names use double underscores, such as `Authentication__Google__Enabled=false`. Disabling a provider preserves existing account links and sessions. Accounts with a local password can still sign in.
+Configure external sign-in on the **API**. Put `Enabled` and the exact public HTTPS `Origin` under `Authentication:<Provider>` in the API's ignored `appsettings.Local.json`. For local Google sign-in, set `Origin` inside the `Google` object under `Authentication` to `https://localhost:5174`. Deployment environment variables include `Authentication__Google__Origin` and `Authentication__Google__Enabled`. Store credentials in API user secrets locally and your deployment secret store elsewhere. Restart the API after changes. Disabling a provider preserves existing account links and sessions. Accounts with a local password can still sign in.
+
+The API's [appsettings.json](src/Host/Joelitaire.Api/appsettings.json) lists the upstream OAuth URLs. Local JSON can override them, and environment variables take precedence. For example, `Authentication__Amazon__TokenInfoEndpoint` overrides Amazon's token-info URL.
+
+| Provider | URL keys under `Authentication:<Provider>` |
+| --- | --- |
+| Google | `AuthorizationEndpoint`, `TokenEndpoint`, `UserInformationEndpoint` |
+| Amazon | `AuthorizationEndpoint`, `TokenEndpoint`, `UserInformationEndpoint`, `TokenInfoEndpoint` |
+| Apple | `AuthorizationEndpoint`, `TokenEndpoint`, `KeysEndpoint`, `RevocationEndpoint` |
+
+Each override must use HTTPS on the host shown in the default URL, with the default port and no credentials, query, or fragment. These URLs point to the provider. Register Joelitaire's exact HTTPS callback URL separately using the paths below. Provider IDs, callback paths, OAuth scopes, and token validation rules are application contracts.
 
 #### Google
 
 1. In Google Cloud, configure your consent screen under **Google Auth Platform**. Add your Google account as a test user if your app is in testing mode. Under **Clients**, create a **Web application** OAuth client.
 2. Add `https://localhost:5174/api/account/google/callback` as an authorized redirect URI. For staging or production, register that environment's exact HTTPS origin with the same callback path. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
-3. From the repository root, save the local settings on the API project. Replace the placeholder values with your credentials.
+3. Set Google's `Origin` and `Enabled` in API local JSON. From the repository root, save the credentials on the API project.
 
 ```powershell
 dotnet user-secrets set 'Authentication:Google:ClientId' '<client-id>' --project src/Host/Joelitaire.Api
 dotnet user-secrets set 'Authentication:Google:ClientSecret' '<client-secret>' --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Google:Origin' 'https://localhost:5174' --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Google:Enabled' 'true' --project src/Host/Joelitaire.Api
 ```
 
 Restart Aspire and open `https://localhost:5174`. Verify **Continue with Google** on Sign In and Registration. For an existing account, sign in at that same origin and link Google through Profile. To disable Google, set `Authentication:Google:Enabled` to `false` and restart. Existing deployments that omit the flag continue to use Google when configured. [Google setup in the local HTTPS spec](specs/local-https.spec.md#google-sign-in-locally)
@@ -143,13 +151,11 @@ Restart Aspire and open `https://localhost:5174`. Verify **Continue with Google*
 #### Amazon
 
 1. Create a [Login with Amazon Security Profile](https://developer.amazon.com/docs/login-with-amazon/register-web.html) in the Amazon Developer Console with Joelitaire's privacy notice URL. Register the exact HTTPS callback `/api/account/amazon/callback` in its allowed return URLs. For local testing, register the HTTPS origin you will use if the provider allows it.
-2. Save the API-only client ID, client secret, and exact frontend origin. Enable the flag and restart the API.
+2. Set Amazon's `Origin` and `Enabled` in API local JSON, then save the API-only client ID and client secret and restart the API.
 
 ```powershell
 dotnet user-secrets set 'Authentication:Amazon:ClientId' '<client-id>' --project src/Host/Joelitaire.Api
 dotnet user-secrets set 'Authentication:Amazon:ClientSecret' '<client-secret>' --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Amazon:Origin' 'https://localhost:5174' --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Amazon:Enabled' 'true' --project src/Host/Joelitaire.Api
 ```
 
 Choose **Continue with Amazon** to sign in or create an account. Existing players open Profile, sign in recently if necessary, and select **Link Amazon account**. Google, Amazon and Apple can all be linked to the same Joelitaire account, even when the providers have different email addresses. Link status appears in Profile. The Joelitaire email is independent of provider emails and cannot be changed once assigned. Amazon supplies only the provider account identifier. Set and confirm your email in Profile if required. For Docker and Helm, supply `Authentication__Amazon__Enabled`, `Authentication__Amazon__Origin`, `Authentication__Amazon__ClientId` and `Authentication__Amazon__ClientSecret` through the API environment and secret configuration. In Helm place the flag, origin and client ID in `api.env`, and put `Authentication__Amazon__ClientSecret` in the Secret referenced by `api.runtimeSecret`. Disable Amazon by setting its flag to `false`. Live credential and release verification remains deferred until the production provider is selected. See [Login with Amazon](specs/accounts.spec.md#login-with-amazon).
@@ -158,15 +164,13 @@ Choose **Continue with Amazon** to sign in or create an account. Existing player
 
 1. Confirm eligibility for web sign-in in [Apple Developer](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web). Enable Sign in with Apple on the primary App ID, create a Services ID associated with that App ID, and register the production domain and exact HTTPS return URL `https://<your-domain>/api/account/apple/callback`. Apple requires a registered domain; localhost and IP-address callbacks are unsupported.
 2. Create a Sign in with Apple key, download the `.p8` key securely, and record the Team ID, Key ID and Services ID. Keep the private key on the API server and outside source control. The API generates short-lived ES256 client secrets for token exchange and revocation, so no static client secret needs rotation.
-3. Configure the API using user secrets for a registered development HTTPS origin, or production environment variables from your chosen secret store. The following PowerShell example reads the downloaded key from a local file. Replace each placeholder with the values from Apple Developer.
+3. Set Apple's registered `Origin` and `Enabled` in API local JSON. Save the credentials in API user secrets locally or use your production secret store. The following PowerShell example reads the downloaded key from a local file. Replace each placeholder with the values from Apple Developer.
 
 ```powershell
 dotnet user-secrets set 'Authentication:Apple:ClientId' '<services-id>' --project src/Host/Joelitaire.Api
 dotnet user-secrets set 'Authentication:Apple:TeamId' '<team-id>' --project src/Host/Joelitaire.Api
 dotnet user-secrets set 'Authentication:Apple:KeyId' '<key-id>' --project src/Host/Joelitaire.Api
 dotnet user-secrets set 'Authentication:Apple:PrivateKey' (Get-Content -Raw '<path-to-AuthKey.p8>') --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Apple:Origin' 'https://<your-registered-domain>' --project src/Host/Joelitaire.Api
-dotnet user-secrets set 'Authentication:Apple:Enabled' 'true' --project src/Host/Joelitaire.Api
 ```
 
 For Docker and Helm, supply `Authentication__Apple__Enabled`, `Authentication__Apple__Origin`, `Authentication__Apple__ClientId`, `Authentication__Apple__TeamId`, `Authentication__Apple__KeyId` and `Authentication__Apple__PrivateKey` to the API using the existing environment and secret configuration. In Helm place the non-secret settings in `api.env` and `Authentication__Apple__PrivateKey` in the Secret referenced by `api.runtimeSecret`. Keep the key and persistent ASP.NET Data Protection key storage available for revocation of linked Apple authorizations. The API accepts PEM with literal newlines or escaped `\n` sequences. Keep the flag off until the registered origin and real credential flow have been verified.

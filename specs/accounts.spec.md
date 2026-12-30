@@ -22,6 +22,8 @@ Google defaults to enabled when its credentials and HTTPS origin are configured,
 
 Verify Google, Amazon and Apple availability with credentials present and the flags both on and off. With the flag off, verify that their start, callback, completion, and any linking routes return 404.
 
+Each provider reads its upstream OAuth endpoints from `Authentication:<Provider>` in the API configuration. Missing settings use the current provider defaults. Overrides must be HTTPS URLs on the documented host and default port for that endpoint, without user information, query, or fragment. Reject invalid overrides at startup. The public app origin is configured separately. Callback paths, provider identity and token validation rules are fixed contracts.
+
 ## Google sign-in
 
 When Google is configured, sign-in and registration offer Continue with Google. If the player opened Joelitaire at another URL, the button takes them to the configured Google origin. An existing Google link signs the player into the same Joelitaire account. A first-time Google player chooses a unique Joelitaire username. The server stores the Google provider identity in the existing Identity logins table and issues the normal Joelitaire session cookie.

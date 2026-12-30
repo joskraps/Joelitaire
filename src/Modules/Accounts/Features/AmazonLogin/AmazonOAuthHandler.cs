@@ -23,7 +23,7 @@ internal sealed class AmazonOAuthHandler(IOptionsMonitor<OAuthOptions> options, 
             var token = tokens.AccessToken!;
             // Amazon documents tokeninfo with an encoded query token. Keep this exchange on the server.
             using var tokenInfoResponse = await Backchannel.GetAsync(QueryHelpers.AddQueryString(
-                "https://api.amazon.com/auth/o2/tokeninfo", "access_token", token), Context.RequestAborted);
+                settings.TokenInfoEndpoint, "access_token", token), Context.RequestAborted);
             tokenInfoResponse.EnsureSuccessStatusCode();
             using var tokenInfo = JsonDocument.Parse(await tokenInfoResponse.Content.ReadAsStringAsync(Context.RequestAborted));
             if (ReadString(tokenInfo.RootElement, "aud") != Options.ClientId)

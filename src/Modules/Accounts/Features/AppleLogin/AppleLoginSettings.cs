@@ -1,6 +1,7 @@
 namespace Joelitaire.Modules.Accounts;
 
-internal sealed record AppleLoginSettings(Uri? Origin, string? ClientId, string? TeamId, string? KeyId, string? PrivateKey)
+internal sealed record AppleLoginSettings(Uri? Origin, string? ClientId, string? TeamId, string? KeyId, string? PrivateKey,
+    string KeysEndpoint, string RevocationEndpoint)
     : SubjectLoginSettings(Origin, Provider, TemporaryScheme, "apple")
 {
     internal const string Provider = "Apple";

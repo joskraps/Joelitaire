@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Google;
 
 namespace Joelitaire.Modules.Accounts;
 
@@ -7,6 +8,9 @@ internal static class GoogleLoginRegistration
     internal static void AddGoogleLogin(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration.GetSection("Authentication:Google");
+        var authorizationEndpoint = ProviderEndpoint.Read(config, "AuthorizationEndpoint", GoogleDefaults.AuthorizationEndpoint);
+        var tokenEndpoint = ProviderEndpoint.Read(config, "TokenEndpoint", GoogleDefaults.TokenEndpoint);
+        var userInformationEndpoint = ProviderEndpoint.Read(config, "UserInformationEndpoint", GoogleDefaults.UserInformationEndpoint);
         var clientId = config["ClientId"];
         var secret = config["ClientSecret"];
         var configured = config.GetValue("Enabled", true) &&
@@ -33,11 +37,15 @@ internal static class GoogleLoginRegistration
             .AddGoogle(GoogleLoginSettings.Provider, options =>
             {
                 options.ClientId = clientId!;
+                options.AuthorizationEndpoint = authorizationEndpoint;
+                options.TokenEndpoint = tokenEndpoint;
+                options.UserInformationEndpoint = userInformationEndpoint;
                 options.ClientSecret = secret!;
                 options.SignInScheme = GoogleLoginSettings.TemporaryScheme;
                 options.CallbackPath = GoogleLoginSettings.CallbackPath;
                 options.RemoteAuthenticationTimeout = TimeSpan.FromMinutes(5);
                 options.SaveTokens = false;
+                options.BackchannelHttpHandler = new HttpClientHandler { AllowAutoRedirect = false };
                 options.ClaimActions.MapJsonKey(GoogleLoginSettings.VerifiedEmailClaim, "email_verified");
                 options.Events.OnRemoteFailure = context =>
                 {
