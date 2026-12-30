@@ -19,5 +19,10 @@
     <!-- Override the transitive Aspire dependency to address CVE-2026-142212. -->
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../LocalConfiguration.cs" Link="LocalConfiguration.cs" />
+    <None Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
 </Project>
 

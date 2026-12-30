@@ -52,7 +52,7 @@ internal sealed class AppleOAuthHandler(IOptionsMonitor<OAuthOptions> options, I
         try
         {
             var jwt = tokens.Response!.RootElement.GetProperty("id_token").GetString();
-            var keys = new JsonWebKeySet(await Backchannel.GetStringAsync(AppleLoginSettings.Issuer + "/auth/keys", Context.RequestAborted));
+            var keys = new JsonWebKeySet(await Backchannel.GetStringAsync(settings.KeysEndpoint, Context.RequestAborted));
             var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
             var principal = handler.ValidateToken(jwt, new TokenValidationParameters
             {

@@ -71,7 +71,7 @@ public sealed class AppleTokens
                 ["token_type_hint"] = "refresh_token",
             });
             using var client = http.CreateClient(HttpClientName);
-            using var response = await client.PostAsync(AppleLoginSettings.Issuer + "/auth/revoke", content, cancellation);
+            using var response = await client.PostAsync(settings.RevocationEndpoint, content, cancellation);
             if (response.IsSuccessStatusCode) return;
         }
         catch (Exception error) when (error is CryptographicException or ArgumentException or HttpRequestException or InvalidOperationException ||

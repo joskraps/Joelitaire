@@ -9,6 +9,10 @@ internal static class AppleLoginRegistration
     internal static void AddAppleLogin(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration.GetSection("Authentication:Apple");
+        var authorizationEndpoint = ProviderEndpoint.Read(config, "AuthorizationEndpoint", AppleLoginSettings.Issuer + "/auth/authorize");
+        var tokenEndpoint = ProviderEndpoint.Read(config, "TokenEndpoint", AppleLoginSettings.Issuer + "/auth/token");
+        var keysEndpoint = ProviderEndpoint.Read(config, "KeysEndpoint", AppleLoginSettings.Issuer + "/auth/keys");
+        var revocationEndpoint = ProviderEndpoint.Read(config, "RevocationEndpoint", AppleLoginSettings.Issuer + "/auth/revoke");
         var clientId = config["ClientId"];
         var teamId = config["TeamId"];
         var keyId = config["KeyId"];
@@ -20,7 +24,7 @@ internal static class AppleLoginRegistration
             origin.Scheme != Uri.UriSchemeHttps || origin.PathAndQuery != "/" || origin.Fragment.Length != 0 || origin.UserInfo.Length != 0))
             throw new InvalidOperationException("Configure Authentication:Apple:Origin as an HTTPS app origin.");
 
-        var settings = new AppleLoginSettings(origin, clientId, teamId, keyId, privateKey);
+        var settings = new AppleLoginSettings(origin, clientId, teamId, keyId, privateKey, keysEndpoint, revocationEndpoint);
         builder.Services.AddSingleton(settings);
         builder.Services.AddHttpClient(AppleTokens.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         builder.Services.AddScoped(services => new AppleTokens(settings, services.GetRequiredService<IDataProtectionProvider>(),
@@ -40,8 +44,8 @@ internal static class AppleLoginRegistration
             {
                 options.ClientId = clientId!;
                 options.ClientSecret = "generated-per-exchange";
-                options.AuthorizationEndpoint = AppleLoginSettings.Issuer + "/auth/authorize";
-                options.TokenEndpoint = AppleLoginSettings.Issuer + "/auth/token";
+                options.AuthorizationEndpoint = authorizationEndpoint;
+                options.TokenEndpoint = tokenEndpoint;
                 options.SignInScheme = AppleLoginSettings.TemporaryScheme;
                 options.CallbackPath = AppleLoginSettings.CallbackPath;
                 options.RemoteAuthenticationTimeout = TimeSpan.FromMinutes(5);

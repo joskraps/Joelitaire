@@ -12,6 +12,7 @@ using Joelitaire.Modules.Race;
 using Joelitaire.Modules.Status;
 
 var builder = WebApplication.CreateBuilder(args);
+LocalConfiguration.AddLocalSettings(builder.Configuration);
 builder.Services.AddMediator(options =>
 {
     options.ServiceLifetime = ServiceLifetime.Scoped;

@@ -21,6 +21,7 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
     ContentRootPath = AppContext.BaseDirectory,
     Args = [],
 });
+LocalConfiguration.AddLocalSettings(builder.Configuration);
 builder.Services.AddMigrationContexts(builder.Configuration);
 using var host = builder.Build();
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Joelitaire.DbMigrator");

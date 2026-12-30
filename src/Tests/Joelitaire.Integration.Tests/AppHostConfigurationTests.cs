@@ -1,5 +1,6 @@
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Joelitaire.Integration.Tests;
@@ -91,6 +92,55 @@ public sealed class AppHostConfigurationTests
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var failure = Assert.Throws<InvalidOperationException>(() => AppHostConfiguration.Configure(NewBuilder(), path));
         Assert.Contains("setup-local-https.ps1", failure.Message);
+    }
+
+    [Fact]
+    public void Local_observability_ports_can_be_overridden()
+    {
+        using var files = new TemporaryCertificates();
+        var builder = NewBuilder();
+        builder.Configuration["LocalMetrics:Prometheus:Port"] = "29090";
+        builder.Configuration["LocalMetrics:Grafana:Port"] = "23000";
+
+        AppHostConfiguration.Configure(builder, files.DirectoryPath);
+
+        var resources = builder.Resources.ToDictionary(resource => resource.Name);
+        Assert.Contains(resources["prometheus"].Annotations.OfType<EndpointAnnotation>(),
+            endpoint => endpoint.Port == 29090 && endpoint.TargetPort == 9090);
+        Assert.Contains(resources["grafana"].Annotations.OfType<EndpointAnnotation>(),
+            endpoint => endpoint.Port == 23000 && endpoint.TargetPort == 3000);
+    }
+
+    [Fact]
+    public void Local_settings_override_json_and_environment_overrides_local_settings()
+    {
+        using var files = new TemporaryCertificates();
+        File.WriteAllText(Path.Combine(files.DirectoryPath, "appsettings.json"), """{"LocalWeb":{"Port":5174}}""");
+        File.WriteAllText(Path.Combine(files.DirectoryPath, "appsettings.Development.json"), """{"LocalWeb":{"Port":5274}}""");
+        File.WriteAllText(Path.Combine(files.DirectoryPath, "appsettings.Local.json"), """{"LocalWeb":{"Port":5374}}""");
+
+        using var configuration = new ConfigurationManager();
+        configuration.SetBasePath(files.DirectoryPath);
+        configuration.AddJsonFile("appsettings.json");
+        configuration.AddJsonFile("appsettings.Development.json");
+        var prefix = $"TEST_{Guid.NewGuid():N}_";
+        var variable = prefix + "LocalWeb__Port";
+        Environment.SetEnvironmentVariable(variable, "5474");
+        try
+        {
+            configuration.AddEnvironmentVariables(prefix);
+            LocalConfiguration.AddLocalSettings(configuration);
+            Assert.Equal("5474", configuration["LocalWeb:Port"]);
+            configuration.Sources.RemoveAt(configuration.Sources.Count - 1);
+            Assert.Equal("5374", configuration["LocalWeb:Port"]);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+            File.Delete(Path.Combine(files.DirectoryPath, "appsettings.json"));
+            File.Delete(Path.Combine(files.DirectoryPath, "appsettings.Development.json"));
+            File.Delete(Path.Combine(files.DirectoryPath, "appsettings.Local.json"));
+        }
     }
 
     private static IDistributedApplicationBuilder NewBuilder() =>

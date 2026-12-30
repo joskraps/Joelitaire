@@ -22,7 +22,7 @@ internal static class AppHostConfiguration
         var passwordRecoveryTests = browserTests && passwordRecovery;
         var previewModes = PreviewModes.ToDictionary(mode => mode,
             mode => ReadFlag(builder.Configuration, $"GameModes:{mode}"));
-        var webPort = browserTests ? BrowserTestsWebPort : ReadLocalWebPort(builder.Configuration["LocalWeb:Port"]);
+        var webPort = browserTests ? BrowserTestsWebPort : ReadPort(builder.Configuration, "LocalWeb:Port", DefaultLocalWebPort);
         var volume = builder.Configuration["Storage:SqlVolume"] ?? "joelitaire-sql-data";
         var sql = builder.AddSqlServer("sql");
         if (!browserTests)
@@ -30,7 +30,9 @@ internal static class AppHostConfiguration
         var database = sql.AddDatabase("joelitaire");
         var cache = builder.AddRedis("cache");
 
-        var mail = builder.AddContainer("mail", "axllent/mailpit", "v1.27.8")
+        var mail = builder.AddContainer("mail",
+                builder.Configuration["LocalMail:Image"] ?? "axllent/mailpit",
+                builder.Configuration["LocalMail:Tag"] ?? "v1.27.8")
             .WithEndpoint(name: "smtp", targetPort: 1025)
             .WithHttpEndpoint(name: "inbox", targetPort: 8025, port: passwordRecoveryTests ? PasswordRecoveryInboxPort : null);
 
@@ -86,12 +88,13 @@ internal static class AppHostConfiguration
         return enabled;
     }
 
-    private static int ReadLocalWebPort(string? value)
+    internal static int ReadPort(IConfiguration configuration, string key, int defaultPort)
     {
+        var value = configuration[key];
         if (value is null)
-            return DefaultLocalWebPort;
+            return defaultPort;
         if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var port) || port is < 1 or > 65535)
-            throw new InvalidOperationException("LocalWeb:Port must be an integer between 1 and 65535.");
+            throw new InvalidOperationException($"{key} must be an integer between 1 and 65535.");
         return port;
     }
 

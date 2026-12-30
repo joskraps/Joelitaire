@@ -26,4 +26,9 @@
   <ItemGroup>
     <ProjectReference Include="../../Foundations/Mailing/Joelitaire.Foundations.Mailing.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../LocalConfiguration.cs" Link="LocalConfiguration.cs" />
+    <None Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
 </Project>
