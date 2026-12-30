@@ -1,0 +1,9 @@
+# Admin user directory
+
+Joelitaire uses a built-in Administrator role and explicit permissions to open the console and read accounts. SQL Server Identity membership is the source of truth. Every admin request checks current membership. The browser can discover access when opening the account menu. An unauthenticated caller receives 401, a signed-in player receives 403, and a role revoked after sign-in is denied on the next admin request. Admin responses are private and must not be cached.
+
+The first console shows up to 25 users per page in normalized username and ID order. It searches by username prefix or exact email. The directory displays usernames and confirmation status. Authorized administrators can open an account to see its stable ID, assigned email, confirmation status, and linked provider names. Password material, security stamps, provider identifiers and tokens are excluded. The console has no player-account mutations.
+
+An operator assigns and revokes the role by immutable account ID using DbMigrator with a separate operator database connection. Normal startup, registration, sign-in, API runtime credentials and web configuration confer no role. Grant targets must already exist and have a confirmed email. The operator verifies ownership separately. SQL serializes mutations, records the SQL identity and timestamp, and prevents removal of the final administrator. An administrator must have their role revoked before deleting their account. Run the command from an approved operator environment with individually attributable, short-lived credentials.
+
+Verify directory search and profile redaction, anonymous and non-admin denial, grant and revoke through the operator command, denial with an already-issued browser session, runtime principal inability to alter membership or run the procedure, and recovery after a rejected last-admin revocation. Verify menu and direct-route denial plus read-only navigation through the browser.

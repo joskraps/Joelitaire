@@ -10,7 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <PackageReference Include="coverlet.collector" Version="10.0.1" PrivateAssets="all" />
     <ProjectReference Include="../../Host/Joelitaire.Api/Joelitaire.Api.csproj" />
-    <ProjectReference Include="../../Host/Joelitaire.AppHost/Joelitaire.AppHost.csproj" />
+    <ProjectReference Include="../../Host/Joelitaire.AppHost/Joelitaire.AppHost.csproj" Aliases="global,AppHost" />
     <ProjectReference Include="../../Host/Joelitaire.DbMigrator/Joelitaire.DbMigrator.csproj" />
   </ItemGroup>
 </Project>

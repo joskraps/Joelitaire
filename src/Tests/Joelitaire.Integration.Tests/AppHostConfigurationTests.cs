@@ -1,3 +1,5 @@
+extern alias AppHost;
+
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
@@ -129,7 +131,7 @@ public sealed class AppHostConfigurationTests
         try
         {
             configuration.AddEnvironmentVariables(prefix);
-            LocalConfiguration.AddLocalSettings(configuration);
+            AppHost::LocalConfiguration.AddLocalSettings(configuration);
             Assert.Equal("5474", configuration["LocalWeb:Port"]);
             configuration.Sources.RemoveAt(configuration.Sources.Count - 1);
             Assert.Equal("5374", configuration["LocalWeb:Port"]);

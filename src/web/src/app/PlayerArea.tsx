@@ -5,6 +5,7 @@ import { AccountProfile } from '../features/accounts/settings/AccountProfile'
 import type { Account } from '../features/accounts/session/sessionApi'
 import { PlayerHome } from '../features/home/PlayerHome'
 import { useGetModesQuery } from '../features/home/modesApi'
+const AdminUsers = lazy(() => import('../features/admin/users/AdminUsers').then(module => ({ default: module.AdminUsers })))
 const Achievements = lazy(() => import('../features/profile/achievements/Achievements').then(module => ({ default: module.Achievements })))
 const PlayerStats = lazy(() => import('../features/profile/stats/PlayerStats').then(module => ({ default: module.PlayerStats })))
 const GameHistory = lazy(() => import('../features/profile/history/GameHistory').then(module => ({ default: module.GameHistory })))
@@ -19,7 +20,7 @@ const Friends = lazy(() => import('../features/social/Friends').then(module => (
 export function PlayerArea({ accountId, account }: { accountId: string; account?: Account }) {
   const { pathname } = useLocation()
   const route = '#' + pathname.slice(1)
-  const skip = ['/history', '/achievements', '/friends', '/stats', '/profile', '/account/name', '/account/password'].includes(pathname.toLowerCase())
+  const skip = pathname.startsWith('/admin/') || ['/history', '/achievements', '/friends', '/stats', '/profile', '/account/name', '/account/password'].includes(pathname.toLowerCase())
   const { data: modes, isError, refetch } = useGetModesQuery(accountId, {
     skip,
     refetchOnMountOrArgChange: true,
@@ -34,6 +35,7 @@ export function PlayerArea({ accountId, account }: { accountId: string; account?
     <RouteErrorBoundary route={pathname}>
       <Suspense fallback={<main className="page-shell"><p role="status">Loading page…</p></main>}>
         <Routes>
+          <Route path="/admin/users/:id?" caseSensitive element={<AdminUsers key={accountId} accountId={accountId} />} />
           <Route path="/profile" caseSensitive element={profile} />
           <Route path="/account/name" caseSensitive element={profile} />
           <Route path="/account/password" caseSensitive element={profile} />

@@ -4,6 +4,7 @@
     <UserSecretsId>Joelitaire.DbMigrator.Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Joelitaire.Integration.Tests" />
     <ProjectReference Include="../Joelitaire.Migrations.SqlServer/Joelitaire.Migrations.SqlServer.csproj" />
     <ProjectReference Include="../../Foundations/Jobs/Joelitaire.Foundations.Jobs.csproj" />
     <Content Include="../Joelitaire.Api/appsettings.json;../Joelitaire.Api/appsettings.Development.json" Link="%(Filename)%(Extension)"

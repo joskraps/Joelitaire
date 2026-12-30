@@ -14,6 +14,7 @@ import { PlayerArea } from '../../app/PlayerArea'
 
 const account = { id: 'player-1', username: 'player-one' }
 const server = setupServer(
+  http.get('*/api/admin/access', () => new HttpResponse(null, { status: 403 })),
   http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),  http.get('*/api/account/session', () => new HttpResponse(null, { status: 401 })),
   http.get('*/api/account/providers', () => HttpResponse.json({ google: false })),
   http.get('*/api/profile/achievements', () => HttpResponse.json([])),
