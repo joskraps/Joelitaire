@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { deckImage } from './deck-themes/deckThemes'
 import type { IllustratedDeck } from './deck-themes/deckThemes'
 import { IllustratedCardFace } from './deck-themes/IllustratedCardFace'
@@ -60,8 +61,11 @@ export function Board({ game, version, disabled, onAction, allowRecycle = true, 
 }) {
   const deck = useDeckTheme()
   const illustratedDeck = 'paper' in deck ? deck : undefined
-  const faceStyle = illustratedDeck ? { backgroundColor: illustratedDeck.paper } : undefined
-  const backStyle = illustratedDeck ? { backgroundImage: `url("${deckImage(illustratedDeck, 'back')}")` } : undefined
+  const faceStyle = illustratedDeck ? {
+    backgroundColor: illustratedDeck.paper,
+    '--deck-edge': illustratedDeck.ink,
+  } satisfies CSSProperties & { '--deck-edge': string } : undefined
+  const backStyle = illustratedDeck ? { ...faceStyle, backgroundImage: `url("${deckImage(illustratedDeck, 'back')}")` } : undefined
   const [selection, setSelection] = useState<{ value: Selection | null; version?: number }>()
   const selected = selection?.version === version ? selection?.value ?? null : null
   const select = (value: Selection | null) => setSelection({ value, version })
