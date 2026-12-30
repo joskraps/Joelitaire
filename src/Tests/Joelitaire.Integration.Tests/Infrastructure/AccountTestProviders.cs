@@ -75,25 +75,27 @@ internal sealed class AccountTestProviders : IDisposable
     internal HttpClient CreateClient()
     {
         // These options are read before the minimal host applies test overrides.
-        // The API collection runs serially, and the shell is restored after host creation.
-        var previous = startup.Keys.ToDictionary(key => key, Environment.GetEnvironmentVariable);
-        try
+        lock (ApiFixture.StartupEnvironment)
         {
-            foreach (var (key, value) in startup)
-                Environment.SetEnvironmentVariable(key, value);
-            var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+            var previous = startup.Keys.ToDictionary(key => key, Environment.GetEnvironmentVariable);
+            try
             {
-                BaseAddress = new Uri(Origin),
-                AllowAutoRedirect = false,
-            });
-            client.DefaultRequestHeaders.Add("X-Joelitaire-Request", "1");
-            TestClientAddressFilter.Assign(client);
-            return client;
-        }
-        finally
-        {
-            foreach (var (key, value) in previous)
-                Environment.SetEnvironmentVariable(key, value);
+                foreach (var (key, value) in startup)
+                    Environment.SetEnvironmentVariable(key, value);
+                var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+                {
+                    BaseAddress = new Uri(Origin),
+                    AllowAutoRedirect = false,
+                });
+                client.DefaultRequestHeaders.Add("X-Joelitaire-Request", "1");
+                TestClientAddressFilter.Assign(client);
+                return client;
+            }
+            finally
+            {
+                foreach (var (key, value) in previous)
+                    Environment.SetEnvironmentVariable(key, value);
+            }
         }
     }
 

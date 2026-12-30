@@ -71,21 +71,24 @@ public sealed class DatabaseStartupTests
 
     private static int RunMigrator(string? connection, params string[] args)
     {
-        const string connectionKey = "ConnectionStrings__joelitaire";
-        const string environmentKey = "DOTNET_ENVIRONMENT";
-        var originalConnection = Environment.GetEnvironmentVariable(connectionKey);
-        var originalEnvironment = Environment.GetEnvironmentVariable(environmentKey);
-        try
+        lock (ApiFixture.StartupEnvironment)
         {
-            Environment.SetEnvironmentVariable(connectionKey, connection);
-            Environment.SetEnvironmentVariable(environmentKey, "Production");
-            var entryPoint = Assembly.Load("Joelitaire.DbMigrator").EntryPoint!;
-            return (int)entryPoint.Invoke(null, [args])!;
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(connectionKey, originalConnection);
-            Environment.SetEnvironmentVariable(environmentKey, originalEnvironment);
+            const string connectionKey = "ConnectionStrings__joelitaire";
+            const string environmentKey = "DOTNET_ENVIRONMENT";
+            var originalConnection = Environment.GetEnvironmentVariable(connectionKey);
+            var originalEnvironment = Environment.GetEnvironmentVariable(environmentKey);
+            try
+            {
+                Environment.SetEnvironmentVariable(connectionKey, connection);
+                Environment.SetEnvironmentVariable(environmentKey, "Production");
+                var entryPoint = Assembly.Load("Joelitaire.DbMigrator").EntryPoint!;
+                return (int)entryPoint.Invoke(null, [args])!;
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(connectionKey, originalConnection);
+                Environment.SetEnvironmentVariable(environmentKey, originalEnvironment);
+            }
         }
     }
 }

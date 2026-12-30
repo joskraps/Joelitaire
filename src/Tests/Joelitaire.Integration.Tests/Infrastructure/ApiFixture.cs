@@ -14,6 +14,9 @@ namespace Joelitaire.Integration.Tests;
 
 public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifetime
 {
+    // The minimal host can read process-wide overrides before test configuration is applied.
+    internal static readonly object StartupEnvironment = new();
+
     private readonly string databaseName = $"JoelitaireIntegrationTest_{Guid.NewGuid():N}";
     private SqlConnectionStringBuilder connection = null!;
     internal string ConnectionString => connection.ConnectionString;
@@ -60,16 +63,19 @@ public sealed class ApiFixture : WebApplicationFactory<ApiAssembly>, IAsyncLifet
     protected override IHost CreateHost(IHostBuilder builder)
     {
         // The minimal host reads the database configuration before test overrides are applied.
-        const string key = "ConnectionStrings__joelitaire";
-        var previous = Environment.GetEnvironmentVariable(key);
-        try
+        lock (StartupEnvironment)
         {
-            Environment.SetEnvironmentVariable(key, connection.ConnectionString);
-            return base.CreateHost(builder);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(key, previous);
+            const string key = "ConnectionStrings__joelitaire";
+            var previous = Environment.GetEnvironmentVariable(key);
+            try
+            {
+                Environment.SetEnvironmentVariable(key, connection.ConnectionString);
+                return base.CreateHost(builder);
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable(key, previous);
+            }
         }
     }
 
