@@ -31,7 +31,7 @@ async function fillSignIn(page: Page, username: string, password: string) {
 }
 
 Given('a player has a confirmed email and two signed-in browsers', async ({ page, race, recovery }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByLabel('Username').fill(recovery.username)
   await page.getByLabel('Password', { exact: true }).fill(recovery.oldPassword)
@@ -46,7 +46,7 @@ Given('a player has a confirmed email and two signed-in browsers', async ({ page
   await expect(page.getByLabel('Email address')).not.toBeEditable()
   await expect(page.getByRole('button', { name: 'Save email' })).toHaveCount(0)
 
-  await race.guest.goto('/')
+  await race.guest.goto('/play/')
   await fillSignIn(race.guest, recovery.username, recovery.oldPassword)
   await expect(race.guest.getByRole('link', { name: /^(Play Solitaire|New game)$/ })).toBeVisible()
 })

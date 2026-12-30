@@ -3,6 +3,7 @@ WORKDIR /source
 COPY src/web/package*.json ./
 RUN npm ci
 COPY src/web/ .
+ARG JOELITAIRE_PUBLIC_ORIGIN
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e

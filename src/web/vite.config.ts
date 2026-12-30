@@ -5,15 +5,24 @@ import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
+import { publicSeo } from './public-seo.ts'
 
 const resolve = { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } }
 
 export default defineConfig(({ command, isPreview, mode }) => {
+  const port = Number(process.env.JOELITAIRE_WEB_PORT ?? 5174)
+  const plugins = [react(), tailwindcss(), publicSeo(process.env.JOELITAIRE_PUBLIC_ORIGIN ?? 'https://localhost:' + port)]
   // Builds and Vitest do not start the development listener.
   if (command !== 'serve' || isPreview || mode === 'test') {
     return {
       resolve,
-      plugins: [react(), tailwindcss()],
+      appType: 'mpa',
+      plugins,
+      build: {
+        rolldownOptions: {
+          input: ['index.html', 'how-to-play/index.html', 'play/index.html'].map(page => fileURLToPath(new URL(page, import.meta.url))),
+        },
+      },
       test: {
         environment: 'jsdom',
         coverage: {
@@ -37,10 +46,10 @@ export default defineConfig(({ command, isPreview, mode }) => {
   const certificate = readFileSync(cert)
   return {
     resolve,
-    plugins: [react(), tailwindcss()],
+    plugins,
     server: {
       host: 'localhost',
-      port: Number(process.env.JOELITAIRE_WEB_PORT ?? 5174),
+      port,
       strictPort: true,
       https: { cert: certificate, key: readFileSync(key) },
       proxy: {

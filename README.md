@@ -58,7 +58,7 @@ This preserves the SQL Server data volume. To restart Aspire, stop it and rerun 
 
 | Service | Local URL |
 |---|---|
-| Joelitaire | [https://localhost:5174](https://localhost:5174) |
+| Joelitaire | [Public homepage](https://localhost:5174), [game and sign-in](https://localhost:5174/play/), [how to play](https://localhost:5174/how-to-play/) |
 | API health | [https://localhost:5080/health](https://localhost:5080/health), [liveness probe](https://localhost:5080/alive) |
 | API reference | [Scalar](https://localhost:5080/scalar/v1), [OpenAPI JSON](https://localhost:5080/openapi/v1.json) |
 | Hangfire | [Local jobs dashboard](https://localhost:5080/jobs) |
@@ -265,7 +265,7 @@ Stop any running Joelitaire AppHost from this checkout, then start the E2E profi
 dotnet run --project src/Host/Joelitaire.AppHost --launch-profile e2e
 ```
 
-The profile starts Vite at `https://localhost:5175`, enables all six tested game modes, and creates a disposable SQL Server container for the run. Its Aspire dashboard listens at `http://localhost:15810`. Wait for the web app to show the sign-in screen, then run the tests from another terminal.
+The profile starts Vite at `https://localhost:5175`, enables all six tested game modes, and creates a disposable SQL Server container for the run. Its Aspire dashboard listens at `http://localhost:15810`. Open `/play/` and wait for the web app to show the sign-in screen, then run the tests from another terminal.
 
 ```powershell
 npm.cmd --prefix src/Tests/Joelitaire.E2E test
@@ -352,12 +352,14 @@ Keep Ranked Race on a single API instance until the deployment has one ordering 
 
 ### Docker images and Helm
 
+Set `JOELITAIRE_PUBLIC_ORIGIN` to the deployment's public HTTPS origin when building the web image. It sets canonical URLs, Open Graph URLs, and the URLs in `/sitemap.xml` and `/robots.txt`. For a standalone frontend build, pass the same value as an environment variable to `npm run build`. Local builds default to the local HTTPS origin. [Public site behavior](specs/public-site.spec.md)
+
 The [production deployment spec](specs/production-deployment.spec.md) defines the container and Kubernetes release contract. Docker builds and Helm manifests are in the repository-root `deploy/` directory. Run release builds, deployment and environment verification manually. The chart does not install databases, Redis, an ingress controller, or a certificate issuer. Provision these separately with the selected provider. Local development continues to use Aspire.
 
 Build from the repository root with a Linux Docker engine. Use the same immutable release tag for all three images. The Dockerfiles pin base-image manifests by digest. Refresh the tag and digest together after reviewing the upstream release, then rebuild and smoke-test all three images.
 
 ```powershell
-docker build -f deploy/docker/web.Dockerfile -t registry.example.com/joelitaire-web:release-1 .
+docker build -f deploy/docker/web.Dockerfile --build-arg JOELITAIRE_PUBLIC_ORIGIN=https://solitaire.example.com -t registry.example.com/joelitaire-web:release-1 .
 docker build -f deploy/docker/api.Dockerfile -t registry.example.com/joelitaire-api:release-1 .
 docker build -f deploy/docker/migrator.Dockerfile -t registry.example.com/joelitaire-migrator:release-1 .
 docker push registry.example.com/joelitaire-web:release-1

@@ -57,7 +57,7 @@ export const test = base.extend<{ savedBoard: { afterDraw?: BoardSnapshot }; rac
 })
 
 export async function registerPlayer(page: Page) {
-  await page.goto('/')
+  await page.goto('/play/')
   await page.getByRole('button', { name: 'Create account' }).click()
   const username = 'e2e-' + randomUUID()
   await page.getByLabel('Username').fill(username)
