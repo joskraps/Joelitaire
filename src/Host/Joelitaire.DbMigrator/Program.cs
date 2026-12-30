@@ -5,13 +5,16 @@ using Microsoft.Extensions.Logging;
 
 if (args is ["--help" or "-h"])
 {
-    Console.WriteLine("Usage: Joelitaire.DbMigrator [list-pending | apply]");
+    WriteUsage();
     return 0;
 }
 
-if (args.Length > 1 || args.Length == 1 && args[0] is not ("list-pending" or "apply"))
+var adminCommand = args is ["admin", "grant" or "revoke", _];
+var accountId = Guid.Empty;
+if (adminCommand ? !Guid.TryParseExact(args[2], "D", out accountId)
+    : args is not ([] or ["list-pending" or "apply"]))
 {
-    Console.Error.WriteLine("Expected list-pending or apply. Use --help for usage.");
+    WriteUsage();
     return 1;
 }
 
@@ -35,16 +38,31 @@ Console.CancelKeyPress += cancel;
 
 try
 {
-    await DatabaseMigrationRunner.RunAsync(builder.Configuration, host.Services, logger, apply, stopping.Token);
+    if (adminCommand)
+    {
+        await AdminRoleCommand.RunAsync(builder.Configuration, accountId, args[1] == "grant", stopping.Token);
+        Console.WriteLine("Administrator membership is up to date.");
+    }
+    else
+        await DatabaseMigrationRunner.RunAsync(builder.Configuration, host.Services, logger, apply, stopping.Token);
 
     return 0;
 }
 catch (Exception error)
 {
-    logger.LogError(error, "Database migration command failed.");
+    if (adminCommand)
+        Console.Error.WriteLine(AdminRoleCommand.DescribeFailure(error));
+    else
+        logger.LogError(error, "Database migration command failed.");
     return 1;
 }
 finally
 {
     Console.CancelKeyPress -= cancel;
+}
+
+static void WriteUsage()
+{
+    Console.WriteLine("Usage: Joelitaire.DbMigrator [list-pending | apply]");
+    Console.WriteLine("       Joelitaire.DbMigrator admin [grant | revoke] <account-id>");
 }

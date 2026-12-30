@@ -313,6 +313,32 @@ dotnet run --project src/Host/Joelitaire.DbMigrator -- apply
 
 `list-pending` previews EF Core migrations. `apply` runs the pending migrations and prepares Hangfire. Aspire runs `apply` automatically before the API. The API reports pending migrations through `/health`, while `/alive` checks process liveness. [SQL Server migrations spec](specs/database-migrations.spec.md)
 
+## Administrator access
+
+The account menu shows **Admin users** after the server authorizes the current account. The directory supports paginated username-prefix and exact-email searches and read-only details. The API checks SQL Server role membership on every admin request. Revocation takes effect on the next request, including from a session issued before the change.
+
+### Assign and revoke the role
+
+1. Apply database migrations using the separate migration identity. The migration creates the Administrator role, an audit table, and a stored procedure. It grants administrator-management execution only to the `JoelitaireAdminOperator` database role and creates a `JoelitaireApiRuntime` role with explicit denials for role-table writes and procedure execution. As the database administrator, add the API database user to this role in addition to its existing data-access roles.
+2. Use an existing Joelitaire account with a confirmed email. Verify the person's identity out of band and match the immutable account ID to the confirmed email in a trusted account lookup. For the initial admin, a database administrator can verify the ID in `dbo.AspNetUsers`. Do not infer administrator access from an email address, username, OAuth account, or environment flag. In a shared environment, use a dedicated admin account and use an operator access policy or managed sign-in path that enforces MFA. App-native MFA is outside this release.
+3. Have a database administrator add an individually attributable, preferably short-lived database user to `JoelitaireAdminOperator`. Run the command from a trusted operator workstation or approved one-off job with private DB access. The operator user needs the database role's procedure permission. Avoid granting table-write roles or schema privileges to that identity.
+
+   ```sql
+   ALTER ROLE [JoelitaireApiRuntime] ADD MEMBER [joelitaire-api-database-user];
+   ALTER ROLE [JoelitaireAdminOperator] ADD MEMBER [approved-operator-database-user];
+   ```
+
+4. Inject `ConnectionStrings__joelitaireAdminOperator` into the command process from your operator secret store. Supply the exact target database in the connection string. Keep this credential outside API configuration, the API deployment Secret, migrations' normal connection settings, and source control. Run from the checkout or invoke the equivalent command on the published migrator. The command accepts the account ID as its only account input.
+
+   ```powershell
+   dotnet run --project src/Host/Joelitaire.DbMigrator -- admin grant '<account-id>'
+   dotnet run --project src/Host/Joelitaire.DbMigrator -- admin revoke '<account-id>'
+   ```
+
+5. Verify the grant by opening **Admin users** as the intended account. After revocation, verify the directory returns `403` without signing that browser out. Arrange a second independently controlled administrator before revoking the final membership. Revoke temporary operator access after the change. A privileged reviewer can check `dbo.AdminRoleChanges` for the target account, grant or revocation, UTC timestamp, and SQL login and database user.
+
+Keep the API SQL identity in its data read/write roles and `JoelitaireApiRuntime`, separate from the operator and migration identities. SQL administrators and database owners can change database permissions, so reserve those credentials for approved deployment and recovery work. Use the operator command to recover console access by granting another verified account. See the [administrator directory spec](specs/admin-directory.spec.md) for the access and verification contract.
+
 ## Production deployment
 
 1. Serve the frontend and `/api` over the same public HTTPS origin. Configure the SQL Server connection, Redis when used, and a stable JWT signing key through your deployment settings. Run DbMigrator as a pre-deploy step with separate schema-change credentials. Start the API with runtime credentials after DbMigrator succeeds. The shared scoring cutover clears historical terminal scores while preserving outcomes, timing, and in-flight games. Stop the API before applying that cutover to a database that still needs it. [Scoring cutover](specs/scoring.spec.md#scoring-cutover)
@@ -575,7 +601,7 @@ kubectl -n joelitaire rollout status deployment/joelitaire-web
 curl --fail --silent --show-error "https://$site/" >/dev/null
 ```
 
-The Helm hook runs DbMigrator before installing or updating the workloads. If the hook fails, inspect `kubectl -n joelitaire logs job/joelitaire-migrate`. To test API health directly, run `kubectl -n joelitaire port-forward svc/joelitaire-api 8080:80` and request `http://localhost:8080/health` from another terminal. Then sign in through the public hostname, save and resume a game after restarting the API, and verify live multiplayer events and any email or OAuth flows you enabled. Rehearse SQL point-in-time restore and keep the Helm values, signing key, and Data Protection volume recoverable. Before an incompatible migration, follow the backup and downtime steps in [Docker images and Helm](#docker-images-and-helm). [Production verification](specs/production-deployment.spec.md#verification)
+The Helm hook runs DbMigrator before installing or updating the workloads. After the first successful migration, add the API database principal to `JoelitaireApiRuntime` before assigning any administrators. Follow the [administrator access procedure](#administrator-access). If the hook fails, inspect `kubectl -n joelitaire logs job/joelitaire-migrate`. To test API health directly, run `kubectl -n joelitaire port-forward svc/joelitaire-api 8080:80` and request `http://localhost:8080/health` from another terminal. Then sign in through the public hostname, save and resume a game after restarting the API, and verify live multiplayer events and any email or OAuth flows you enabled. Rehearse SQL point-in-time restore and keep the Helm values, signing key, and Data Protection volume recoverable. Before an incompatible migration, follow the backup and downtime steps in [Docker images and Helm](#docker-images-and-helm). [Production verification](specs/production-deployment.spec.md#verification)
 
 ### Deploy custom decks and artwork
 

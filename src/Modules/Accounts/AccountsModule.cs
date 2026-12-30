@@ -14,6 +14,7 @@ public sealed class AccountsModule : IWebModule
         builder.AddAppleLogin();
         builder.Services.AddDataProtection();
         builder.Services.AddAccountSessionValidation();
+        builder.Services.AddAdminAuthorization();
         builder.Services.AddSingleton<AccountSessionConnections>();
         builder.Services.AddSingleton(EmailConfirmationSettings.Read(builder.Configuration));
         builder.Services.AddScoped<EmailConfirmationSender>();
@@ -25,7 +26,7 @@ public sealed class AccountsModule : IWebModule
             options.Password.RequireUppercase = false;
             options.Password.RequireNonAlphanumeric = false;
             options.Lockout.AllowedForNewUsers = true;
-        }).AddEntityFrameworkStores<AccountDb>().AddSignInManager().AddDefaultTokenProviders();
+        }).AddRoles<IdentityRole>().AddEntityFrameworkStores<AccountDb>().AddSignInManager().AddDefaultTokenProviders();
     }
 
     public void Map(WebApplication app)
@@ -33,6 +34,7 @@ public sealed class AccountsModule : IWebModule
         app.UseMiddleware<AccountSessionConnectionsMiddleware>();
         app.UseMiddleware<ConfirmedEmailMiddleware>();
         app.MapAccounts();
+        app.MapAdminDirectory();
     }
 
     public static void AddPersistence(IServiceCollection services, IConfiguration configuration) =>

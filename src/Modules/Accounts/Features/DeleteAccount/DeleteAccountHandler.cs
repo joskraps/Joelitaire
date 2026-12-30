@@ -16,6 +16,9 @@ public sealed class DeleteAccountHandler(AccountDb db, UserManager<IdentityUser>
         if (user is null)
             return new(DeleteAccountStatus.Unauthorized);
 
+        if (await AdminMembership.IsAdministratorAsync(db, user.Id, cancellation).ConfigureAwait(false))
+            return new(DeleteAccountStatus.Conflict);
+
         if (await users.HasPasswordAsync(user).ConfigureAwait(false))
         {
             if (command.Password is not { Length: >= 12 and <= 128 } ||

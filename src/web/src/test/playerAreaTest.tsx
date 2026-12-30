@@ -20,7 +20,8 @@ export const modes = {
 
 export function setupPlayerAreaTest() {
   const server = setupServer(
-    http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })),
+    http.get('*/api/admin/access', () => new HttpResponse(null, { status: 403 })),
+  http.get('*/api/status', () => HttpResponse.json({ status: 'available' })),    http.get('*/api/race/bot/active', () => HttpResponse.json({ id: null })),
     http.get('*/api/profile/top-scores', () => HttpResponse.json([])),
     http.get('*/api/profile/placement-awards', () => HttpResponse.json([])),
     http.get('*/api/profile/achievements', () => HttpResponse.json([])),
