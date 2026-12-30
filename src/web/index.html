@@ -2,15 +2,50 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#141817" />
+    <title>Play Klondike Solitaire Online | Joelitaire</title>
+    <meta name="description" content="Play Klondike Solitaire in your browser. Choose draw one or draw three, save a solo game, and learn the rules with Joelitaire." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Play Klondike Solitaire Online | Joelitaire" />
+    <meta property="og:description" content="Choose draw one or draw three and play Klondike Solitaire in your browser." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/joelitaire.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <title>Joelitaire</title>
+    <link rel="stylesheet" href="/src/features/public-site/public-site.css" />
+    <script type="module" src="/src/features/public-site/legacy-game-link.ts"></script>
   </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body class="public-site">
+    <header class="site-header">
+      <nav class="site-shell" aria-label="Main navigation">
+        <a class="site-wordmark" href="/" aria-current="page">Joelitaire</a>
+        <a href="/how-to-play/">How to play</a>
+      </nav>
+    </header>
+    <main class="site-shell">
+      <section class="site-hero">
+        <div>
+          <h1>Play Klondike Solitaire</h1>
+          <p>Play a classic game of Solitaire in your browser. Choose draw one for easier access to the stock or draw three for a tougher deal. Sign in to play and save your progress.</p>
+          <div class="site-actions">
+            <a class="site-button" href="/play/">Play Solitaire</a>
+            <a class="site-button site-button-outline" href="/how-to-play/">Learn the rules</a>
+          </div>
+        </div>
+        <div class="site-cards" aria-hidden="true">
+          <span>A ♥</span><span>A ♣</span><span>A ♦</span><span>A ♠</span>
+        </div>
+      </section>
+      <section class="site-intro">
+        <h2>Four suits, one goal</h2>
+        <p>Build each suit from ace to king in its foundation pile. Move cards between columns in descending order and alternate red and black to uncover the cards underneath.</p>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <nav class="site-shell" aria-label="Account help">
+        <a href="/play/#support">Support</a>
+        <a href="/play/#privacy">Privacy</a>
+      </nav>
+    </footer>
   </body>
 </html>

@@ -3,7 +3,7 @@
   "name": "Joelitaire",
   "short_name": "Joelitaire",
   "description": "Play Klondike solitaire online.",
-  "start_url": "/",
+  "start_url": "/play/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#141817",

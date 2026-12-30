@@ -5,7 +5,7 @@ import { test } from './fixtures.js'
 const { Given, When, Then } = createBdd(test)
 
 Given('a player registers an account for deletion', async ({ page, recovery }) => {
-  await page.goto('/')
+  await page.goto('/play/')
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByLabel('Username').fill(recovery.username)
   await page.getByLabel('Password', { exact: true }).fill(recovery.oldPassword)

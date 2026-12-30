@@ -82,7 +82,7 @@ Then('the app advertises a standalone launch with valid home-screen icons', asyn
   expect(response.ok()).toBe(true)
   expect(response.headers()['content-type']).toContain('application/manifest+json')
   const manifest = await response.json()
-  expect(manifest).toMatchObject({ id: '/', name: 'Joelitaire', start_url: '/', scope: '/', display: 'standalone' })
+  expect(manifest).toMatchObject({ id: '/', name: 'Joelitaire', start_url: '/play/', scope: '/', display: 'standalone' })
   expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(['192x192', '512x512'])
   expect(manifest.icons[1].purpose).toContain('maskable')
 
