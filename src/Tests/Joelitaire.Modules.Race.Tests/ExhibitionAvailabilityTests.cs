@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using Joelitaire.Foundations.Web;
+using Joelitaire.Modules.Accounts;
+using Joelitaire.Modules.Gameplay;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,10 +18,10 @@ public sealed class ExhibitionAvailabilityTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration["RaceLobbyPreview"] = "true";
-        builder.Configuration["GameModes:SameDealRace"] = "false";
         builder.Services.AddAuthorization();
+        builder.Services.AddSingleton<IGameModeAvailability, DisabledExhibition>();
         builder.AddJoelitaireWeb();
+        new AccountsModule().Add(builder);
         var race = new RaceModule();
         race.Add(builder);
         await using var app = builder.Build();
@@ -40,5 +42,10 @@ public sealed class ExhibitionAvailabilityTests
             new { drawCount = 1, difficulty = "quick" }, timeout.Token);
         Assert.Equal(HttpStatusCode.NotFound, lobby.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, bot.StatusCode);
+    }
+
+    private sealed class DisabledExhibition : IGameModeAvailability
+    {
+        public GameModeView Get(GameMode mode) => new(Enabled: false, Released: true);
     }
 }
