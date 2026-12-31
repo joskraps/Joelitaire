@@ -13,9 +13,9 @@ internal static class RaceLobbyEndpoints
         var rooms = app.MapGroup("/api/race/rooms").WithTags("Race").RequireAuthorization()
             .RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.SameDealRace).Playable);
         rooms.MapLobbyConnection();
-        rooms.MapPost("/", CreateAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+        rooms.MapPost("/", CreateAsync).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         rooms.MapGet("/{id:guid}", ReadAsync);
-        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         rooms.MapPut("/{id:guid}/settings", SetRaceSettings.HandleAsync);
         rooms.MapPut("/{id:guid}/ready", SetRaceReady.HandleAsync);
     }

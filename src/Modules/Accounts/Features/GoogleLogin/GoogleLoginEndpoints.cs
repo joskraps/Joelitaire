@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
-using Joelitaire.Foundations.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -37,7 +36,7 @@ internal static class GoogleLoginEndpoints
 
     private static async Task<IResult> CompleteAsync(ExternalAccountInput input, HttpContext context,
         GoogleLoginSettings settings, UserManager<IdentityUser> users, AccountDb db, PlayerSession session,
-        EmailConfirmationSettings emailSettings, EmailConfirmationSender sender, AbuseAdmission admission)
+        EmailConfirmationSettings emailSettings, EmailConfirmationSender sender, RegistrationAdmission admission)
     {
         if (!settings.IsAvailable(context.Request))
             return Results.NotFound();

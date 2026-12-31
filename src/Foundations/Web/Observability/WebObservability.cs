@@ -7,7 +7,8 @@ namespace Joelitaire.Foundations.Web;
 
 internal static class WebObservability
 {
-    internal static void AddWebObservability(this WebApplicationBuilder builder)
+    internal static void AddWebObservability(this WebApplicationBuilder builder,
+        Action<MeterProviderBuilder, bool>? configureApplicationMetrics = null)
     {
         var configuration = builder.Configuration;
         var options = configuration.GetSection("OpenTelemetryOptions");
@@ -60,19 +61,14 @@ internal static class WebObservability
         {
             telemetry.WithMetrics(metrics =>
             {
-                metrics.AddAspNetCoreInstrumentation().AddMeter(options.GetSection("Metrics:MeterNames").Get<string[]>() ??
-                    ["Joelitaire.Caching", "Joelitaire.Eventing", "Joelitaire.Jobs", "Joelitaire.Gameplay", "Joelitaire.Ranked", "Joelitaire.Realtime"]);
-                var latency = new ExplicitBucketHistogramConfiguration
+                var configuredMeters = options.GetSection("Metrics:MeterNames").Get<string[]>();
+                metrics.AddAspNetCoreInstrumentation().AddMeter(configuredMeters ??
+                    ["Joelitaire.Caching", "Joelitaire.Eventing", "Joelitaire.Jobs", "Joelitaire.Realtime"]);
+                metrics.AddView("joelitaire.sse.publish.duration", new ExplicitBucketHistogramConfiguration
                 {
                     Boundaries = [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60],
-                };
-                metrics.AddView("joelitaire.game.command.duration", latency)
-                    .AddView("joelitaire.game.settlement.duration", latency)
-                    .AddView("joelitaire.sse.publish.duration", latency)
-                    .AddView("joelitaire.ranked.queue.wait", new ExplicitBucketHistogramConfiguration
-                    {
-                        Boundaries = [0.1, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600],
-                    });
+                });
+                configureApplicationMetrics?.Invoke(metrics, configuredMeters is null);
                 if (useAspire) metrics.AddOtlpExporter();
                 else if (externalEndpoint is not null) metrics.AddOtlpExporter(otlp => ConfigureExternal(otlp, "metrics"));
 

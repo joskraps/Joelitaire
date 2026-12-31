@@ -22,13 +22,13 @@ internal static class CoopEndpoints
     {
         var routes = app.MapGroup(path).RequireAuthorization().RequireAvailability<IGameModeAvailability>(modes => modes.Get(mode).Playable);
         routes.MapPost("/", async (ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>
-            Results.Ok(await store.CreateAsync(PlayerSession.UserId(player), ct, competitive))).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+            Results.Ok(await store.CreateAsync(PlayerSession.UserId(player), ct, competitive))).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         routes.MapGet("/", (ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>
             store.ActiveAsync(PlayerSession.UserId(player), ct, competitive));
         routes.MapGet("/{id:guid}", (Guid id, ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>
             store.ReadAsync(id, PlayerSession.UserId(player), ct, competitive));
         routes.MapPost("/{id:guid}/join", (Guid id, ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>
-            store.JoinAsync(id, PlayerSession.UserId(player), ct, competitive)).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+            store.JoinAsync(id, PlayerSession.UserId(player), ct, competitive)).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         routes.MapPost("/{id:guid}/presence", (Guid id, ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>
             store.PresenceAsync(id, PlayerSession.UserId(player), ct, competitive));
         routes.MapPost("/{id:guid}/actions", (Guid id, CoopCommand command, ClaimsPrincipal player, CoopStore store, CancellationToken ct) =>

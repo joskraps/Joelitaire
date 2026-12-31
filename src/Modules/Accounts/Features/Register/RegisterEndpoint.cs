@@ -1,5 +1,4 @@
 using Joelitaire.Foundations.Security;
-using Joelitaire.Foundations.Web;
 using Microsoft.AspNetCore.Identity;
 
 namespace Joelitaire.Modules.Accounts;
@@ -7,7 +6,7 @@ namespace Joelitaire.Modules.Accounts;
 internal static class RegisterEndpoint
 {
     internal static async Task<IResult> HandleAsync(RegisterInput input, UserManager<IdentityUser> users,
-        PlayerSession session, HttpContext context, EmailConfirmationSettings settings, EmailConfirmationSender sender, AbuseAdmission admission)
+        PlayerSession session, HttpContext context, EmailConfirmationSettings settings, EmailConfirmationSender sender, RegistrationAdmission admission)
     {
         if (admission.CheckRegistration(context) is { } rejected) return rejected;
         var name = input.Username?.Trim();

@@ -1,3 +1,4 @@
+using OpenTelemetry.Metrics;
 using Joelitaire.Foundations.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -5,10 +6,11 @@ namespace Joelitaire.Foundations.Web;
 
 public static class WebDefaults
 {
-    public static void AddJoelitaireWeb(this WebApplicationBuilder builder)
+    public static void AddJoelitaireWeb(this WebApplicationBuilder builder,
+        Action<MeterProviderBuilder, bool>? configureApplicationMetrics = null)
     {
         builder.Services.TryAddSingleton<OperationBarrier>();
-        builder.AddWebObservability();
+        builder.AddWebObservability(configureApplicationMetrics);
         builder.Services.AddTransient(typeof(global::Mediator.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<Joelitaire.Foundations.Core.IRequestContext, HttpRequestContext>();
@@ -17,7 +19,7 @@ public static class WebDefaults
         builder.AddWebLocalization();
         builder.AddTrustedProxies();
         builder.AddWebCors();
-        builder.AddAccountRateLimit();
+        builder.AddWebRateLimits();
         builder.AddOutboundHttp();
         builder.AddWebHealth();
         builder.Services.AddOpenApi();

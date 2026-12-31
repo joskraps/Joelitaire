@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
-using Joelitaire.Foundations.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -17,7 +16,7 @@ internal static class SubjectLoginEndpoints
             StartAsync(link, context, context.RequestServices.GetRequiredService<TSettings>(), users, emailSettings))
             .RequireRateLimiting(AccountRateLimit.PolicyName);
         provider.MapPost("/complete", (ExternalAccountInput input, HttpContext context, UserManager<IdentityUser> users, AccountDb db,
-            PlayerSession session, EmailConfirmationSettings emailSettings, AbuseAdmission admission, AppleTokens appleTokens) =>
+            PlayerSession session, EmailConfirmationSettings emailSettings, RegistrationAdmission admission, AppleTokens appleTokens) =>
             CompleteAsync(input, context, context.RequestServices.GetRequiredService<TSettings>(), users, db, session, emailSettings, admission, appleTokens))
             .RequireRateLimiting(AccountRateLimit.PolicyName);
     }
@@ -45,7 +44,7 @@ internal static class SubjectLoginEndpoints
 
     private static async Task<IResult> CompleteAsync(ExternalAccountInput input, HttpContext context,
         SubjectLoginSettings settings, UserManager<IdentityUser> users, AccountDb db, PlayerSession session,
-        EmailConfirmationSettings emailSettings, AbuseAdmission admission, AppleTokens appleTokens)
+        EmailConfirmationSettings emailSettings, RegistrationAdmission admission, AppleTokens appleTokens)
     {
         if (!settings.IsAvailable(context.Request)) return Results.NotFound();
 

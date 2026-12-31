@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
-using Joelitaire.Foundations.Web;
 using Mediator;
 
 namespace Joelitaire.Modules.Race;
@@ -19,23 +18,23 @@ internal static class SocialEndpoints
         {
             response.Headers.CacheControl = "private, no-store";
             return ToHttpResult(await mediator.Send(new SearchSocialPlayer(PlayerSession.UserId(player), username), ct));
-        }).RequireRateLimiting(AccountRateLimit.SocialSearch);
+        }).RequireRateLimiting(RaceRateLimits.SocialSearch);
         routes.MapPost("/presence", async (ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
             ToHttpResult(await mediator.Send(new RecordSocialPresence(PlayerSession.UserId(player)), ct)));
         routes.MapPost("/friends/{friend}/request", async (string friend, ClaimsPrincipal player, IMediator mediator,
-            HttpContext context, AbuseAdmission admission, CancellationToken ct) =>
+            HttpContext context, FriendRequestAdmission admission, CancellationToken ct) =>
         {
             var owner = PlayerSession.UserId(player);
             if (friend.Length <= 450 && admission.CheckFriendRequest(context, owner, friend) is { } rejected)
                 return rejected;
             return ToHttpResult(await mediator.Send(new RequestFriendship(owner, friend), ct));
-        }).RequireRateLimiting(AccountRateLimit.SocialSend);
+        }).RequireRateLimiting(RaceRateLimits.SocialSend);
         routes.MapPost("/friends/{friend}/accept", async (string friend, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
             ToHttpResult(await mediator.Send(new ChangeFriendship(PlayerSession.UserId(player), friend, true), ct)));
         routes.MapDelete("/friends/{friend}", async (string friend, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
             ToHttpResult(await mediator.Send(new ChangeFriendship(PlayerSession.UserId(player), friend, false), ct)));
         routes.MapPost("/friends/{friend}/invite/{mode}", async (string friend, string mode, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
-            ToHttpResult(await mediator.Send(new SendGameInvitation(PlayerSession.UserId(player), friend, mode), ct))).RequireRateLimiting(AccountRateLimit.SocialSend);
+            ToHttpResult(await mediator.Send(new SendGameInvitation(PlayerSession.UserId(player), friend, mode), ct))).RequireRateLimiting(RaceRateLimits.SocialSend);
         routes.MapPost("/invitations/{id:guid}/accept", async (Guid id, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
             ToHttpResult(await mediator.Send(new RespondToGameInvitation(PlayerSession.UserId(player), id, true), ct)));
         routes.MapDelete("/invitations/{id:guid}", async (Guid id, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>

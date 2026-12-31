@@ -19,7 +19,7 @@ builder.Services.AddMediator(options =>
     options.ServiceLifetime = ServiceLifetime.Scoped;
     options.Assemblies = [typeof(AccountsModule), typeof(StatusModule), typeof(ProfileModule), typeof(SoloModule), typeof(RaceModule)];
 });
-builder.AddJoelitaireWeb();
+builder.AddJoelitaireWeb(GameMetricViews.Configure);
 builder.Services.AddOptions<GameModeOptions>().Bind(builder.Configuration.GetSection("GameModes"));
 builder.Services.AddSingleton<IGameModeAvailability, GameModeAvailability>();
 builder.Services.AddJoelitairePersistence(builder.Configuration);

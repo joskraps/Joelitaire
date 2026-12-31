@@ -9,6 +9,7 @@ public sealed class AccountsModule : IWebModule
     public void Add(WebApplicationBuilder builder)
     {
         builder.Services.AddScoped<PlayerDirectoryReader>();
+        builder.Services.AddAccountRateLimits();
         AddPersistence(builder.Services, builder.Configuration);
         builder.AddGoogleLogin();
         builder.AddAmazonLogin();
