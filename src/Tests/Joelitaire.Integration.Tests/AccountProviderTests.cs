@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Joelitaire.Foundations.Security;
+using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.WebUtilities;
 using Xunit;
@@ -91,7 +92,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         await client.PostAsJsonAsync("/api/account/google/complete", new { }).StatusAsync(HttpStatusCode.NotFound);
         await client.PostAsJsonAsync("/api/account/google/link-existing", new { }).StatusAsync(HttpStatusCode.NotFound);
         await client.GetAsync("/api/account/apple/start").StatusAsync(HttpStatusCode.NotFound);
-        await client.GetAsync("/api/account/apple/start?link=true").StatusAsync(HttpStatusCode.NotFound);
+        await client.GetAsync("/api/account/apple/link/start").StatusAsync(HttpStatusCode.NotFound);
         await client.GetAsync("/api/account/apple/callback?code=test&state=test").StatusAsync(HttpStatusCode.NotFound);
         await client.PostAsJsonAsync("/api/account/apple/complete", new { }).StatusAsync(HttpStatusCode.NotFound);
         await client.GetAsync("/api/account/amazon/start").StatusAsync(HttpStatusCode.NotFound);
@@ -303,7 +304,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         Assert.Equal(System.Text.Json.JsonValueKind.Null, registered.GetProperty("email").ValueKind);
         Assert.False(registered.GetProperty("emailConfirmed").GetBoolean());
         await player.GetAsync("/api/solo/daily/").StatusAsync(HttpStatusCode.Forbidden);
-        using var restrictedLink = await player.GetAsync("/api/account/amazon/start?link=true");
+        using var restrictedLink = await player.GetAsync("/api/account/amazon/link/start");
         Assert.Equal("/#profile", restrictedLink.Headers.Location?.OriginalString);
         await player.PostAsJsonAsync("/api/account/email", new { email }).StatusAsync(HttpStatusCode.OK);
         var confirmation = providers.Mail.Confirmation(email);
@@ -319,6 +320,38 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         await player.PostAsJsonAsync("/api/account/delete", new { confirmation = "DELETE" }).StatusAsync(HttpStatusCode.NoContent);
         await AmazonCallbackAsync(player, subject);
         Assert.Equal("chooseUsername", (await (await player.PostAsJsonAsync("/api/account/amazon/complete", new { })).JsonAsync()).GetProperty("status").GetString());
+    }
+
+    [SqlServerFact]
+    public async Task Locked_players_cannot_start_a_provider_link_but_can_start_provider_sign_in()
+    {
+        using var providers = new AccountTestProviders(fixture, "provider@example.test", enableAmazon: true, enableApple: true);
+        using var player = providers.CreateClient();
+        await player.RegisterAsync();
+        var session = await (await player.GetAsync("/api/account/session")).JsonAsync();
+        await using var connection = new SqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var update = connection.CreateCommand();
+        update.CommandText = """
+            UPDATE dbo.AspNetUsers
+            SET LockoutEnabled = 1, LockoutEnd = DATEADD(hour, 1, SYSDATETIMEOFFSET())
+            WHERE Id = @id
+            """;
+        update.Parameters.Add("@id", System.Data.SqlDbType.NVarChar, 450).Value = session.GetProperty("id").GetString()!;
+        Assert.Equal(1, await update.ExecuteNonQueryAsync());
+
+        foreach (var provider in new[] { "amazon", "apple" })
+        {
+            var start = $"/api/account/{provider}/start";
+            var linkPath = $"/api/account/{provider}/link/start";
+            using var legacy = await player.GetAsync(start + "?link=true");
+            Assert.Equal(HttpStatusCode.Redirect, legacy.StatusCode);
+            Assert.Equal(linkPath, legacy.Headers.Location?.OriginalString);
+            await player.GetAsync(linkPath).StatusAsync(HttpStatusCode.Unauthorized);
+            using var signIn = await player.GetAsync(start);
+            Assert.Equal(HttpStatusCode.Redirect, signIn.StatusCode);
+            Assert.True(signIn.Headers.Location?.IsAbsoluteUri);
+        }
     }
 
     [SqlServerFact]
@@ -423,7 +456,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
     {
         using var providers = new AccountTestProviders(fixture, "amazon@example.test", enableAmazon: true);
         using var player = providers.CreateClient();
-        using var unauthenticated = await player.GetAsync("/api/account/amazon/start?link=true");
+        using var unauthenticated = await player.GetAsync("/api/account/amazon/link/start");
         Assert.Equal("/#amazon/reauth", unauthenticated.Headers.Location?.OriginalString);
         using var invalid = await player.GetAsync("/api/account/amazon/callback?code=unused&state=bad");
         Assert.Equal("/#amazon/error", invalid.Headers.Location?.OriginalString);
@@ -463,7 +496,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         Assert.False(registered.GetProperty("hasPassword").GetBoolean());
         Assert.Equal(System.Text.Json.JsonValueKind.Null, registered.GetProperty("email").ValueKind);
         await player.GetAsync("/api/solo/daily/").StatusAsync(HttpStatusCode.Forbidden);
-        using var restricted = await player.GetAsync("/api/account/apple/start?link=true");
+        using var restricted = await player.GetAsync("/api/account/apple/link/start");
         Assert.Equal("/#profile", restricted.Headers.Location?.OriginalString);
         await player.PostAsJsonAsync("/api/account/email", new { email }).StatusAsync(HttpStatusCode.OK);
         var confirmation = providers.Mail.Confirmation(email);
@@ -524,7 +557,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
     {
         using var providers = new AccountTestProviders(fixture, "apple@example.test", enableApple: true);
         using var player = providers.CreateClient();
-        using var unauthenticated = await player.GetAsync("/api/account/apple/start?link=true");
+        using var unauthenticated = await player.GetAsync("/api/account/apple/link/start");
         Assert.Equal("/#apple/reauth", unauthenticated.Headers.Location?.OriginalString);
         using var invalid = await player.GetAsync("/api/account/apple/callback?code=unused&state=bad");
         Assert.Equal("/#apple/error", invalid.Headers.Location?.OriginalString);
@@ -611,7 +644,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
 
     private static async Task AppleCallbackAsync(HttpClient client, string subject, bool link = false, bool error = false)
     {
-        using var start = await client.GetAsync(link ? "/api/account/apple/start?link=true" : "/api/account/apple/start");
+        using var start = await client.GetAsync(link ? "/api/account/apple/link/start" : "/api/account/apple/start");
         Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
         var location = start.Headers.Location!;
         Assert.Equal("appleid.apple.com", location.Host);
@@ -629,7 +662,7 @@ public sealed class AccountProviderTests(ApiFixture fixture)
 
     private static async Task<string> AmazonCallbackAsync(HttpClient client, string subject, bool link = false, bool error = false)
     {
-        using var start = await client.GetAsync(link ? "/api/account/amazon/start?link=true" : "/api/account/amazon/start");
+        using var start = await client.GetAsync(link ? "/api/account/amazon/link/start" : "/api/account/amazon/start");
         Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
         var location = start.Headers.Location!;
         Assert.Equal("www.amazon.com", location.Host);
