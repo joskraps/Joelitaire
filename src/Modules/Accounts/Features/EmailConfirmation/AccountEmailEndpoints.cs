@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
-using Joelitaire.Foundations.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 

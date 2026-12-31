@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Joelitaire.Foundations.Eventing;
 
 internal sealed class OutboxDispatcherHostedService(
-    IServiceScopeFactory scopes, ILogger<OutboxDispatcherHostedService> logger, AccountDeletionBarrier barrier) : BackgroundService
+    IServiceScopeFactory scopes, ILogger<OutboxDispatcherHostedService> logger, OperationBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

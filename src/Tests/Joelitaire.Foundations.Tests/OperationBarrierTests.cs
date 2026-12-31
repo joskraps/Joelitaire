@@ -3,12 +3,12 @@ using Xunit;
 
 namespace Joelitaire.Foundations.Tests;
 
-public sealed class AccountDeletionBarrierTests
+public sealed class OperationBarrierTests
 {
     [Fact]
     public async Task Exclusive_deletion_waits_for_admitted_operations_and_blocks_new_ones()
     {
-        var barrier = new AccountDeletionBarrier();
+        var barrier = new OperationBarrier();
         using var first = await barrier.EnterAsync(false, CancellationToken.None);
         using var second = await barrier.EnterAsync(false, CancellationToken.None);
         var deletion = barrier.EnterAsync(true, CancellationToken.None).AsTask();
@@ -26,7 +26,7 @@ public sealed class AccountDeletionBarrierTests
     [Fact]
     public async Task Cancelled_deletion_reopens_admission()
     {
-        var barrier = new AccountDeletionBarrier();
+        var barrier = new OperationBarrier();
         using var current = await barrier.EnterAsync(false, CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
         var deletion = barrier.EnterAsync(true, cancellation.Token).AsTask();

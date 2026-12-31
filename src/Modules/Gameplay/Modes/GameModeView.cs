@@ -1,4 +1,4 @@
-namespace Joelitaire.Foundations.Web;
+namespace Joelitaire.Modules.Gameplay;
 
 public sealed record GameModeView(bool Enabled, bool Released)
 {

@@ -11,7 +11,7 @@ internal static class PlayerRaceEndpoints
     internal static void MapPlayerRaces(this WebApplication app)
     {
         var routes = app.MapGroup("/api/race/rooms/{id:guid}/match").WithTags("Player Exhibition")
-            .RequireAuthorization().RequireGameMode(GameMode.SameDealRace);
+            .RequireAuthorization().RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.SameDealRace).Playable);
         routes.MapPlayerMatch(ranked: false);
     }
 

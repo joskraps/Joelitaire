@@ -1,18 +1,10 @@
-using Microsoft.AspNetCore.Routing;
+using Joelitaire.Modules.Gameplay;
 
-namespace Joelitaire.Foundations.Web;
-
-public static class GameModeEndpoints
+internal static class GameModeEndpoints
 {
-    public static RouteGroupBuilder RequireGameMode(this RouteGroupBuilder routes, GameMode mode) =>
-        routes.AddEndpointFilter((context, next) =>
-            context.HttpContext.RequestServices.GetRequiredService<GameModeAvailability>().Get(mode).Playable
-                ? next(context)
-                : ValueTask.FromResult<object?>(Results.NotFound()));
-
     internal static void MapGameModes(this WebApplication app)
     {
-        app.MapGet("/api/modes", (GameModeAvailability modes) => Results.Ok(new
+        app.MapGet("/api/modes", (IGameModeAvailability modes) => Results.Ok(new
         {
             solo = modes.Get(GameMode.Solo),
             weeklySolo = modes.Get(GameMode.WeeklySolo),

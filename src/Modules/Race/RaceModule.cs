@@ -8,6 +8,7 @@ public sealed class RaceModule : IWebModule
 {
     public void Add(WebApplicationBuilder builder)
     {
+        builder.Services.AddRaceRateLimits();
         AddPersistence(builder.Services, builder.Configuration);
 
         builder.Services.AddScoped<IAccountDataDeletion, RaceAccountDeletion>();

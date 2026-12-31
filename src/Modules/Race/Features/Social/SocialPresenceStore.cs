@@ -2,11 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class SocialPresenceStore(RaceDb db, TimeProvider clock)
+public sealed class SocialPresenceStore(RaceDb db, TimeProvider clock)
 {
     internal static readonly TimeSpan OnlineWindow = TimeSpan.FromMinutes(1);
 
-    internal async Task<IResult> PresenceAsync(string owner, CancellationToken ct)
+    internal async Task<SocialOutcome> PresenceAsync(string owner, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -16,6 +16,6 @@ internal sealed class SocialPresenceStore(RaceDb db, TimeProvider clock)
             WHEN MATCHED AND target.[LastSeen] < source.[LastSeen] THEN UPDATE SET [LastSeen] = source.[LastSeen]
             WHEN NOT MATCHED THEN INSERT ([PlayerId], [LastSeen]) VALUES (source.[PlayerId], source.[LastSeen]);
             """, ct);
-        return Results.NoContent();
+        return SocialOutcome.NoContent();
     }
 }

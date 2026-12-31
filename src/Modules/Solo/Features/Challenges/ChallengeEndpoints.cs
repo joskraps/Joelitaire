@@ -1,3 +1,4 @@
+using Joelitaire.Modules.Gameplay;
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
 using Joelitaire.Foundations.Web;
@@ -8,7 +9,7 @@ internal static class ChallengeEndpoints
 {
     internal static void MapSoloChallenges(this WebApplication app)
     {
-        var routes = app.MapGroup("/api/solo/challenges").RequireAuthorization().RequireGameMode(GameMode.Solo);
+        var routes = app.MapGroup("/api/solo/challenges").RequireAuthorization().RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.Solo).Playable);
         routes.MapGet("/", (ClaimsPrincipal player, HttpResponse response, ChallengeRuns runs, CancellationToken ct) =>
         {
             response.Headers.CacheControl = "private, no-store";

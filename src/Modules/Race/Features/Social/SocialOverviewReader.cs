@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Identity;
+using Joelitaire.Modules.Accounts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class SocialOverviewReader(RaceDb db, UserManager<IdentityUser> users, TimeProvider clock,
+public sealed class SocialOverviewReader(RaceDb db, PlayerDirectoryReader players, TimeProvider clock,
     SocialGameModes modes)
 {
     internal async Task<SocialView> ReadAsync(string owner, CancellationToken ct)
@@ -18,7 +18,7 @@ internal sealed class SocialOverviewReader(RaceDb db, UserManager<IdentityUser> 
             .OrderByDescending(row => row.ExpiresAt).Take(100).ToArrayAsync(ct);
         var ids = links.Select(row => row.SenderId == owner ? row.RecipientId : row.SenderId)
             .Concat(invitations.Select(row => row.SenderId == owner ? row.RecipientId : row.SenderId)).Distinct().ToArray();
-        var names = await users.Users.Where(user => ids.Contains(user.Id)).ToDictionaryAsync(user => user.Id, user => user.UserName, ct);
+        var names = await players.ReadUsernamesAsync(ids, ct);
         var onlineAfter = now - SocialPresenceStore.OnlineWindow;
         var online = await db.SocialPresences.AsNoTracking().Where(row => ids.Contains(row.PlayerId) && row.LastSeen > onlineAfter)
             .Select(row => row.PlayerId).ToArrayAsync(ct);

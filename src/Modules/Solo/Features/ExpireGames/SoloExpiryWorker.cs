@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Solo;
 
-internal sealed class SoloExpiryWorker(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoloExpiryWorker> logger, AccountDeletionBarrier barrier)
+internal sealed class SoloExpiryWorker(IServiceScopeFactory scopes, TimeProvider time, ILogger<SoloExpiryWorker> logger, OperationBarrier barrier)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

@@ -1,5 +1,3 @@
-using Joelitaire.Foundations.Web;
-
 namespace Joelitaire.Modules.Accounts;
 
 public static class AccountEndpoints

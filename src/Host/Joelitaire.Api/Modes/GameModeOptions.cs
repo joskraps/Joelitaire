@@ -1,5 +1,3 @@
-namespace Joelitaire.Foundations.Web;
-
 public sealed class GameModeOptions
 {
     public bool Solo { get; init; } = true;

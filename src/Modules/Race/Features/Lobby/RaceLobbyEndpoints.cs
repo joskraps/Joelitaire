@@ -1,3 +1,4 @@
+using Joelitaire.Modules.Gameplay;
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
 using Joelitaire.Foundations.Web;
@@ -10,11 +11,11 @@ internal static class RaceLobbyEndpoints
     public static void MapRaceLobby(this WebApplication app)
     {
         var rooms = app.MapGroup("/api/race/rooms").WithTags("Race").RequireAuthorization()
-            .RequireGameMode(GameMode.SameDealRace);
+            .RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.SameDealRace).Playable);
         rooms.MapLobbyConnection();
-        rooms.MapPost("/", CreateAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+        rooms.MapPost("/", CreateAsync).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         rooms.MapGet("/{id:guid}", ReadAsync);
-        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync).RequireRateLimiting(AccountRateLimit.RoomAdmission);
+        rooms.MapPost("/{id:guid}/join", JoinRaceRoom.HandleAsync).RequireRateLimiting(RaceRateLimits.RoomAdmission);
         rooms.MapPut("/{id:guid}/settings", SetRaceSettings.HandleAsync);
         rooms.MapPut("/{id:guid}/ready", SetRaceReady.HandleAsync);
     }

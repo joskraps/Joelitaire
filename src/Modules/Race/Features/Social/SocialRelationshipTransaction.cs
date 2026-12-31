@@ -4,12 +4,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class SocialRelationshipTransaction(RaceDb db, TimeProvider clock, RealtimePublisher realtime)
+public sealed class SocialRelationshipTransaction(RaceDb db, TimeProvider clock, RealtimePublisher realtime)
 {
-    internal async Task<IResult> ChangeAsync(string owner, string friend,
-        Func<Friendship?, DateTimeOffset, CancellationToken, Task<IResult>> apply, CancellationToken ct)
+    internal async Task<SocialOutcome> ChangeAsync(string owner, string friend,
+        Func<Friendship?, DateTimeOffset, CancellationToken, Task<SocialOutcome>> apply, CancellationToken ct)
     {
-        if (owner == friend || friend.Length > 450) return Results.BadRequest("Choose another player.");
+        if (owner == friend || friend.Length > 450) return SocialOutcome.BadRequest("Choose another player.");
         var key = Friendship.Key(owner, friend);
         var result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async cancellation =>
         {
@@ -22,7 +22,7 @@ internal sealed class SocialRelationshipTransaction(RaceDb db, TimeProvider cloc
             await transaction.CommitAsync(cancellation);
             return result;
         }, ct);
-        if (result is IStatusCodeHttpResult { StatusCode: >= 200 and < 300 })
+        if (result.Succeeded)
         {
             var message = new RealtimeMessage(Guid.NewGuid(), "social.changed", new { });
             await realtime.PublishAsync(owner, message, ct);

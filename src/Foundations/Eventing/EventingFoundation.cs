@@ -15,7 +15,7 @@ public static class EventingFoundation
     public static void AddJoelitaireEventing(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddEventingPersistence(configuration);
-        services.TryAddSingleton<AccountDeletionBarrier>();
+        services.TryAddSingleton<OperationBarrier>();
         services.AddScoped<IAccountDataDeletion, EventingAccountDeletion>();
         services.AddSingleton<IEventSerializer, JsonEventSerializer>();
         services.AddScoped<IOutboxWriter, EfOutboxWriter>();

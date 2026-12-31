@@ -12,6 +12,8 @@ The signed-in header shows a compact notification count for new friend requests,
 
 Verify duplicate or crossed requests, unauthorized changes, removal, invitation expiry and retry, cross-mode and disabled-mode rejection, account isolation, presence expiry, and direct entry into all three private room types.
 
+Race owns friendship, presence, and invitation operations. Social routes dispatch through Mediator and map operation outcomes to the existing HTTP responses. Accounts supplies exact username lookup, account ID lookup, and batched username projections. Keep invitation acceptance and room creation on the existing Race transaction and publish social notifications after commit.
+
 The [Friends browser scenario](../src/Tests/Joelitaire.E2E/features/friends.feature) verifies search, live notifications, acceptance, online status, a direct competition invitation and shared room links at narrow screen width.
 
 See [abuse protection](abuse-protection.spec.md#limits) for search, request and invitation abuse limits.
