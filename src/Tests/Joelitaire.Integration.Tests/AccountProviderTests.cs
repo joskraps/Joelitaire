@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Joelitaire.Foundations.Security;
+using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.WebUtilities;
 using Xunit;
@@ -319,6 +320,34 @@ public sealed class AccountProviderTests(ApiFixture fixture)
         await player.PostAsJsonAsync("/api/account/delete", new { confirmation = "DELETE" }).StatusAsync(HttpStatusCode.NoContent);
         await AmazonCallbackAsync(player, subject);
         Assert.Equal("chooseUsername", (await (await player.PostAsJsonAsync("/api/account/amazon/complete", new { })).JsonAsync()).GetProperty("status").GetString());
+    }
+
+    [SqlServerFact]
+    public async Task Locked_players_cannot_start_a_provider_link_but_can_start_provider_sign_in()
+    {
+        using var providers = new AccountTestProviders(fixture, "provider@example.test", enableAmazon: true, enableApple: true);
+        using var player = providers.CreateClient();
+        await player.RegisterAsync();
+        var session = await (await player.GetAsync("/api/account/session")).JsonAsync();
+        await using var connection = new SqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using var update = connection.CreateCommand();
+        update.CommandText = """
+            UPDATE dbo.AspNetUsers
+            SET LockoutEnabled = 1, LockoutEnd = DATEADD(hour, 1, SYSDATETIMEOFFSET())
+            WHERE Id = @id
+            """;
+        update.Parameters.Add("@id", System.Data.SqlDbType.NVarChar, 450).Value = session.GetProperty("id").GetString()!;
+        Assert.Equal(1, await update.ExecuteNonQueryAsync());
+
+        foreach (var provider in new[] { "amazon", "apple" })
+        {
+            var start = $"/api/account/{provider}/start";
+            await player.GetAsync(start + "?link=true").StatusAsync(HttpStatusCode.Unauthorized);
+            using var signIn = await player.GetAsync(start);
+            Assert.Equal(HttpStatusCode.Redirect, signIn.StatusCode);
+            Assert.True(signIn.Headers.Location?.IsAbsoluteUri);
+        }
     }
 
     [SqlServerFact]

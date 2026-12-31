@@ -26,16 +26,18 @@ internal static class SubjectLoginEndpoints
     {
         if (!settings.IsAvailable(context.Request)) return Results.NotFound();
 
+        var recentSession = context.User.Identity?.IsAuthenticated == true &&
+            PlayerSession.IsRecent(context.User, TimeSpan.FromMinutes(10));
+        var user = recentSession ? await users.FindByIdAsync(PlayerSession.UserId(context.User)) : null;
+        var lockedOut = user is not null && await users.IsLockedOutAsync(user);
+
         var properties = new AuthenticationProperties { RedirectUri = settings.CompletePageUrl };
         if (link == true)
         {
-            if (context.User.Identity?.IsAuthenticated != true || !PlayerSession.IsRecent(context.User, TimeSpan.FromMinutes(10)))
-                return Results.Redirect(settings.ReauthPageUrl);
-            var owner = PlayerSession.UserId(context.User);
-            var user = await users.FindByIdAsync(owner);
-            if (user is null || await users.IsLockedOutAsync(user)) return Results.Unauthorized();
+            if (!recentSession) return Results.Redirect(settings.ReauthPageUrl);
+            if (user is null || lockedOut) return Results.Unauthorized();
             if (emailSettings.Required && !user.EmailConfirmed) return Results.Redirect("/#profile");
-            properties.Items["linkOwner"] = owner;
+            properties.Items["linkOwner"] = user.Id;
         }
 
         await context.SignOutAsync(settings.Scheme);
