@@ -18,7 +18,8 @@ export function ExternalSignInButton({ provider, link = false }: { provider: Log
   const { data } = useGetLoginProvidersQuery()
   if (!data) return null
   const name = providerNames[provider]
-  const href = data[provider] ? `/api/account/${provider}/start${link ? '?link=true' : ''}`
+  const startPath = link && provider !== 'google' ? 'link/start' : link ? 'start?link=true' : 'start'
+  const href = data[provider] ? `/api/account/${provider}/${startPath}`
     : link ? undefined : data[`${provider}SignInUrl`]
   if (!href) return null
   return (

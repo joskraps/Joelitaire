@@ -12,8 +12,19 @@ internal static class SubjectLoginEndpoints
     internal static void MapSubjectLogin<TSettings>(this RouteGroupBuilder account, string slug) where TSettings : SubjectLoginSettings
     {
         var provider = account.MapGroup($"/{slug}");
-        provider.MapGet("/start", (bool? link, HttpContext context, UserManager<IdentityUser> users, EmailConfirmationSettings emailSettings) =>
-            StartAsync(link, context, context.RequestServices.GetRequiredService<TSettings>(), users, emailSettings))
+        provider.MapGet("/start", (bool? link, HttpContext context) =>
+            StartSignInAsync(context, context.RequestServices.GetRequiredService<TSettings>()))
+            .AddEndpointFilter((invocation, next) =>
+            {
+                if (invocation.GetArgument<bool?>(0) != true) return next(invocation);
+                var settings = invocation.HttpContext.RequestServices.GetRequiredService<TSettings>();
+                return ValueTask.FromResult<object?>(settings.IsAvailable(invocation.HttpContext.Request)
+                    ? Results.Redirect($"/api/account/{slug}/link/start")
+                    : Results.NotFound());
+            })
+            .RequireRateLimiting(AccountRateLimit.PolicyName);
+        provider.MapGet("/link/start", (HttpContext context, UserManager<IdentityUser> users, EmailConfirmationSettings emailSettings) =>
+            StartLinkAsync(context, context.RequestServices.GetRequiredService<TSettings>(), users, emailSettings))
             .RequireRateLimiting(AccountRateLimit.PolicyName);
         provider.MapPost("/complete", (ExternalAccountInput input, HttpContext context, UserManager<IdentityUser> users, AccountDb db,
             PlayerSession session, EmailConfirmationSettings emailSettings, RegistrationAdmission admission, AppleTokens appleTokens) =>
@@ -21,25 +32,27 @@ internal static class SubjectLoginEndpoints
             .RequireRateLimiting(AccountRateLimit.PolicyName);
     }
 
-    private static async Task<IResult> StartAsync(bool? link, HttpContext context, SubjectLoginSettings settings,
+    private static Task<IResult> StartSignInAsync(HttpContext context, SubjectLoginSettings settings) =>
+        settings.IsAvailable(context.Request)
+            ? ChallengeAsync(context, settings, new AuthenticationProperties { RedirectUri = settings.CompletePageUrl })
+            : Task.FromResult(Results.NotFound());
+
+    private static async Task<IResult> StartLinkAsync(HttpContext context, SubjectLoginSettings settings,
         UserManager<IdentityUser> users, EmailConfirmationSettings emailSettings)
     {
         if (!settings.IsAvailable(context.Request)) return Results.NotFound();
-
-        var recentSession = context.User.Identity?.IsAuthenticated == true &&
-            PlayerSession.IsRecent(context.User, TimeSpan.FromMinutes(10));
-        var user = recentSession ? await users.FindByIdAsync(PlayerSession.UserId(context.User)) : null;
-        var lockedOut = user is not null && await users.IsLockedOutAsync(user);
-
+        if (context.User.Identity?.IsAuthenticated != true || !PlayerSession.IsRecent(context.User, TimeSpan.FromMinutes(10)))
+            return Results.Redirect(settings.ReauthPageUrl);
+        var user = await users.FindByIdAsync(PlayerSession.UserId(context.User));
+        if (user is null || await users.IsLockedOutAsync(user)) return Results.Unauthorized();
+        if (emailSettings.Required && !user.EmailConfirmed) return Results.Redirect("/#profile");
         var properties = new AuthenticationProperties { RedirectUri = settings.CompletePageUrl };
-        if (link == true)
-        {
-            if (!recentSession) return Results.Redirect(settings.ReauthPageUrl);
-            if (user is null || lockedOut) return Results.Unauthorized();
-            if (emailSettings.Required && !user.EmailConfirmed) return Results.Redirect("/#profile");
-            properties.Items["linkOwner"] = user.Id;
-        }
+        properties.Items["linkOwner"] = user.Id;
+        return await ChallengeAsync(context, settings, properties);
+    }
 
+    private static async Task<IResult> ChallengeAsync(HttpContext context, SubjectLoginSettings settings, AuthenticationProperties properties)
+    {
         await context.SignOutAsync(settings.Scheme);
         return Results.Challenge(properties, [settings.ProviderName]);
     }

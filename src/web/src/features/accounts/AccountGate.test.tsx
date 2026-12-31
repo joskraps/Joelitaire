@@ -444,7 +444,7 @@ test('links Amazon in Profile while retaining the existing Google link and playe
   )
   signedInHome(() => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: linked }))
   const link = await screen.findByRole('link', { name: 'Link Amazon account' })
-  expect(link.getAttribute('href')).toBe('/api/account/amazon/start?link=true')
+  expect(link.getAttribute('href')).toBe('/api/account/amazon/link/start')
   expect(screen.getByText('Google account linked.')).toBeTruthy()
   window.location.hash = '#amazon/complete'
   expect(await screen.findByText('Amazon account linked.')).toBeTruthy()
@@ -518,7 +518,7 @@ test('links Apple in Profile while retaining the existing Google link and player
   )
   signedInHome(() => HttpResponse.json({ ...account, googleLinked: true, amazonLinked: true, appleLinked: linked }))
   const link = await screen.findByRole('link', { name: 'Link Apple account' })
-  expect(link.getAttribute('href')).toBe('/api/account/apple/start?link=true')
+  expect(link.getAttribute('href')).toBe('/api/account/apple/link/start')
   expect(screen.getByText('Google account linked.')).toBeTruthy()
   expect(screen.getByText('Amazon account linked.')).toBeTruthy()
   window.location.hash = '#apple/complete'
