@@ -5,11 +5,9 @@
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.4" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Joelitaire.Foundations.Tests" />
     <ProjectReference Include="../Eventing.Abstractions/Joelitaire.Foundations.Eventing.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Joelitaire.Foundations.Tests" />
     <ProjectReference Include="../Shared/Joelitaire.Foundations.Shared.csproj" />
   </ItemGroup>
 </Project>

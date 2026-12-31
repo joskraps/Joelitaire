@@ -1,3 +1,4 @@
+using Joelitaire.Modules.Gameplay;
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
 using Joelitaire.Foundations.Web;
@@ -10,7 +11,7 @@ internal static class DailySoloEndpoints
 {
     internal static void MapDailySolo(this WebApplication app)
     {
-        var daily = app.MapGroup("/api/solo/daily").RequireAuthorization().RequireGameMode(GameMode.DailySolo);
+        var daily = app.MapGroup("/api/solo/daily").RequireAuthorization().RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.DailySolo).Playable);
         daily.MapGet("/", (DateOnly? week, int? page, ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>
             mediator.Send(new ReadWeeklyOverview(PlayerSession.UserId(player), week, page ?? 1, IsDaily: true), ct));
         daily.MapPost("/", (ClaimsPrincipal player, IMediator mediator, CancellationToken ct) =>

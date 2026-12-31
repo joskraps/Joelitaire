@@ -10,7 +10,7 @@ internal static class BotMatchEndpoints
     internal static void MapBotMatches(this WebApplication app)
     {
         var matches = app.MapGroup("/api/race/bot").WithTags("Bot Exhibition").RequireAuthorization()
-            .RequireGameMode(GameMode.SameDealRace);
+            .RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.SameDealRace).Playable);
         matches.MapPost("/", StartAsync);
         matches.MapGet("/active", ReadActiveAsync);
         matches.MapGet("/{id:guid}", ReadAsync);

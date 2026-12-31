@@ -1,7 +1,7 @@
 namespace Joelitaire.Foundations.Core;
 
-// Ordinary requests are concurrent. Deletion closes admission and drains admitted work before removing account data.
-public sealed class AccountDeletionBarrier
+// Shared operations can overlap. Exclusive operations close admission and drain admitted work.
+public sealed class OperationBarrier
 {
     private readonly SemaphoreSlim admission = new(1, 1);
     private readonly object gate = new();

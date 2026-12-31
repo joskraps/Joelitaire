@@ -8,6 +8,7 @@ public sealed class AccountsModule : IWebModule
 {
     public void Add(WebApplicationBuilder builder)
     {
+        builder.Services.AddScoped<PlayerDirectoryReader>();
         AddPersistence(builder.Services, builder.Configuration);
         builder.AddGoogleLogin();
         builder.AddAmazonLogin();
@@ -28,6 +29,9 @@ public sealed class AccountsModule : IWebModule
             options.Lockout.AllowedForNewUsers = true;
         }).AddRoles<IdentityRole>().AddEntityFrameworkStores<AccountDb>().AddSignInManager().AddDefaultTokenProviders();
     }
+
+    public static void UseAccountOperationAdmission(WebApplication app) =>
+        app.UseMiddleware<AccountOperationMiddleware>();
 
     public void Map(WebApplication app)
     {

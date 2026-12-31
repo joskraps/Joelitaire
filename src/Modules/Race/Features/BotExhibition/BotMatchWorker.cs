@@ -1,3 +1,4 @@
+using Joelitaire.Modules.Gameplay;
 using Joelitaire.Foundations.Core;
 using Joelitaire.Foundations.Web;
 using Microsoft.Extensions.Hosting;
@@ -5,8 +6,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class BotMatchWorker(TimeProvider time, BotMatchStore matches, RealtimePublisher realtime, GameModeAvailability modes,
-    ILogger<BotMatchWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
+internal sealed class BotMatchWorker(TimeProvider time, BotMatchStore matches, RealtimePublisher realtime, IGameModeAvailability modes,
+    ILogger<BotMatchWorker> logger, OperationBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

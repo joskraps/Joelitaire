@@ -1,12 +1,12 @@
+using Joelitaire.Modules.Gameplay;
 using Joelitaire.Foundations.Core;
-using Joelitaire.Foundations.Web;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class RankedQueueWorker(TimeProvider time, IServiceScopeFactory scopes, GameModeAvailability modes,
-    ILogger<RankedQueueWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
+internal sealed class RankedQueueWorker(TimeProvider time, IServiceScopeFactory scopes, IGameModeAvailability modes,
+    ILogger<RankedQueueWorker> logger, OperationBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

@@ -1,3 +1,4 @@
+using Joelitaire.Modules.Gameplay;
 using System.Security.Claims;
 using Joelitaire.Foundations.Security;
 using Joelitaire.Foundations.Web;
@@ -10,7 +11,7 @@ internal static class WeeklySoloEndpoints
 {
     internal static void MapWeeklySolo(this WebApplication app)
     {
-        var routes = app.MapGroup("/api/solo/weekly").RequireAuthorization().RequireGameMode(GameMode.WeeklySolo);
+        var routes = app.MapGroup("/api/solo/weekly").RequireAuthorization().RequireAvailability<IGameModeAvailability>(modes => modes.Get(GameMode.WeeklySolo).Playable);
         routes.MapGet("/", OverviewAsync);
         routes.MapPost("/", StartAsync);
         routes.MapGet("/{id:guid}", (Guid id, ClaimsPrincipal player, SoloDb db, TimeProvider time, CancellationToken ct) =>

@@ -7,15 +7,13 @@ public static class WebDefaults
 {
     public static void AddJoelitaireWeb(this WebApplicationBuilder builder)
     {
-        builder.Services.TryAddSingleton<AccountDeletionBarrier>();
+        builder.Services.TryAddSingleton<OperationBarrier>();
         builder.AddWebObservability();
         builder.Services.AddTransient(typeof(global::Mediator.IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<Joelitaire.Foundations.Core.IRequestContext, HttpRequestContext>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.AddRealtime();
-        builder.Services.AddOptions<GameModeOptions>().Bind(builder.Configuration.GetSection("GameModes"));
-        builder.Services.AddSingleton<GameModeAvailability>();
         builder.AddWebLocalization();
         builder.AddTrustedProxies();
         builder.AddWebCors();
@@ -26,7 +24,7 @@ public static class WebDefaults
         builder.Services.AddProblemDetails();
     }
 
-    public static void UseJoelitaireWeb(this WebApplication app)
+    public static void UseJoelitaireWeb(this WebApplication app, Action<WebApplication>? configureBeforeAuthentication = null)
     {
         app.UseWebObservability();
         app.UseWebExceptions();
@@ -40,11 +38,10 @@ public static class WebDefaults
         app.MapWebHealth();
         app.MapWebDocumentation();
         app.UseMiddleware<ApiRequestHeaderMiddleware>();
-        app.UseMiddleware<AccountOperationMiddleware>();
+        configureBeforeAuthentication?.Invoke(app);
         app.UseAuthentication();
         app.UseRateLimiter();
         app.UseAuthorization();
-        app.MapGameModes();
         app.MapRealtime();
     }
 }

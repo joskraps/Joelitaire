@@ -17,9 +17,14 @@ public sealed class SocialEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         using var bob = fixture.CreatePlayerClient();
         using var stranger = fixture.CreatePlayerClient();
         await alice.GetAsync(Root).StatusAsync(HttpStatusCode.Unauthorized);
+        await alice.GetAsync("/api/modes").StatusAsync(HttpStatusCode.Unauthorized);
         await alice.RegisterAsync("alice_social");
         await bob.RegisterAsync("bob_social");
         await stranger.RegisterAsync("stranger_social");
+        var modes = await (await alice.GetAsync("/api/modes")).JsonAsync();
+        Assert.True(modes.GetProperty("sameDealRace").GetProperty("playable").GetBoolean());
+        Assert.True(modes.GetProperty("privateCoop").GetProperty("playable").GetBoolean());
+        Assert.True(modes.GetProperty("sharedBoardCompetition").GetProperty("playable").GetBoolean());
         var bobId = await FindAsync(alice, "BOB_social");
         var aliceId = await FindAsync(bob, "alice_social");
         await alice.GetAsync(Root + "/search?username=alice_social").StatusAsync(HttpStatusCode.NotFound);
@@ -32,6 +37,8 @@ public sealed class SocialEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         Assert.All(requests, result => Assert.Equal(HttpStatusCode.NoContent, result.StatusCode));
         Assert.Equal("outgoing", (await FriendAsync(alice)).GetProperty("status").GetString());
         Assert.Equal("incoming", (await FriendAsync(bob)).GetProperty("status").GetString());
+        Assert.Equal("bob_social", (await FriendAsync(alice)).GetProperty("username").GetString());
+        Assert.Equal("alice_social", (await FriendAsync(bob)).GetProperty("username").GetString());
         await alice.PostAsync(outgoing + "/accept", null).StatusAsync(HttpStatusCode.NotFound);
         await bob.PostAsync(incoming + "/request", null).StatusAsync(HttpStatusCode.Conflict);
         await stranger.DeleteAsync(outgoing).StatusAsync(HttpStatusCode.NotFound);
@@ -95,8 +102,16 @@ public sealed class SocialEndpointTests(ApiFixture fixture) : IClassFixture<ApiF
         await alice.PostAsync(outgoing + "/invite/coop", null).StatusAsync(HttpStatusCode.NotFound);
     }
 
-    private static async Task<string> FindAsync(HttpClient client, string username) =>
-        (await (await client.GetAsync(Root + "/search?username=" + username)).JsonAsync()).GetProperty("id").GetString()!;
+    private static async Task<string> FindAsync(HttpClient client, string username)
+    {
+        using var response = await client.GetAsync(Root + "/search?username=" + username);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.Private);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var result = await response.JsonAsync();
+        Assert.Equal(username.ToLowerInvariant(), result.GetProperty("username").GetString());
+        return result.GetProperty("id").GetString()!;
+    }
 
     private static async Task<JsonElement> OverviewAsync(HttpClient client) => await (await client.GetAsync(Root)).JsonAsync();
 

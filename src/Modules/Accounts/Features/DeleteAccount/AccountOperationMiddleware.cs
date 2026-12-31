@@ -1,8 +1,8 @@
 using Joelitaire.Foundations.Core;
 
-namespace Joelitaire.Foundations.Web;
+namespace Joelitaire.Modules.Accounts;
 
-internal sealed class AccountOperationMiddleware(RequestDelegate next, AccountDeletionBarrier barrier)
+internal sealed class AccountOperationMiddleware(RequestDelegate next, OperationBarrier barrier)
 {
     public async Task InvokeAsync(HttpContext context)
     {

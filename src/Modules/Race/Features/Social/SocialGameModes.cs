@@ -1,8 +1,8 @@
-using Joelitaire.Foundations.Web;
+using Joelitaire.Modules.Gameplay;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class SocialGameModes(GameModeAvailability modes)
+public sealed class SocialGameModes(IGameModeAvailability modes)
 {
     private static readonly Dictionary<string, GameMode> GameModes = new()
     {

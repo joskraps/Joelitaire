@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Joelitaire.Modules.Race;
 
 internal sealed class SocialRetentionWorker(IServiceScopeFactory scopes, TimeProvider clock,
-    AccountDeletionBarrier barrier, ILogger<SocialRetentionWorker> logger) : BackgroundService
+    OperationBarrier barrier, ILogger<SocialRetentionWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

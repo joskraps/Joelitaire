@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Joelitaire.Modules.Race;
 
-internal sealed class CoopWorker(TimeProvider time, IServiceScopeFactory scopes, ILogger<CoopWorker> logger, AccountDeletionBarrier barrier) : BackgroundService
+internal sealed class CoopWorker(TimeProvider time, IServiceScopeFactory scopes, ILogger<CoopWorker> logger, OperationBarrier barrier) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

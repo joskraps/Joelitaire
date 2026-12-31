@@ -1,8 +1,7 @@
+using Joelitaire.Modules.Gameplay;
 using Microsoft.Extensions.Options;
 
-namespace Joelitaire.Foundations.Web;
-
-public sealed class GameModeAvailability(IOptionsMonitor<GameModeOptions> options, IConfiguration configuration)
+internal sealed class GameModeAvailability(IOptionsMonitor<GameModeOptions> options, IConfiguration configuration) : IGameModeAvailability
 {
     public GameModeView Get(GameMode mode)
     {

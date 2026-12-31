@@ -6,6 +6,7 @@ using Joelitaire.Foundations.Persistence;
 using Joelitaire.Foundations.Security;
 using Joelitaire.Foundations.Web;
 using Joelitaire.Modules.Accounts;
+using Joelitaire.Modules.Gameplay;
 using Joelitaire.Modules.Profile;
 using Joelitaire.Modules.Solo;
 using Joelitaire.Modules.Race;
@@ -19,6 +20,8 @@ builder.Services.AddMediator(options =>
     options.Assemblies = [typeof(AccountsModule), typeof(StatusModule), typeof(ProfileModule), typeof(SoloModule), typeof(RaceModule)];
 });
 builder.AddJoelitaireWeb();
+builder.Services.AddOptions<GameModeOptions>().Bind(builder.Configuration.GetSection("GameModes"));
+builder.Services.AddSingleton<IGameModeAvailability, GameModeAvailability>();
 builder.Services.AddJoelitairePersistence(builder.Configuration);
 builder.Services.AddJoelitaireCache(builder.Configuration, builder.Environment.EnvironmentName);
 builder.Services.AddJoelitaireEventing(builder.Configuration);
@@ -29,7 +32,8 @@ PlayerSecurity.AddSecurity(builder);
 builder.AddJoelitaireModules(new AccountsModule(), new SoloModule(), new RaceModule(), new ProfileModule(), new StatusModule());
 
 var app = builder.Build();
-app.UseJoelitaireWeb();
+app.UseJoelitaireWeb(AccountsModule.UseAccountOperationAdmission);
+app.MapGameModes();
 
 app.MapJoelitaireModules();
 app.MapJoelitaireJobs();
